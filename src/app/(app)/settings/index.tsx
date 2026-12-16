@@ -222,13 +222,6 @@ export default function SettingsScreen() {
             accessory={{ kind: 'chevron' }}
             onPress={() => router.push('/settings/discovery')}
           />
-          <ListRow
-            title="Communities"
-            icon="people"
-            iconTone="scholar"
-            accessory={{ kind: 'chevron' }}
-            onPress={() => router.push('/settings/communities')}
-          />
         </RowGroup>
 
         <GroupLabel>Safety</GroupLabel>

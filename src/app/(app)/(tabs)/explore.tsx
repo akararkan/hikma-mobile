@@ -81,7 +81,7 @@ const EMPTY_TAB: TabState = {
 }
 
 const keyOf = (h: SearchHit) => `${h.contentType}:${h.contentId}`
-/* The ALL tab mixes USER / POST / RESEARCH / QUESTION / CHANNEL hits, and a
+/* The ALL tab mixes USER / POST / RESEARCH / QUESTION hits, and a
    SearchResultRow's leading element is a different shape for each. FlashList
    pools recycled cells BY ITEM TYPE, so without this a user row's React key
    gets handed to a reel plate and the whole subtree is torn down instead of
@@ -649,8 +649,6 @@ function Browse({
       <RailHeader kicker="Browse" title="The directory" />
       <View>
         <DirRow icon="people" label="People" onPress={() => router.push(href('/search/people'))} />
-        <Divider inset={56} />
-        <DirRow icon="channels" label="Channels" onPress={() => router.push(href('/channels'))} />
         <Divider inset={56} />
         <DirRow icon="music" label="Sounds" onPress={() => router.push(href('/sounds'))} />
         <Divider inset={56} />

@@ -1,12 +1,7 @@
 /* =========================================================
-   Message media viewer — shared by DMs and channels.
-
-   A channel post IS a message (the payload round-trips on
-   MessageResponse exactly as a DM does, and both screens read
-   it with api.chat.messages.get), so one viewer serves both;
-   what differs is only the chrome around it — who is named at
-   the top, and which actions the sheet offers. Those arrive as
-   props. Two copies of the gesture stack would drift.
+   Message media viewer — one gesture stack for every chat
+   attachment, read with api.chat.messages.get. The surface that
+   opens it supplies its own extra sheet actions as a prop.
 
    The media proxy is PUBLIC and honours Range, so expo-image
    and expo-video both work with no auth plumbing — the URLs the
@@ -54,24 +49,18 @@ export type MessageMediaViewerProps = {
   messageId: string
   /** Page to open on; a carousel tap hands over its index. */
   index?: number
-  /** The name on the top bar. Defaults to the message's sender. */
-  title?: (message: any) => string
-  /** A channel with `protectedContent` on REMOVES save and share — the
-   *  restriction is the channel's, so the caller decides. */
-  canSave?: boolean
   /** Appended after Save / Share — forward, jump, delete, whatever the
    *  surface owns. */
   extraActions?: (message: any) => ViewerAction[]
-  /** Which attachments page here. MUST match the list the tapping surface
-   *  indexed into, or `index` lands on the wrong tile: the DM grid counts
-   *  IMAGE and VIDEO only; the channel album counts every visual kind. */
-  isPageable?: (m: any) => boolean
 }
 
-const DM_PAGEABLE = (m: any) => m?.kind === 'IMAGE' || m?.kind === 'VIDEO'
+/** Which attachments page here. MUST match the list the tapping surface
+ *  indexed into, or `index` lands on the wrong tile: the DM grid counts
+ *  IMAGE and VIDEO only. */
+const isPageable = (m: any) => m?.kind === 'IMAGE' || m?.kind === 'VIDEO'
 
 export function MessageMediaViewer({
-  messageId, index = 0, title, canSave = true, extraActions, isPageable = DM_PAGEABLE,
+  messageId, index = 0, extraActions,
 }: MessageMediaViewerProps) {
   const t = useTheme()
   const c = t.colors
@@ -90,7 +79,7 @@ export function MessageMediaViewer({
 
   const media: any[] = React.useMemo(
     () => (message.data?.media || []).filter((m: any) => m && isPageable(m)),
-    [message.data, isPageable],
+    [message.data],
   )
   const current = media[page]
 
@@ -160,7 +149,7 @@ export function MessageMediaViewer({
             </Touchable>
             <View style={styles.flex}>
               <Text variant="footnote" color={c.overlayText} align="center" numberOfLines={1}>
-                {title ? title(message.data) : message.data?.sender?.full || 'Member'}
+                {message.data?.sender?.full || 'Member'}
               </Text>
               <Text variant="caption" color={c.overlayTextMuted} align="center">
                 {clockTime(message.data?.createdAt)} · {message.data?.time}
@@ -208,20 +197,18 @@ export function MessageMediaViewer({
         visible={menu.visible}
         onClose={menu.close}
         actions={[
-          ...(canSave ? [
-            { label: 'Save to photos', icon: 'download', onPress: () => { void save() } },
-            {
-              label: 'Share',
-              icon: 'share',
-              onPress: async () => {
-                if (!current?.url) return
-                try {
-                  if (!(await Sharing.isAvailableAsync())) { toast.warn('Sharing is not available on this device.'); return }
-                  await Sharing.shareAsync(await toLocalFile(current.url))
-                } catch { toast.warn('Could not share this file.') }
-              },
+          { label: 'Save to photos', icon: 'download', onPress: () => { void save() } },
+          {
+            label: 'Share',
+            icon: 'share',
+            onPress: async () => {
+              if (!current?.url) return
+              try {
+                if (!(await Sharing.isAvailableAsync())) { toast.warn('Sharing is not available on this device.'); return }
+                await Sharing.shareAsync(await toLocalFile(current.url))
+              } catch { toast.warn('Could not share this file.') }
             },
-          ] : []),
+          },
           ...(extraActions ? extraActions(message.data) : []),
         ] as any}
       />

@@ -132,7 +132,7 @@ export const Composer = React.memo(function Composer({
 
   /* The recorder must not outlive the composer: 'select' mode and navigation
      both swap this component out, and useAudioRecorder alone leaves the iOS
-     session in record mode. Same guard as channels/[id]/compose.tsx. */
+     session in record mode. */
   React.useEffect(() => () => {
     if (recRef.current.active) void recRef.current.cancel().catch(() => {})
   }, [])

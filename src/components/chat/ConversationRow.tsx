@@ -42,11 +42,6 @@ const AVATAR = 52
  *  count is shown, so a thread going read cannot shift the timestamp. */
 const PILL_H = 20
 const DOT = 10
-const MEDALLION = 16
-/** The medallion's cutout ring, drawn in the row's own background so the
- *  badge reads as punched out of the avatar rather than stuck on it. Not a
- *  `rule.*`: rules divide content, this one separates two fills. */
-const MEDALLION_RING = 2
 
 export interface ConversationRowProps {
   convo: any
@@ -145,11 +140,6 @@ function ConversationRowInner({
               : undefined
           }
         />
-        {convo.isChannel ? (
-          <View style={[styles.medallion, { backgroundColor: c.accent, borderColor: c.bg }]}>
-            <Icon name="channels" size={9} color={c.textOnAccent} filled />
-          </View>
-        ) : null}
       </View>
 
       <View style={styles.middle}>
@@ -239,15 +229,4 @@ const styles = StyleSheet.create({
   dot: { width: DOT, height: DOT, borderRadius: radius.pill },
   /* Reserves the pill's line whether or not there is a pill. */
   pillSpacer: { height: PILL_H },
-  medallion: {
-    position: 'absolute',
-    end: -space.xxs,
-    bottom: -space.xxs,
-    width: MEDALLION,
-    height: MEDALLION,
-    borderRadius: radius.pill,
-    borderWidth: MEDALLION_RING,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 })

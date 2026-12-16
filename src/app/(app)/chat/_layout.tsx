@@ -11,8 +11,7 @@ import React from 'react'
 import { Stack } from 'expo-router'
 import { useTheme } from '@/theme/ThemeProvider'
 
-/* The voice-note player used to mount here; it now lives one level up in the
-   signed-in layout, because channel posts play voice notes too — see
+/* The voice-note player lives one level up in the signed-in layout — see
    chatVoicePlayer.tsx. */
 export default function ChatLayout() {
   const t = useTheme()

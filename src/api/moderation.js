@@ -34,7 +34,7 @@
 import { http } from './http.js'
 
 /* ---------- redaction ----------------------------------------------------
-   Chat and live-chat bodies are withheld from staff BY POLICY: the case still
+   Chat bodies are withheld from staff BY POLICY: the case still
    carries its scores, labels, verdict and thresholds, so a moderator can decide
    without reading a private message. The server substitutes this exact string
    (em dash is U+2014) into `CaseDetail.fields[].text` and into `QueueRow.preview`.
@@ -71,7 +71,7 @@ export const MODERATION_VERDICTS = ['APPROVE', 'REVIEW', 'REJECT']
  *  src/lib/moderation.js — import the nouns from there, not from here. */
 export const MODERATED_ENTITY_TYPES = [
   'POST', 'POST_COMMENT', 'STORY', 'STORY_POLL', 'RESEARCH', 'RESEARCH_COMMENT',
-  'QNA_QUESTION', 'QNA_ANSWER', 'CHAT_MESSAGE', 'CHANNEL',
+  'QNA_QUESTION', 'QNA_ANSWER', 'CHAT_MESSAGE', 'CONVERSATION',
   'CONTENT_ANNOTATION',
 ]
 
@@ -360,7 +360,7 @@ const settings = {
    * - `overrides` is the raw DB rows: keys are dotted setting keys, values are
    *   ALWAYS strings (`"0.45"`, `"true"`) even when they mean numbers or flags.
    * - `effective.entityTypes` is keyed by the LOWERCASE type key, and the
-   *   top-level keys contain literal dots (`"livechat.buffer.ms"`) — they are
+   *   top-level keys contain literal dots (`"retrain.max-f1-drop"`) — they are
    *   flat JSON keys, not a nested object.
    * - `warning` appears only when moderation is disabled or inference is down,
    *   and is server copy: render it verbatim.
@@ -662,7 +662,7 @@ const queue = {
    *   50 of one ordering".
    * - `targetType` filters the REPORTS feeder only. When it is absent, reports
    *   are additionally narrowed client-side by the server to POST/COMMENT/STORY,
-   *   so USER / RESEARCH / QUESTION / ANSWER / MESSAGE / CHANNEL reports are
+   *   so USER / RESEARCH / QUESTION / ANSWER / MESSAGE reports are
    *   INVISIBLE unless you ask for that type explicitly.
    * - An unrecognised `source` returns an empty array rather than a 400.
    * - `reportCount` is COUNT(*), not distinct reporters.

@@ -57,10 +57,6 @@ export const APP_BUILD = process.env.EXPO_PUBLIC_APP_BUILD || ''
 export const WEB_ORIGIN =
   (process.env.EXPO_PUBLIC_WEB_ORIGIN || '').replace(/\/$/, '')
 
-/* WebRTC ICE servers for calls/live (CallContext.jsx).
-   JSON array of RTCIceServer objects, or empty for STUN-only defaults. */
-export const ICE_SERVERS = process.env.EXPO_PUBLIC_ICE_SERVERS || ''
-
 /* Web Push VAPID key — WEB ONLY. On native, push is APNs/FCM via
    expo-notifications; the notification-settings panel must register a
    device token instead of a PushSubscription. Kept so the copied

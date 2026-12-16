@@ -106,11 +106,10 @@ type Row =
    --------------------------------------------------------- */
 
 const ThreadSubtitle = React.memo(function ThreadSubtitle({
-  convId, isGroup, isChannel, memberCount, peerId, lastSeenVisible, nameOf,
+  convId, isGroup, memberCount, peerId, lastSeenVisible, nameOf,
 }: {
   convId: string
   isGroup: boolean
-  isChannel: boolean
   memberCount: number
   peerId: string | null
   lastSeenVisible: boolean
@@ -122,7 +121,7 @@ const ThreadSubtitle = React.memo(function ThreadSubtitle({
   const typingLine = typingSentence(typers, nameOf, isGroup)
   const text = typingLine
     || (isGroup
-      ? `${memberCount} ${isChannel ? 'subscribers' : 'members'}`
+      ? `${memberCount} members`
       : presenceLine(peerPresence, lastSeenVisible))
   if (!text) return null
   return (
@@ -1052,7 +1051,7 @@ export default function ConversationScreen() {
     onToggleReaction, onOpenReactionDetail, onRetry, onDiscard, onVote, onRetractVote, onClosePoll,
     onSelectToggle, onAvatarPress])
 
-  /* `thread.gone` is the owner deleting the group or the channel out from
+  /* `thread.gone` is the owner deleting the group out from
      under an open thread (`conversation.updated` / DELETED). `convo` is still
      loaded in that case — it is the conversation that stopped existing, not
      the fetch that failed — so it needs its own arm of this branch or the
@@ -1105,7 +1104,6 @@ export default function ConversationScreen() {
               <ThreadSubtitle
                 convId={convId}
                 isGroup={!!convo?.isGroup}
-                isChannel={!!convo?.isChannel}
                 memberCount={convo?.memberCount ?? 0}
                 peerId={convo?.peer?.id ?? null}
                 lastSeenVisible={chatSettings.lastSeenVisible}
@@ -1195,9 +1193,8 @@ export default function ConversationScreen() {
                   />
                   <Text variant="title3" align="center" style={{ marginTop: space.md }}>{convo?.displayTitle}</Text>
                   <Text variant="callout" tone="muted" align="center">
-                    {convo?.isChannel ? 'No posts yet.'
-                      : convo?.isGroup ? 'No messages yet — start the conversation.'
-                        : 'Say salam 👋'}
+                    {convo?.isGroup ? 'No messages yet — start the conversation.'
+                      : 'Say salam 👋'}
                   </Text>
                 </View>
               }

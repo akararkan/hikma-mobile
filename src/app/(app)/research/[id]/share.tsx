@@ -193,7 +193,7 @@ export default function ShareScreen() {
             {showQr && shortUrl ? (
               <View style={[styles.qr, { backgroundColor: c.qrPlate, borderColor: c.borderFaint }]}>
                 {/* The same encoder + qrInk/qrPlate pairing every other QR in
-                    the app uses (settings/qr, invite, channel invites) — the
+                    the app uses (settings/qr, invite) — the
                     plate stays light in BOTH schemes because scanners want
                     dark-on-light. */}
                 <QRCode value={shortUrl} size={196} color={c.qrInk} backgroundColor={c.qrPlate} ecl="M" />

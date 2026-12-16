@@ -1,5 +1,5 @@
 /* =========================================================
-   SearchResultRow — all eight hit types from the hit ALONE.
+   SearchResultRow — all seven hit types from the hit ALONE.
 
    No hydration call, ever. The expanded hit carries everything
    a row needs, and a list of twenty rows that each fetch their
@@ -10,28 +10,25 @@
    are not symmetric:
 
      authorUsername  the content author's handle — EXCEPT on
-                     USER (the account's own username) and
-                     CHANNEL (the channel @handle, not a person)
+                     USER (the account's own username)
      authorName      the display name — EXCEPT on SOUND, where
                      it is the ARTIST
-     titlePreview    post → text, question/research/channel/sound
+     titlePreview    post → text, question/research/sound
                      → title, answer → body, user → display name
 
    `score` is ordering only and is never rendered.
 
    React.memo'd: this is the recycled cell of every search
-   surface, and the ALL tab mixes eight structurally different
+   surface, and the ALL tab mixes seven structurally different
    leading elements — so the caller must also pass a
    useCallback-stable renderItem and a getItemType keyed on
    `contentType`, or the memo never gets a chance to hold.
    ========================================================= */
 import React from 'react'
 import { StyleSheet, View } from 'react-native'
-import { api, errorText } from '@/api'
-import { useAuthGate } from '@/context/AuthContext'
 import { useTheme } from '@/theme/ThemeProvider'
 import { setback, space } from '@/theme/tokens'
-import { Avatar, Button, Chip, Icon, Text, TouchableRow, toast } from '@/ui'
+import { Avatar, Button, Chip, Icon, Text, TouchableRow } from '@/ui'
 import { FollowButton } from './FollowButton'
 import { canOpen } from './pushHit'
 import { TYPE_ICON, TYPE_LABEL, typeSkin, type SearchHit } from './searchTypes'
@@ -72,9 +69,6 @@ export const SearchResultRow = React.memo(function SearchResultRow({
         />
       )
     }
-    if (type === 'CHANNEL') {
-      return <Avatar square size={compact ? 32 : 44} name={title} seed={hit.contentId} />
-    }
     /* Everything else is a glyph tile: these hits carry no media URL at all,
        so an <Image> here would only ever render a broken box. */
     const w = type === 'REEL' && !compact ? 40 : lead
@@ -102,7 +96,6 @@ export const SearchResultRow = React.memo(function SearchResultRow({
       case 'ANSWER': return ['Answer', handle, hit.time]
       case 'RESEARCH': return ['Research', hit.authorName || handle, hit.time]
       case 'SOUND': return [showType ? 'Sound' : '', hit.authorName || 'Unknown artist']
-      case 'CHANNEL': return [showType ? 'Channel' : '', handle]
       case 'USER': return [showType ? 'Person' : '', handle]
       default: return [showType ? TYPE_LABEL[type] ?? '' : '', handle, hit.time]
     }
@@ -110,14 +103,13 @@ export const SearchResultRow = React.memo(function SearchResultRow({
 
   const trailing = compact ? null : (() => {
     if (type === 'USER') return <FollowButton userId={hit.contentId} name={title} />
-    if (type === 'CHANNEL') return <SubscribePill channelId={hit.contentId} />
     if (type === 'SOUND') {
       return <Button label="Use" size="sm" variant="secondary" onPress={onPress} style={styles.trailingControl} />
     }
     return null
   })()
 
-  const isIdentity = type === 'USER' || type === 'CHANNEL'
+  const isIdentity = type === 'USER'
 
   return (
     <TouchableRow
@@ -192,49 +184,6 @@ export function SearchResultSkeletonList({ count = 6 }: { count?: number }) {
         </View>
       ))}
     </View>
-  )
-}
-
-/* ---------------------------------------------------------
-   The channel pill has THREE states, not two — and a search
-   hit carries no viewer-specific fields at all, so the row
-   cannot know which one it is until the user acts. It starts
-   as "Subscribe" and reconciles from the object the write
-   returns: a join-by-request channel answers with
-   pendingJoinRequest, not subscribed.
-   --------------------------------------------------------- */
-
-function SubscribePill({ channelId }: { channelId: string }) {
-  const gate = useAuthGate()
-  const [state, setState] = React.useState<'idle' | 'busy' | 'subscribed' | 'requested'>('idle')
-
-  /* Row recycling hands this instance a different channel; reset or the pill
-     claims a subscription the viewer never made. */
-  React.useEffect(() => { setState('idle') }, [channelId])
-
-  if (gate !== 'allow') return null
-
-  const label = state === 'requested' ? 'Requested' : state === 'subscribed' ? 'Subscribed' : 'Subscribe'
-
-  return (
-    <Button
-      label={label}
-      size="sm"
-      variant={state === 'idle' || state === 'busy' ? 'primary' : 'secondary'}
-      loading={state === 'busy'}
-      disabled={state !== 'idle'}
-      style={styles.trailingControl}
-      onPress={async () => {
-        setState('busy')
-        try {
-          const row: any = await api.channels.subscribe(channelId)
-          setState(row?.pendingJoinRequest ? 'requested' : 'subscribed')
-        } catch (e: any) {
-          setState('idle')
-          toast.error(errorText(e))
-        }
-      }}
-    />
   )
 }
 

@@ -33,7 +33,6 @@ const GLYPHS = {
   library: ['ion', 'library-outline', 'library'],
   research: ['ion', 'document-text-outline', 'document-text'],
   qna: ['ion', 'help-circle-outline', 'help-circle'],
-  channels: ['ion', 'megaphone-outline', 'megaphone'],
 
   /* --- actions --- */
   add: ['ion', 'add', 'add'],
@@ -95,9 +94,6 @@ const GLYPHS = {
   crop: ['ion', 'crop-outline', 'crop'],
 
   /* --- chat --- */
-  call: ['ion', 'call-outline', 'call'],
-  callEnd: ['mci', 'phone-hangup', 'phone-hangup'],
-  videoCall: ['ion', 'videocam-outline', 'videocam'],
   pin: ['ion', 'pin-outline', 'pin'],
   unpin: ['mci', 'pin-off-outline', 'pin-off'],
   archive: ['ion', 'archive-outline', 'archive'],
@@ -158,7 +154,6 @@ const GLYPHS = {
   tag: ['ion', 'pricetag-outline', 'pricetag'],
   at: ['ion', 'at-outline', 'at'],
   hash: ['feather', 'hash', 'hash'],
-  live: ['mci', 'access-point', 'access-point'],
   gift: ['ion', 'gift-outline', 'gift'],
   star: ['ion', 'star-outline', 'star'],
   bolt: ['ion', 'flash-outline', 'flash'],

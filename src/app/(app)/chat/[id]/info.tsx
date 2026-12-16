@@ -1,7 +1,7 @@
 /* =========================================================
    Conversation info — the per-thread control panel.
 
-   Three variants of one screen (DM, group, channel), and the
+   Two variants of one screen (DM and group), and the
    difference is which cards exist rather than which are
    disabled: an admin-only card that is merely greyed out still
    tells a member that a lever exists and they may not pull it,
@@ -9,8 +9,8 @@
    are ABSENT for non-admins.
 
    `conversations.remove` means four different things depending
-   on who is asking — delete the group for everyone, delete the
-   channel, leave the channel, or delete for me — and there is
+   on who is asking — delete the group for everyone, exit the
+   group, or delete for me — and there is
    no NOT_OWNER branch to fall back on, so the confirm copy is
    chosen from myRole BEFORE the call.
    ========================================================= */
@@ -89,7 +89,7 @@ export default function ConversationInfoScreen() {
   )
   const media = useAsync<any[]>(
     /* `kind` is required by the gallery route (400 MISSING_PARAMETER without
-       it, live-verified) — IMAGE for the teaser strip, same as channel info. */
+       it, live-verified) — IMAGE for the teaser strip. */
     () => api.chat.messages.media(convId, { kind: 'IMAGE', limit: 3 } as any),
     { deps: [convId] },
   )
@@ -135,7 +135,7 @@ export default function ConversationInfoScreen() {
 
   const peerCard = dir.userOf(convo.peer?.id)
   const subline = isGroup
-    ? `${convo.isChannel ? 'Channel' : 'Group'} · ${convo.memberCount} ${convo.isChannel ? 'subscribers' : 'members'}`
+    ? `Group · ${convo.memberCount} members`
     : [convo.peer?.handle ? `@${convo.peer.handle}` : '', presenceLine(peerPresence, chatSettings.lastSeenVisible)]
       .filter(Boolean).join(' · ')
 
@@ -325,7 +325,7 @@ export default function ConversationInfoScreen() {
 
         {isGroup ? (
           <>
-            <GroupLabel>{convo.isChannel ? 'Subscribers' : 'Members'}</GroupLabel>
+            <GroupLabel>Members</GroupLabel>
             <RowGroup inset={72}>
               {canAddMembers(convo) ? (
                 <ListRow
@@ -361,7 +361,7 @@ export default function ConversationInfoScreen() {
         <RowGroup>
           {isGroup && !isOwner(convo) ? (
             <ListRow
-              title={convo.isChannel ? 'Leave channel' : 'Exit group'}
+              title="Exit group"
               icon="logout"
               destructive
               onPress={confirmLeave.open}
@@ -433,7 +433,7 @@ export default function ConversationInfoScreen() {
       <ConfirmSheet
         visible={confirmLeave.visible}
         onClose={confirmLeave.close}
-        title={convo.isChannel ? 'Leave this channel?' : 'Exit this group?'}
+        title="Exit this group?"
         message="You will stop receiving its messages. You can be added again by a member."
         confirmLabel="Leave"
         destructive

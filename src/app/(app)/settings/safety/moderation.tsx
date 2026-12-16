@@ -58,7 +58,7 @@ const TIMING_ROWS: { key: string; label?: string }[] = [
   { key: 'RESEARCH' },
   { key: 'QNA_QUESTION', label: 'Question or answer' },
   { key: 'CHAT_MESSAGE' },
-  { key: 'CHANNEL' },
+  { key: 'CONVERSATION', label: 'Group name or description' },
 ]
 
 const OUTCOMES = [
@@ -95,7 +95,7 @@ const SPECIAL_CASES = [
       + 'You still see yours normally — there is no third state to look for.',
   },
   {
-    title: 'Channel and group names',
+    title: 'Group names',
     body: 'A refused or held rename simply doesn’t apply: the previous approved name keeps serving. '
       + 'Members never see a “checking” state, on purpose.',
   },

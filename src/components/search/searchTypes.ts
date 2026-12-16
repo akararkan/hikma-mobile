@@ -15,12 +15,12 @@ import { api, isNotFound } from '@/api'
 import type { Palette } from '@/theme/colors'
 import type { IconName } from '@/ui'
 
-export type SearchType = 'POST' | 'REEL' | 'QUESTION' | 'ANSWER' | 'RESEARCH' | 'USER' | 'CHANNEL' | 'SOUND'
+export type SearchType = 'POST' | 'REEL' | 'QUESTION' | 'ANSWER' | 'RESEARCH' | 'USER' | 'SOUND'
 export type TabKey = 'ALL' | SearchType
 export type TagScope = 'ALL' | 'QUESTION' | 'RESEARCH' | 'POST' | 'REEL'
 
 /** One row of `GET /api/v1/search`. Field meanings FLIP by type — see
- *  `authorUsername` (the channel handle on CHANNEL, the account's own username
+ *  `authorUsername` (the account's own username
  *  on USER) and `authorName` (the ARTIST on SOUND). `score` is ordering only
  *  and must never be rendered. */
 export interface SearchHit {
@@ -115,18 +115,18 @@ export interface PeopleRow {
 
 export const TYPE_LABEL: Record<string, string> = {
   POST: 'Post', REEL: 'Reel', QUESTION: 'Question', ANSWER: 'Answer',
-  RESEARCH: 'Research', USER: 'Person', CHANNEL: 'Channel', SOUND: 'Sound',
+  RESEARCH: 'Research', USER: 'Person', SOUND: 'Sound',
 }
 
 /** Tab labels differ from row labels: the strip reads as categories. */
 export const TAB_LABEL: Record<TabKey, string> = {
   ALL: 'All', POST: 'Posts', REEL: 'Reels', QUESTION: 'Questions', ANSWER: 'Answers',
-  RESEARCH: 'Research', USER: 'People', CHANNEL: 'Channels', SOUND: 'Sounds',
+  RESEARCH: 'Research', USER: 'People', SOUND: 'Sounds',
 }
 
 export const TYPE_ICON: Record<string, IconName> = {
   POST: 'file', REEL: 'play', QUESTION: 'qna', ANSWER: 'checkCircle',
-  RESEARCH: 'book', USER: 'person', CHANNEL: 'channels', SOUND: 'music',
+  RESEARCH: 'book', USER: 'person', SOUND: 'music',
 }
 
 /** Foreground + backing tint for a type badge. Roles only — the palette has no
@@ -138,7 +138,6 @@ export function typeSkin(c: Palette, type: string): { fg: string; bg: string } {
     case 'ANSWER': return { fg: c.success, bg: c.successSoft }
     case 'RESEARCH': return { fg: c.scholar, bg: c.scholarSoft }
     case 'SOUND': return { fg: c.warning, bg: c.warningSoft }
-    case 'CHANNEL': return { fg: c.info, bg: c.infoSoft }
     default: return { fg: c.textSecondary, bg: c.surfaceSunken }
   }
 }

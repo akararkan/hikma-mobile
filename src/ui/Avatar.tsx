@@ -2,7 +2,7 @@
    Avatar — the most-rendered component in the app.
 
    Faces are the ONE round thing in the interface (DESIGN.md
-   §3): people are full circles, always; channels and groups
+   §3): people are full circles, always; groups
    (`square`) are uniformly rounded tiles because they are
    surfaces, not faces. Three jobs beyond "show a picture":
 
@@ -47,7 +47,7 @@ export interface AvatarProps {
   size?: AvatarSize
   ring?: StoryRing
   presence?: Presence
-  /** Setback tile — channels and groups, not people. */
+  /** Setback tile — groups, not people. */
   square?: boolean
   onPress?: () => void
   onLongPress?: () => void
@@ -99,7 +99,7 @@ export function Avatar({
   const [brokenSrc, setBrokenSrc] = React.useState<string | null>(null)
   const failed = !!src && brokenSrc === src
 
-  /* Rounded-square tiles (channels/groups) — uniform friendly corners. */
+  /* Rounded-square tiles (groups) — uniform friendly corners. */
   const tileR = Math.max(6, Math.round(px * 0.22))
 
   const showRing = ring !== 'none'

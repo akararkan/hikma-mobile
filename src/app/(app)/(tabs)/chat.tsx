@@ -295,7 +295,6 @@ export default function ChatsScreen() {
         ) : null}
         <Chip label="Archived" icon="archive" onPress={() => router.push('/chat/archived')} />
         <Chip label="Starred" icon="star" onPress={() => router.push('/chat/starred')} />
-        <Chip label="Channels" icon="channels" onPress={() => router.push('/channels')} />
       </ScrollView>
     </View>
   )

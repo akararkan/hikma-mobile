@@ -77,13 +77,10 @@ export const NOTIF_ICONS: Record<string, Kind> = {
   UNBLOCKED: { icon: 'checkCircle', tone: 'success' },
   RESTRICTED: { icon: 'shield', tone: 'warning' },
 
-  /* Chat & channels */
+  /* Chat */
   NEW_MESSAGE: { icon: 'chat', tone: 'accent' },
   MESSAGE_REQUEST: { icon: 'mail', tone: 'accent' },
   ADDED_TO_GROUP: { icon: 'people', tone: 'accent' },
-  CHANNEL_NEW_POST: { icon: 'channels', tone: 'accent' },
-  CHANNEL_JOIN_REQUEST: { icon: 'personAdd', tone: 'accent' },
-  CHANNEL_JOIN_APPROVED: { icon: 'checkCircle', tone: 'success' },
 
   /* System */
   SYSTEM_MESSAGE: { icon: 'info', tone: 'neutral' },
@@ -122,7 +119,6 @@ export function kindOf(type: string | null | undefined, moderation?: string | nu
 
 export const CHAT_TYPES = [
   'NEW_MESSAGE', 'MESSAGE_REQUEST', 'ADDED_TO_GROUP',
-  'CHANNEL_NEW_POST', 'CHANNEL_JOIN_REQUEST', 'CHANNEL_JOIN_APPROVED',
 ]
 
 /** The six kinds that come back with `category: null` — unreachable any other way. */

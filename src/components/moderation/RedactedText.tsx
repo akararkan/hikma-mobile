@@ -1,7 +1,7 @@
 /* =========================================================
    RedactedText — the content-privacy boundary, drawn.
 
-   Chat and live-chat bodies are withheld from staff BY POLICY.
+   Chat bodies are withheld from staff BY POLICY.
    The case still carries its scores, labels, verdict and
    thresholds, so a moderator can decide without ever reading a
    private message — and this panel is what says so out loud

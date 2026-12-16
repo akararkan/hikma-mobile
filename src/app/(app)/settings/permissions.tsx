@@ -78,7 +78,7 @@ const PERMISSIONS: Permission[] = [
   {
     key: 'microphone',
     label: 'Microphone',
-    why: 'Voice messages, voice notes and calls.',
+    why: 'Voice messages and voice notes.',
     icon: 'mic',
     read: async () => normalise(await Camera.getMicrophonePermissionsAsync()),
     request: async () => normalise(await Camera.requestMicrophonePermissionsAsync()),

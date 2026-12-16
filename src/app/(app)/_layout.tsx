@@ -66,7 +66,7 @@ export default function AppLayout() {
 
   /* A URL deep link opened WITHOUT a session would otherwise be thrown away by
      the redirect below — (auth) sends everyone to (tabs) once they are in, so
-     the post/channel/paper they tapped is simply lost. Park it and replay it
+     the post/paper they tapped is simply lost. Park it and replay it
      the moment there is a session.
 
      Only on a COLD deny: `hadSession` means this mount has already seen a live
@@ -133,8 +133,7 @@ export default function AppLayout() {
   return (
     <ChatProvider>
       {/* The ONE voice-note player, mounted once for every surface that plays
-          voice media — chat bubbles AND channel posts: playback survives row
-          recycling and screen hops. See chatVoicePlayer.tsx. */}
+          voice media: playback survives row recycling and screen hops. See chatVoicePlayer.tsx. */}
       <ChatVoiceHost />
       <AppStack />
       {/* Over the stack, not instead of it: the app mounts and fetches behind

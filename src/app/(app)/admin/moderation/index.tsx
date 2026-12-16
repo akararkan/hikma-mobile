@@ -175,7 +175,7 @@ function ReviewQueue() {
     if (queue.items.length > BULK_CAP) toast.info(`Selected the first ${BULK_CAP} — that's the server's limit.`)
   }
 
-  /* Teaching is a SILENT no-op for chat and live chat: the response still says
+  /* Teaching is a SILENT no-op for chat: the response still says
      success. Force the switch off rather than promise a training write that
      never happens. */
   const redactedSelected = React.useMemo(

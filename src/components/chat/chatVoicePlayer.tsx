@@ -8,7 +8,7 @@
 
    So the single native AudioPlayer lives in ChatVoiceHost,
    mounted ONCE in the signed-in layout, and every voice
-   surface — VoiceNote bubble or channel VoiceStrip — is a dumb
+   surface — the VoiceNote bubble — is a dumb
    transport: it subscribes to this store by row id and sends
    commands. Scrolling away, recycling, even hopping to the
    pinned/starred screens never interrupts playback — the exact

@@ -16,10 +16,6 @@
       "bundleIdentifier": "com.ika.mobile",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "UIBackgroundModes": [
-          "audio",
-          "voip"
-        ],
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": false,
           "NSAllowsLocalNetworking": true,
@@ -40,9 +36,7 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.READ_CONTACTS",
         "android.permission.VIBRATE",
-        "android.permission.POST_NOTIFICATIONS",
-        "android.permission.MODIFY_AUDIO_SETTINGS",
-        "android.permission.USE_FULL_SCREEN_INTENT"
+        "android.permission.POST_NOTIFICATIONS"
       ],
       "usesCleartextTraffic": true
     },
@@ -96,7 +90,9 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Nibras needs the microphone for voice messages."
+          "microphonePermission": "Nibras needs the microphone for voice messages.",
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
         }
       ],
       [
@@ -106,7 +102,6 @@
           "supportsPictureInPicture": true
         }
       ],
-      "expo-task-manager",
       [
         "expo-notifications",
         {
@@ -128,7 +123,6 @@
           "isAndroidBackgroundLocationEnabled": false
         }
       ],
-      "./plugins/withNotifeeCoreOffline.js",
       [
         "expo-build-properties",
         {

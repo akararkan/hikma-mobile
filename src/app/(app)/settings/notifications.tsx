@@ -1,8 +1,8 @@
 /* =========================================================
    Notifications.
 
-   The backend's matrix is 42 types × 5 channels. Rendering
-   210 switches would be honest and unusable, so this screen
+   The backend's matrix is dozens of types × 5 channels. Rendering
+   hundreds of switches would be honest and unusable, so this screen
    does what the panel is for: pick a CHANNEL, then toggle the
    types within it. One channel at a time keeps every row a
    single yes/no question.

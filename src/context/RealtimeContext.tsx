@@ -576,7 +576,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
     let awayAt = 0
     const sub = AppState.addEventListener('change', next => {
       /* Only 'active' counts: iOS also emits 'inactive' for the app switcher
-         and incoming calls, which is not the foreground. */
+         and system overlays, which is not the foreground. */
       if (next === 'active' && last !== 'active') {
         const away = awayAt ? Date.now() - awayAt : Number.POSITIVE_INFINITY
         /* The redial's own onConnected refreshes the badges (l. 541) — calling

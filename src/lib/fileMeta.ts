@@ -47,9 +47,9 @@ const PROFILE_IMAGE_CAP = 10 * MB
 
 export type UploadContext =
   | 'chat' | 'post' | 'story' | 'avatar' | 'cover'
-  | 'channelPhoto' | 'channelCover' | 'research' | 'qna'
+  | 'research' | 'qna'
 
-const PROFILE_CONTEXTS: UploadContext[] = ['avatar', 'cover', 'channelPhoto', 'channelCover']
+const PROFILE_CONTEXTS: UploadContext[] = ['avatar', 'cover']
 
 export function capFor(context: UploadContext, kind: FileKind): number {
   if (kind === 'IMAGE' && PROFILE_CONTEXTS.includes(context)) return PROFILE_IMAGE_CAP

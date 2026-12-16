@@ -5,7 +5,7 @@
    does not perform it, so every `import.meta.env.X` in the
    copied source is either a syntax error or `undefined` at
    runtime. Ten call sites depend on it (config.js, http.js,
-   mock/flag.js, lib/version.js, CallContext.jsx, two settings
+   mock/flag.js, lib/version.js, two settings
    panels) — they all get rewritten to read from HERE.
 
    Fill these from react-native-config / expo-constants /
@@ -27,11 +27,7 @@ export const MOCK_DELAY_MS = 220
 export const APP_VERSION = '1.0.0'
 export const APP_BUILD = ''
 
-/* WebRTC ICE servers for calls/live (CallContext.jsx).
-   JSON array of RTCIceServer objects, or empty for STUN-only defaults. */
-export const ICE_SERVERS = ''
-
 /* Web Push VAPID key — WEB ONLY. On native, push is APNs/FCM via
-   Notifee or expo-notifications; the notification-settings panel must
+   expo-notifications; the notification-settings panel must
    register a device token instead of a PushSubscription. */
 export const VAPID_PUBLIC_KEY = ''

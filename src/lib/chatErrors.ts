@@ -28,8 +28,6 @@ const COPY: Record<string, string> = {
   ADMINS_ONLY: 'Only admins can do that here.',
   NOT_OWNER: 'Only the owner can do that.',
   REACTIONS_DISABLED: 'Reactions are turned off here.',
-  PROTECTED_CONTENT: 'This channel doesn’t allow forwarding its posts.',
-  SUBSCRIBERS_HIDDEN: 'This channel keeps its subscriber list private.',
   CANNOT_ACT_ON_ADMIN: 'You can’t do that to an admin.',
   REQUEST_LIMIT_REACHED: 'You’ve reached the message limit until they reply.',
   INVITE_INVALID: 'That invite link is no longer valid.',

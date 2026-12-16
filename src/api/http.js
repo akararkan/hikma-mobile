@@ -614,7 +614,7 @@ export const http = {
   async upload(path, formData, opts) {
     /* RN 7: every multipart request funnels through here, so making the file
        parts readable by expo/fetch in this one spot covers posts, stories,
-       avatars/covers, channels, chat attachments, Q&A and research at once.
+       avatars/covers, chat attachments, Q&A and research at once.
        Media rides a 120s deadline, not the 15s default — a video over a slow
        uplink is slow BECAUSE it is working. */
     return request('POST', path, { body: withFetchableFileParts(await withTierApplied(formData)), multipart: true, deadlineMs: 120000, ...opts })

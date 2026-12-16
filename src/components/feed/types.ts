@@ -52,8 +52,8 @@ export interface FeedMedia {
   blurhash?: string | null
 }
 
-/** FOLLOWING | SELF | CHANNEL | EXPLORE | null — chrome only, never ordering. */
-export type FeedSource = 'FOLLOWING' | 'SELF' | 'CHANNEL' | 'EXPLORE' | null
+/** FOLLOWING | SELF | EXPLORE | null — chrome only, never ordering. */
+export type FeedSource = 'FOLLOWING' | 'SELF' | 'EXPLORE' | null
 
 export interface PostView {
   kind?: 'POST'
@@ -116,37 +116,7 @@ export interface QuestionFeedView {
   source?: FeedSource
 }
 
-export interface FeedChannel {
-  id: string
-  handle: string
-  title: string
-  avatarUrl: string | null
-  verified: boolean
-  subscriberCount: number
-}
-
-export interface ChannelPostView {
-  kind: 'CHANNEL_POST'
-  /** Synthetic uuid — a list key and nothing else. */
-  id: string
-  /** The real message id: a snowflake, always a STRING. */
-  channelPostId: string | null
-  channel: FeedChannel | null
-  author: null
-  _author: null
-  body: string
-  media: FeedMedia[]
-  videoUrl?: string | null
-  cover?: string | null
-  views: number
-  shares: number
-  comments: number
-  time: string
-  createdAt: string | null
-  source?: FeedSource
-}
-
-export type FeedItem = PostView | ResearchFeedView | QuestionFeedView | ChannelPostView
+export type FeedItem = PostView | ResearchFeedView | QuestionFeedView
 
 /** The synthetic rows the home list interleaves with real content. The
  *  discovery bands are the mobile shape of the web feed's right-hand rail:

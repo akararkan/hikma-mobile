@@ -1,10 +1,10 @@
 /* =========================================================
    ComposeFab — the one "make something" affordance.
 
-   This app creates six different things, and they are not
+   This app creates five different things, and they are not
    variations of each other: a post, a reel, a story, a
-   research paper, a question, and a channel. A single "New
-   post" button hides five of them; six buttons is a menu
+   research paper, and a question. A single "New
+   post" button hides four of them; five buttons is a menu
    nobody reads. So the FAB opens a chooser, each row saying
    what the thing IS rather than what it is called.
 
@@ -42,7 +42,6 @@ const CHOICES: Choice[] = [
   { key: 'story', label: 'Story', hint: 'Disappears after 24 hours', icon: 'camera', tone: 'warning', href: '/story/compose' },
   { key: 'question', label: 'Question', hint: 'Ask the community', icon: 'qna', tone: 'success', href: '/qna/ask' },
   { key: 'research', label: 'Research', hint: 'Publish a paper with sources', icon: 'research', tone: 'scholar', href: '/research/compose' },
-  { key: 'channel', label: 'Channel', hint: 'Broadcast to subscribers', icon: 'channels', tone: 'accent', href: '/channels/new' },
 ]
 
 const FAB_SIZE = 56

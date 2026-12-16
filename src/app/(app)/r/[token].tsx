@@ -4,7 +4,7 @@
    The backend mints `shareUrl` as https://…/r/{token}
    (research.md "Get by share token"), so this route sits at
    /r/[token] to match that path shape — a tapped short link
-   lands here file-based, the same way /u, /c and /join mirror
+   lands here file-based, the same way /u and /join mirror
    their web paths. Resolution and failure UI are the slug
    landing's ResolveSplash; only the lookup differs.
 

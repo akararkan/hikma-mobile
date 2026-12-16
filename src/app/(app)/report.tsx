@@ -101,8 +101,8 @@ export default function ReportScreen() {
     setBlocking(true)
     try {
       await api.users.block(blockId)
-      /* A block also strips that author from every future feed page and from
-         the live rail, server-side — nothing to clean up locally. */
+      /* A block also strips that author from every future feed page,
+         server-side — nothing to clean up locally. */
       toast.ok('Blocked')
       setConfirmBlock(false)
       router.back()

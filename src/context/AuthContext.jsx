@@ -221,7 +221,7 @@ export function useRoleGate(roles) {
 
 /* -------------------------------------------------------------
    PLATFORM roles. Not to be confused with a conversation role
-   (OWNER/ADMIN/MEMBER inside one channel) — that one is per-room
+   (OWNER/ADMIN/MEMBER inside one conversation) — that one is per-room
    and lives on the conversation object.
 
    One helper, because the two hand-rolled gates in the app had

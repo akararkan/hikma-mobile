@@ -11,9 +11,8 @@
    2. `nextCursor` is authoritative and `null` means the end.
       Ranked order is not chronological, so it can never be
       derived from the last row.
-   3. Channel digests and explore injections are
-      FIRST-PAGE ONLY. A cursor page with none of them is
-      normal, not a degraded read.
+   3. Explore injections are FIRST-PAGE ONLY. A cursor
+      page with none of them is normal, not a degraded read.
 
    The FEED_NEW_POST hint can only ever produce the pill: a
    ranked feed cannot blind-prepend, because where a post
@@ -464,14 +463,6 @@ export default function HomeScreen() {
     switch (item.kind) {
       case 'RESEARCH': router.push(`/research/${item.id}`); break
       case 'QUESTION': router.push(`/qna/${item.id}`); break
-      case 'CHANNEL_POST':
-        if (!item.channel?.id) return
-        /* messageId stays a STRING — it is a snowflake past MAX_SAFE_INTEGER. */
-        router.push({
-          pathname: '/channels/[id]',
-          params: { id: item.channel.id, messageId: String(item.channelPostId ?? '') },
-        })
-        break
       default:
         /* Reels share the generic POST row shape in the home feed, but their
            immersive player, continuation feed and three-player pool live at
@@ -596,7 +587,6 @@ export default function HomeScreen() {
   })
   const closeMenu = useEvent(() => setMenu(m => ({ ...m, open: false })))
   const onPressAuthor = useEvent((id: string) => router.push(`/u/${id}`))
-  const onPressChannel = useEvent((id: string) => router.push(`/channels/${id}`))
   const onPressTag = useEvent((tag: string) => router.push(`/tags/${tag}`))
   const onPressMention = useEvent((h: string) => router.push(`/u/${h}`))
   const onToggleMute = useEvent(() => setMuted(m => !m))
@@ -692,7 +682,6 @@ export default function HomeScreen() {
           onMenu={onMenu}
           onPress={openItem}
           onPressAuthor={onPressAuthor}
-          onPressChannel={onPressChannel}
           onPressTag={onPressTag}
           onPressMention={onPressMention}
           muted={muted}
@@ -708,7 +697,7 @@ export default function HomeScreen() {
     researchShelf, openQuestions, trends,
     onFollowSuggestion, onDismissSuggestion,
     onSeeAllSuggestions, onClosePymk, onFollow, onLike, onSave, onSaveLongPress,
-    onShare, onComment, onMenu, onPressAuthor, onPressChannel, onPressTag,
+    onShare, onComment, onMenu, onPressAuthor, onPressTag,
     onPressMention, onToggleMute, refetchPost, onModerationCleared,
     onPressResearchTile, onSeeAllResearch, onPressOpenQuestion, onSeeAllQna,
     onSeeAllTags, onFindPeople,
@@ -721,7 +710,7 @@ export default function HomeScreen() {
         <EmptyState
           icon="person"
           title="Sign in to see your feed"
-          message="The home feed is built from the people and channels you follow."
+          message="The home feed is built from the people you follow."
           actionLabel="Sign in"
           onAction={() => router.replace('/sign-in')}
         />
@@ -817,10 +806,8 @@ export default function HomeScreen() {
              which is what gives all three room to breathe on a phone. */
           <Wordmark size={22} color={c.text} onPress={backToTop} style={styles.wordmark} />
         }
-        /* Creating lives in the FAB. The header carries the bell plus
-           Channels, which has no tab of its own. */
+        /* Creating lives in the FAB. The header carries the bell. */
         actions={[
-          { icon: 'channels', label: 'Channels', onPress: () => router.push('/channels') },
           { icon: 'bell', label: 'Notifications', onPress: () => router.push('/notifications'), badge: notificationUnread || null },
         ]}
         below={

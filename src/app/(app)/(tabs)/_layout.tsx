@@ -5,7 +5,7 @@
 
    Composing is a floating action button rather than a sixth
    tab or a centre "+": this app has many things to create
-   (post, reel, story, research, question, channel post), so the
+   (post, reel, story, research, question), so the
    entry point has to open a chooser, and a chooser behind a
    tab reads as a broken tab. A FAB that opens a sheet is
    honest about being an action, not a destination.

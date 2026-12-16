@@ -4,7 +4,7 @@
    This one was the correct implementation — a wall clock, not
    a boolean keyed on `error` going falsy — so src/hooks/
    useTransientRetry.ts is a verbatim lift of it, widened with
-   the note about identity guards (the mistake the channels
+   the note about identity guards (a mistake an earlier
    copy made). Re-exported rather than deleted so the barrel at
    ./index.ts and every `from '@/components/search'` import
    site keep working unchanged.

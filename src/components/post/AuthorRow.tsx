@@ -14,27 +14,19 @@ import { Avatar, Icon, Text, Touchable, VerifiedMark, type IconName } from '@/ui
 import type { FeedAuthor } from '@/components/feed/types'
 
 export interface AuthorRowProps {
-  /** The adapter's `_author`. A channel row passes null and supplies `title`. */
+  /** The adapter's `_author`. */
   author?: FeedAuthor | null
   /** Relative time from the adapter ('4h'). */
   time?: string | null
   size?: number
-  /** Overrides the name line — channel cards sign with the channel's title. */
-  title?: string
-  /** Overrides the '@handle · time' line entirely. */
-  subtitle?: string
   /** PUBLIC | FOLLOWERS | PRIVATE — closes the meta line with the web's
    *  visibility mark. Only post surfaces pass it. */
   visibility?: string | null
-  /** Channels and groups are rounded squares; people are circles. */
-  square?: boolean
   /** Rendered at the end of the row: a Follow pill, a '⋯', a chip. */
   trailing?: React.ReactNode
   onPress?: () => void
   /** Renders the overflow button when set (and no `trailing` is given). */
   onMenu?: () => void
-  avatarUri?: string | null
-  verified?: boolean
   style?: StyleProp<ViewStyle>
 }
 
@@ -56,12 +48,12 @@ function visibilityIcon(v: string | null | undefined): IconName | null {
 }
 
 export function AuthorRow({
-  author, time, size = 40, title, subtitle, visibility, square, trailing,
-  onPress, onMenu, avatarUri, verified, style,
+  author, time, size = 40, visibility, trailing,
+  onPress, onMenu, style,
 }: AuthorRowProps) {
   const t = useTheme()
   const c = t.colors
-  const name = title ?? author?.full ?? 'Member'
+  const name = author?.full ?? 'Member'
   /* A deleted account has no profile to open — `GET /users/{id}` filters on
      `deletedAt IS NULL` and answers 404 — so the byline stops being a link
      rather than sending the reader to a dead end. The adapter has already
@@ -69,19 +61,18 @@ export function AuthorRow({
      half only the renderer can do. */
   const gone = !!author?.deleted
   const open = gone ? undefined : onPress
-  const isVerified = gone ? false : (verified ?? !!author?.verified)
+  const isVerified = gone ? false : !!author?.verified
   const role = gone ? null : roleLabel(author?.role)
   const handle = author?.handle ? `@${author.handle}` : null
-  const visIcon = subtitle == null ? visibilityIcon(visibility) : null
+  const visIcon = visibilityIcon(visibility)
 
   return (
     <View style={[styles.row, { gap: space.sm2 }, style]}>
       <Avatar
-        uri={gone ? null : (avatarUri ?? author?.profileImage)}
+        uri={gone ? null : author?.profileImage}
         name={name}
         seed={author?.id}
         size={size}
-        square={square}
         onPress={open}
         accessibilityLabel={gone ? name : `${name}'s profile`}
       />
@@ -106,13 +97,7 @@ export function AuthorRow({
             </View>
           ) : null}
         </View>
-        {subtitle != null ? (
-          subtitle ? (
-            <Text variant="caption" caps={false} tone="muted" numberOfLines={1} align="ui" style={styles.metaLine}>
-              {subtitle}
-            </Text>
-          ) : null
-        ) : handle || time || visIcon ? (
+        {handle || time || visIcon ? (
           /* The web's .pc-meta: mono handle + mono time, dotted apart, the
              visibility mark closing the line. The ledger is lowercase —
              `caps={false}` because a handle is an address, not an eyebrow. */

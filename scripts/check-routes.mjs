@@ -126,7 +126,7 @@ for (const file of walk(SRC)) {
     while ((m = re.exec(text))) {
       let href = m[2]
       /* A `${…}` that does not directly follow a `/` is not a path segment —
-         it is a suffix the caller appends (`/channels/${id}/compose${query}`).
+         it is a suffix the caller appends (`/post/${id}/edit${query}`).
          Truncate there: what follows is a query string, not a route. */
       href = href.replace(/([^/])\$\{[^}]*\}[\s\S]*$/, '$1')
       /* The remaining holes are whole segments: `/post/${id}` → `/post/X`. */
@@ -196,8 +196,8 @@ const orphans = routes.filter(r => (
    A name that matches no sibling route is not an error at runtime — the
    navigator ignores it — so a `presentation: 'fullScreenModal'` on a
    mistyped name silently degrades to an ordinary push and nothing says so.
-   The classic mistake is `name="live/[id]"` for a directory whose route is
-   really `live/[id]/index`, because only a directory with its own `_layout`
+   The classic mistake is `name="post/[id]"` for a directory whose route is
+   really `post/[id]/index`, because only a directory with its own `_layout`
    collapses to the bare name. */
 const screenNameProblems = []
 for (const layout of routeFiles.filter(f => f.endsWith(`${sep}_layout.tsx`))) {
@@ -228,7 +228,7 @@ if (suspicious.length) {
   /* Advisory, not a failure: a literal segment that lands on a dynamic route
      is usually a typo (`/sounds/picker` opening the detail screen for a sound
      called "picker"), but it is also how a deliberate sentinel works —
-     `/call/new` is read by the call screen as "start one". */
+     a literal id that a dynamic screen reads as a mode. */
   console.log(`\nCaught by a dynamic route (${suspicious.length}) — typo, or a deliberate sentinel:`)
   for (const [href, route, where] of suspicious) {
     console.log(`  ${href}  →  ${route}`)

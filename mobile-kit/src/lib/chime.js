@@ -17,7 +17,7 @@
 
    Two voices, deliberately distinct:
      · 'notification' — an ascending two-note bell (the inbox)
-     · 'message'      — one soft short note (live chat traffic,
+     · 'message'      — one soft short note (chat traffic,
        which is frequent — the full bell would be exhausting)
 
    The preference is app-wide, persisted, and read through a

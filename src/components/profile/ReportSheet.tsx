@@ -19,7 +19,7 @@ import {
 export interface ReportSheetProps {
   visible: boolean
   onClose: () => void
-  targetType: 'USER' | 'POST' | 'COMMENT' | 'RESEARCH' | 'QUESTION' | 'ANSWER' | 'MESSAGE' | 'CHANNEL' | 'STORY'
+  targetType: 'USER' | 'POST' | 'COMMENT' | 'RESEARCH' | 'QUESTION' | 'ANSWER' | 'MESSAGE' | 'STORY'
   targetId: string
   /** Named in the sheet's subtitle so the user knows what they are reporting. */
   subject?: string

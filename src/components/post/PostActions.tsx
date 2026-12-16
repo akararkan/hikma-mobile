@@ -1,21 +1,16 @@
 /* =========================================================
    PostActions — the like / comment / share / save bar.
 
-   Two variants over one geometry:
-     post     four live controls, optimistic and haptic. With
-              `labels` (the feed plate) they are four EQUAL
-              cells carrying a glyph and its word — a bar that
-              can be operated without being learned first, and
-              the counts live in the ledger above it. Without
-              `labels` they are content-packed chips (the web's
-              .pca: 38pt, r-sm corners) that print their own
-              counts, with save pushed to the far end. Liked
-              wears the rose like-heart, saved fills the Oxford
-              navy, in both dresses.
-     channel  three read-only counters (views / forwards /
-              comments). A channel post has no likes and no
-              saves — reactions happen inside the channel — so
-              the affordances are absent rather than disabled.
+   Four live controls, optimistic and haptic. With
+   `labels` (the feed plate) they are four EQUAL
+   cells carrying a glyph and its word — a bar that
+   can be operated without being learned first, and
+   the counts live in the ledger above it. Without
+   `labels` they are content-packed chips (the web's
+   .pca: 38pt, r-sm corners) that print their own
+   counts, with save pushed to the far end. Liked
+   wears the rose like-heart, saved fills the Oxford
+   navy, in both dresses.
 
    The heart's and bookmark's pops are springs on the icon
    alone: animating the row would shift the counters. The
@@ -36,12 +31,10 @@ export interface PostActionsProps {
   likes?: number
   comments?: number
   shares?: number
-  views?: number
   /** Moderation hold and offline both drop the bar to a readable ghost. */
   disabled?: boolean
   /** The feed plate's bar: equal cells, glyph + word, no counts. */
   labels?: boolean
-  variant?: 'post' | 'channel'
   /** `overlay` is the fixed white-on-imagery palette — the media viewer. */
   tone?: 'default' | 'overlay'
   /** Detail screens run at 24px icons and a taller bar. */
@@ -55,8 +48,8 @@ export interface PostActionsProps {
 }
 
 export function PostActions({
-  liked, saved, likes = 0, comments = 0, shares = 0, views = 0,
-  disabled, labels, variant = 'post', tone = 'default', size = 'md',
+  liked, saved, likes = 0, comments = 0, shares = 0,
+  disabled, labels, tone = 'default', size = 'md',
   onLike, onComment, onShare, onSave, onSaveLongPress, style,
 }: PostActionsProps) {
   const t = useTheme()
@@ -119,27 +112,13 @@ export function PostActions({
   }
 
   /* The web's .pc-actions row carries no rule of its own — the stats strip
-     above it does. The channel counters keep theirs: nothing else separates
-     them from the broadcast body. */
+     above it does. */
   const frame: StyleProp<ViewStyle> = [
     styles.bar,
     { height },
-    variant === 'channel' && tone !== 'overlay'
-      ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.separator }
-      : null,
     disabled ? { opacity: 0.4 } : null,
     style,
   ]
-
-  if (variant === 'channel') {
-    return (
-      <View style={frame} pointerEvents={disabled ? 'none' : 'auto'}>
-        <Counter icon="eye" label={views} color={idle} size={glyph} accessibilityLabel={`${views} views`} />
-        <Counter icon="forwardMsg" label={shares} color={idle} size={glyph} accessibilityLabel={`${shares} forwards`} />
-        <Counter icon="comment" label={comments} color={idle} size={glyph} accessibilityLabel={`${comments} comments`} />
-      </View>
-    )
-  }
 
   /* THE LABELLED BAR — the feed plate's dress. Four EQUAL cells, each a
      glyph and its word, so the row is operable on sight instead of by
@@ -356,17 +335,6 @@ export function Count({ value, color, weight = '600' }: { value: number; color: 
   )
 }
 
-function Counter({
-  icon, label, color, size, accessibilityLabel,
-}: { icon: IconName; label: number; color: string; size: number; accessibilityLabel: string }) {
-  return (
-    <View style={styles.action} accessible accessibilityLabel={accessibilityLabel}>
-      <Icon name={icon} size={size} color={color} />
-      <NumericText variant="footnote" color={color}>{formatCount(label)}</NumericText>
-    </View>
-  )
-}
-
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   chip: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
@@ -381,7 +349,4 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
   },
   end: { marginStart: 'auto' },
-  /* The channel counters keep the old spread — three ledger figures, not
-     four tappable chips. */
-  action: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, alignSelf: 'stretch' },
 })

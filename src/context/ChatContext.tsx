@@ -111,8 +111,8 @@ export interface ChatActions {
   toggleArchive: (convId: string) => Promise<void>
   deleteConvo: (convId: string) => Promise<void>
   /** Drop a conversation from my lists around a write that ends my membership
-   *  — leave a group, unsubscribe from a channel, delete a channel. The screen
-   *  owns the endpoint (three of them, across two api modules); this owns the
+   *  — leave a group, delete a group. The screen
+   *  owns the endpoint (across two api modules); this owns the
    *  lists, the unread badge and the rollback. Same contract as deleteConvo:
    *  optimistic, restored on failure, and RETHROWN so a caller that navigates
    *  away on success cannot navigate away on a failure. */
@@ -136,8 +136,6 @@ export interface ChatActions {
 
   trackPresence: (ids: (string | null | undefined)[]) => void
   sendTyping: (convId: string, isTyping: boolean, activity?: string) => void
-
-  /** A stage invite that arrived while the user was elsewhere in the app. */
 
   /** conversationId → its inbox/archived row, mirrored from the lists. Read
    *  one row via useConversation(); the store itself rides the stable actions
@@ -606,7 +604,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
 
     /* Backgrounded arrival: the OS banner is the only surface the user can
        see, so the stream presents one locally (sounded via the messages
-       channel). Same mute gate as the chime; the preview already respects
+       notification channel). Same mute gate as the chime; the preview already respects
        the disappearing rule through previewOf. */
     if (isNew && !mine && !visible) {
       const row = findConvo(conversationId)
@@ -822,12 +820,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       case 'member.changed': {
         const mine = String(evt.userId) === String(myIdRef.current)
         const change = evt.memberChange
-        /* `UNSUBSCRIBED` is the channel's spelling of LEFT — a channel leave
-           removes the membership row rather than leaving a tombstone, and the
-           server sends it to the leaver's own devices, which is what keeps a
-           leave performed on one device from leaving a live-looking row on
-           the others. */
-        if (mine && (change === 'REMOVED' || change === 'LEFT' || change === 'UNSUBSCRIBED')) {
+        if (mine && (change === 'REMOVED' || change === 'LEFT')) {
           removeConvo(convId)
           break
         }
@@ -1008,8 +1001,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     { clearFloor: true, failure: 'Could not delete conversation' },
   ), [removeConvoAround])
 
-  /* Leave a group, unsubscribe from a channel, delete a channel — three
-     endpoints across two api modules, all meaning "this row leaves my lists".
+  /* Leave a group, delete a group — endpoints across two api modules, all meaning "this row leaves my lists".
      The screens kept calling them directly and relied on the server echoing
      `member.changed` / `conversation.updated` back to their own device to
      clear the rail. That echo is the socket, and the socket is exactly what is

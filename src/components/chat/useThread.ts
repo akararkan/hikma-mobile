@@ -108,7 +108,7 @@ export function useThread(convId: string, myId: string | null) {
   const [hasMore, setHasMore] = React.useState(false)
   const [pinnedList, setPinnedList] = React.useState<any[]>([])
   /* The thread stopped existing under the reader: the owner deleted the group
-     or the channel while it was open. Distinct from `error` — nothing failed
+     while it was open. Distinct from `error` — nothing failed
      and there is nothing to retry. */
   const [gone, setGone] = React.useState(false)
 
@@ -314,7 +314,7 @@ export function useThread(convId: string, myId: string | null) {
 
   /** Page backwards until `targetId` is in memory — jumping to a search hit or
    *  a reply that sits below the loaded window. Bounded so a jump into a
-   *  hundred-thousand-message channel cannot run forever. */
+   *  hundred-thousand-message conversation cannot run forever. */
   const pageToward = React.useCallback(async (targetId: string, maxPages = 8) => {
     for (let i = 0; i < maxPages; i++) {
       if (store.current.has(String(targetId))) return true
@@ -479,7 +479,7 @@ export function useThread(convId: string, myId: string | null) {
 
       case 'conversation.updated':
         if (evt.memberChange === 'PINNED' || evt.memberChange === 'UNPINNED') void loadPinned()
-        /* The owner deleted the group (or the channel) for everyone while it
+        /* The owner deleted the group for everyone while it
            was open — conversations.md §DELETE. The thread is soft-deleted
            server-side, so every send and every read from here is a 404. Say so
            now rather than letting the reader type into a dead composer.
