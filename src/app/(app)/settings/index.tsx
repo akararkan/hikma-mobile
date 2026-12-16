@@ -335,7 +335,7 @@ export default function SettingsScreen() {
         <GroupLabel>About</GroupLabel>
         <RowGroup>
           <ListRow
-            title="About Hikmah Web"
+            title="About Nibras"
             icon="info"
             iconTone="neutral"
             accessory={{ kind: 'chevron' }}
@@ -367,7 +367,7 @@ export default function SettingsScreen() {
         </RowGroup>
 
         <GroupFooter>
-          Hikmah Web {CLIENT_VERSION}{CLIENT_BUILD ? ` (${CLIENT_BUILD})` : ''}
+          Nibras {CLIENT_VERSION}{CLIENT_BUILD ? ` (${CLIENT_BUILD})` : ''}
         </GroupFooter>
         </>
         )}

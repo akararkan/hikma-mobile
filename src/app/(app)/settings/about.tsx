@@ -86,7 +86,7 @@ export default function AboutScreen() {
             >
               {config.data?.storeUrl
                 ? 'Some things will stop working until you update.'
-                : 'Some things will stop working until you update Hikmah Web from wherever you installed it.'}
+                : 'Some things will stop working until you update Nibras from wherever you installed it.'}
             </Callout>
           </View>
         ) : behind ? (
@@ -105,7 +105,7 @@ export default function AboutScreen() {
             iconTone="neutral"
             accessory={{ kind: 'value', text: versionLine, chevron: false }}
             onPress={async () => {
-              await Clipboard.setStringAsync(`Hikmah Web ${versionLine} · ${API_BASE}`)
+              await Clipboard.setStringAsync(`Nibras ${versionLine} · ${API_BASE}`)
               toast.ok('Version details copied')
             }}
           />

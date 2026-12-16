@@ -70,7 +70,7 @@ export default function DiscoverySettings() {
   const sync = useAction(async () => {
     const { status } = await Contacts.requestPermissionsAsync()
     if (status !== 'granted') {
-      toast.warn('Hikmah Web needs contacts permission to find people you know.')
+      toast.warn('Nibras needs contacts permission to find people you know.')
       return
     }
     const { data } = await Contacts.getContactsAsync({
@@ -232,7 +232,7 @@ export default function DiscoverySettings() {
         </RowGroup>
         {!webLink && appLink ? (
           <GroupFooter>
-            Your link opens Hikmah Web directly. Anyone without the app installed will need
+            Your link opens Nibras directly. Anyone without the app installed will need
             to install it first.
           </GroupFooter>
         ) : null}

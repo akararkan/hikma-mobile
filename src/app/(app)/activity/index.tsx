@@ -380,7 +380,7 @@ export default function ActivityScreen() {
     <EmptyState
       icon="history"
       title="No activity yet"
-      message="Everything you do on Hikmah Web — reactions, comments, searches, follows — will be listed here, privately."
+      message="Everything you do on Nibras — reactions, comments, searches, follows — will be listed here, privately."
     />
   )
 

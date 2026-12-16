@@ -85,7 +85,7 @@ export default function NotificationSettings() {
     const state = await enablePush()
     setPush(state)
     if (state === 'denied') {
-      toast.warn('Push is blocked for Hikmah Web in your phone’s settings.')
+      toast.warn('Push is blocked for Nibras in your phone’s settings.')
     } else if (state === 'unsupported') {
       toast.warn('This device can’t receive push notifications.')
     } else if (state === 'unregistered') {
@@ -156,8 +156,8 @@ export default function NotificationSettings() {
           <View style={{ padding: t.layout.screenPadding, paddingBottom: 0 }}>
             {push === 'denied' ? (
               <Callout tone="warning" title="Push is blocked" icon="mutedBell">
-                Hikmah Web can't send push notifications until you allow them in your phone's
-                Settings → Notifications → Hikmah Web. The switches below will have no effect
+                Nibras can't send push notifications until you allow them in your phone's
+                Settings → Notifications → Nibras. The switches below will have no effect
                 until then.
               </Callout>
             ) : push === 'unsupported' ? (

@@ -135,7 +135,7 @@ export default function TwoFactorScreen() {
           </Text>
           <Text variant="callout" tone="muted" align="center" style={{ marginTop: space.xs2, maxWidth: 330 }}>
             {mode === 'totp'
-              ? 'Open your authenticator app and enter the 6-digit code for Hikmah Web.'
+              ? 'Open your authenticator app and enter the 6-digit code for Nibras.'
               : 'Enter one of the ten recovery codes you saved when you turned on two-factor.'}
           </Text>
 

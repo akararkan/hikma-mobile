@@ -81,7 +81,7 @@ export default function ScanScreen() {
         <EmptyState
           icon="camera"
           title="Camera access needed"
-          message="Hikmah Web needs your camera to read a QR code. Nothing is recorded or uploaded."
+          message="Nibras needs your camera to read a QR code. Nothing is recorded or uploaded."
           actionLabel={permission.canAskAgain ? 'Allow camera' : 'Open settings'}
           onAction={() => { void requestPermission() }}
         />
@@ -113,7 +113,7 @@ export default function ScanScreen() {
         </View>
         <View style={[styles.dim, { flex: 1, alignItems: 'center', paddingTop: 26 }]}>
           <Text variant="callout" color="#FFFFFF" align="center">
-            {resolving ? 'Looking them up…' : 'Point the camera at a Hikmah Web code'}
+            {resolving ? 'Looking them up…' : 'Point the camera at a Nibras code'}
           </Text>
         </View>
       </View>

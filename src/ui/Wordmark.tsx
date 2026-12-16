@@ -1,14 +1,13 @@
 /* =========================================================
-   The wordmark — where the mark IS the letter.
+   The wordmark — the Nibras mark beside the name.
 
-   The logo is a hand-drawn **h**, so the English lockup does
-   not set the name beside the mark, it sets the name THROUGH
-   it: the glyph stands in for the initial and the type carries
-   the rest.
+   The mark stands beside the name, aligned to the type's
+   baseline, with JOIN of space between them. (It is the
+   Nibras Kufic glyph, inlined as MARK_PATH.)
 
-       [mark] ikmah Web        →  Hikmah Web
+       [mark] Nibras
 
-   THE MARK IS CROPPED TO ITS INK (assets/brand/mark-tight.png),
+   THE MARK IS CROPPED TO ITS INK (assets/brand/nibras-logo-*.svg),
    which is the whole trick. A padded square could never sit on
    a baseline: the image's bottom edge has to BE the glyph's
    baseline, or the letter floats and the word breaks in half.
@@ -16,10 +15,9 @@
    and BASELINE_LIFT raises the mark by the descender space a
    Text box keeps under its baseline.
 
-   KURDISH AND ARABIC NEVER TAKE THE LOCKUP. تۆڕی حیکمە and
-   شبكة الحكمة are their own words in their own script, read
-   right to left; splicing a Latin h into them would be
-   nonsense, not branding. Ask for them and you get type, set
+   KURDISH AND ARABIC NEVER TAKE THE LOCKUP. نبراس is its own
+   word in its own script, read right to left; placing a Latin
+   mark beside it would be nonsense, not branding. Ask for them and you get type, set
    in the face the Text primitive resolves for the script.
 
    TWO NUMBERS ARE TUNED BY EYE, and they are the only ones:
@@ -57,14 +55,14 @@ import { Touchable } from './Touchable'
    Metro is already running is not in its registry: the word rendered and the
    letter did not, which is exactly what a missing image looks like.
 
-   The path is the same one in assets/brand/hand-sign-logo.svg, inlined so the
+   The path is the same one in assets/brand/nibras-logo-blue.svg, inlined so the
    lockup depends on nothing but itself. It costs one Svg node, it is exact at
    any size, and the colour is a prop rather than a second file. (DESIGN.md's
    "never SVG inside a list item" is about FlashList rows; a masthead drawn
    once per screen is the case the rule leaves open.) */
-const MARK_PATH = 'M 177 34 C 186 24 200 20 212 21 C 232 26 252 34 268 47 C 280 57 293 66 297 76 C 301 85 297 93 289 93 C 283 93 279 90 278 86 C 271 76 258 64 245 57 C 236 52 229 58 224 72 C 220 84 218 96 216 110 C 214 124 214 136 213 148 C 210 170 207 190 206 210 C 206 220 207 226 209 230 C 220 227 232 224 244 226 C 258 228 269 232 276 244 C 282 254 285 272 286 297 C 285 330 284 396 278 424 C 276 440 274 452 269 462 C 264 474 252 478 245 471 C 240 464 238 454 239 442 C 241 420 242 398 242 378 C 243 350 244 322 243 305 C 242 292 240 280 234 275 C 226 269 214 272 208 281 C 200 294 191 310 184 326 C 172 352 158 390 146 424 C 142 436 137 448 131 456 C 125 465 116 474 108 474 C 99 473 94 465 99 456 C 102 450 106 444 109 436 C 113 425 118 407 124 385 C 133 352 146 316 158 292 C 165 277 172 262 176 250 C 178 240 178 232 178 222 C 177 190 175 130 176 70 C 176 55 176 42 177 34 Z'
-/** The glyph's ink box inside the master's 390 × 530 document. */
-const INK = { x: 94, y: 20, w: 207, h: 458 }
+const MARK_PATH = 'M8.5 1L9 0.5L8.5 0L8 0.5ZM5 6L5 5L5 4L6 4L7 4L8 4L8.32 4L9 3.32L9 3L9 2.76L8 2L8 3L7 3L7 2L7 1.76L6 1L6 2L6 3L5 3L4 3L4 4L4 5L4 5.24ZM2 6L2 7L2 7.24L3 8L3 7L3 6L3 5L3 4L3 3L3 2L3 1L3 0.76L2 0L2 1L2 2L2 3L2 4L2 5ZM7 5.5L6.5 5L6 5.5L6.5 6ZM2 10L3 10L4 10L5 10L6 10L7 10L8 10L8.32 10L9 9.32L9 9L9 8L9 7.76L8 7L8 8L8 9L7 9L7 8L7 7.76L6 7L6 8L6 9L5 9L5 8L5 7.76L4 7L4 8L4 9L3 9L2 9L1 9L1 8L1 7.76L0 7L0 8L0 9L0 10L1 10Z'
+/** The glyph's ink box: a 9 × 10 grid, so the path fills its viewBox exactly. */
+const INK = { x: 0, y: 0, w: 9, h: 10 }
 const MARK_ASPECT = INK.w / INK.h
 /** The mark stands a little taller than the type, the way a drawn initial
  *  does — level with the ascenders would read as a font, not a hand. */
@@ -75,9 +73,8 @@ const MARK_HEIGHT = 1.05
  *  by exactly one descender lands its legs ON the baseline. Checked against a
  *  render of Lora_700Bold, not guessed. */
 const BASELINE_LIFT = 0.28
-/** The join. Tight, because the mark is the word's first letter, not a logo
- *  sitting next to it. */
-const JOIN = 0.04
+/** The gap between the mark and the word. */
+const JOIN = 0.3
 
 /* The choreography. The ink rises through the letter, then the word is
    written out of it. Slower than a UI transition on purpose: this is the one
@@ -393,12 +390,12 @@ export function Wordmark({
               ]}
             >
               <Svg width="100%" height="100%" viewBox={VIEW_BOX}>
-                <Path d={MARK_PATH} fill={markInk} />
+                <Path d={MARK_PATH} fill={markInk} fillRule="evenodd" />
               </Svg>
             </View>
           ) : (
             <Svg width="100%" height="100%" viewBox={VIEW_BOX}>
-              <Path d={MARK_PATH} fill={markInk} />
+              <Path d={MARK_PATH} fill={markInk} fillRule="evenodd" />
             </Svg>
           )}
           {/* The rising ink. The rule on its bottom edge is the nib: it is the
@@ -425,7 +422,7 @@ export function Wordmark({
           numberOfLines={1}
           style={{ fontSize: size, letterSpacing: size * 0.06 }}
         >
-          ikmah Web
+          Nibras
         </Text>
         {/* The writing curtain. Cut from the ground, so what the eye sees is
             type appearing rather than a block moving. Only mounted while it has
@@ -442,7 +439,7 @@ export function Wordmark({
 
   if (!onPress) {
     return (
-      <View accessible accessibilityRole="header" accessibilityLabel="Hikmah Web">{lockup}</View>
+      <View accessible accessibilityRole="header" accessibilityLabel="Nibras">{lockup}</View>
     )
   }
   return (
@@ -451,7 +448,7 @@ export function Wordmark({
       feedback="scale"
       noAutoHitSlop
       accessibilityRole="header"
-      accessibilityLabel="Hikmah Web"
+      accessibilityLabel="Nibras"
       accessibilityHint="Scrolls back to the top"
     >
       {lockup}

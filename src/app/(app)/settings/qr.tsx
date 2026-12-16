@@ -2,7 +2,7 @@
    Your QR code.
 
    The code encodes the WEB link, deliberately. Whoever scans
-   it is usually a stranger who does not have Hikmah Web installed,
+   it is usually a stranger who does not have Nibras installed,
    and a bare `ikamobileapp://` code is inert on their phone —
    they get "cannot open" and no idea why. `qrWebLink` returns
    null when no web origin is configured, and in that case this
@@ -109,7 +109,7 @@ export default function QrScreen() {
 
             {!web ? (
               <Callout tone="warning" style={{ marginTop: 22 }} title="No web address configured">
-                A QR code that only works inside Hikmah Web is useless to someone who
+                A QR code that only works inside Nibras is useless to someone who
                 doesn't have it installed, so none is shown. Set
                 EXPO_PUBLIC_WEB_ORIGIN to enable this.
               </Callout>

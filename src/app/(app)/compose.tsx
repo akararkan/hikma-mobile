@@ -68,7 +68,7 @@ const TILE_GAP = 8
 type Visibility = 'PUBLIC' | 'FOLLOWERS_ONLY' | 'ONLY_ME'
 
 const VISIBILITY: { value: Visibility; label: string; note: string; icon: IconName }[] = [
-  { value: 'PUBLIC', label: 'Public', note: 'Anyone on Hikmah Web can see this post.', icon: 'globe' },
+  { value: 'PUBLIC', label: 'Public', note: 'Anyone on Nibras can see this post.', icon: 'globe' },
   { value: 'FOLLOWERS_ONLY', label: 'Followers', note: 'Only people who follow you.', icon: 'people' },
   { value: 'ONLY_ME', label: 'Only me', note: 'Visible to you alone — a private note.', icon: 'lock' },
 ]

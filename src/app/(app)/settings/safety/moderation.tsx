@@ -113,7 +113,7 @@ export default function ModerationExplainerScreen() {
      so the button can never be a dead end. */
   const contactSupport = async () => {
     if (!SUPPORT_EMAIL) return
-    const subject = encodeURIComponent('Hikmah Web moderation appeal')
+    const subject = encodeURIComponent('Nibras moderation appeal')
     const body = encodeURIComponent(trace ? `Reference: ${trace}\n\n` : '')
     const opened = await Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`)
       .then(() => true)

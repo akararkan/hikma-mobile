@@ -1,5 +1,5 @@
 /* =========================================================
-   The brand moment — the SEAL OF HIKMAH.
+   The brand moment — the SEAL OF NIBRAS.
 
    Three occasions, one stage (lib/brandMoment.ts):
 
@@ -8,7 +8,7 @@
      farewell  a session ended on purpose.
 
    WHAT IS ON THE SCREEN, and why it is that and not a logo
-   fading in. "Hikmah" is wisdom, and the instrument of the
+   fading in. "Nibras" is the lamp that lights the way, and the instrument of the
    scholars who carried it was the ASTROLABE: a disc of rings,
    degree ticks and an eight-point star, drawn in fine lines.
    So the splash builds one. The ticks strike around the rim,

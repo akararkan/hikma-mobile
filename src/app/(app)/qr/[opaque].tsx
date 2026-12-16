@@ -1,7 +1,7 @@
 /* =========================================================
    QR result.
 
-   The deep-link target for every scanned or shared Hikmah Web code —
+   The deep-link target for every scanned or shared Nibras code —
    `qrAppLink` produces `/qr/{token}` and `extractQrToken` parses
    it back, so this route existing is what keeps those links
    from being dead.

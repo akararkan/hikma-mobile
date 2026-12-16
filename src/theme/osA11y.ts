@@ -1,7 +1,7 @@
 /* =========================================================
    The phone's own accessibility settings.
 
-   `theme/prefs` answers "what did the user ask Hikmah Web for?" — a
+   `theme/prefs` answers "what did the user ask Nibras for?" — a
    server-stored block that follows the account to a new device.
    This module answers the other half: "what has the user already
    asked their PHONE for?" Both are real requests from the same

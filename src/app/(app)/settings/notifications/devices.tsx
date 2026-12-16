@@ -106,7 +106,7 @@ export default function PushDevicesScreen() {
     await disablePush()
     const state = await enablePush()
     setPermission(state)
-    if (state === 'denied') { toast.warn('Push is blocked for Hikmah Web in your phone’s settings.'); return }
+    if (state === 'denied') { toast.warn('Push is blocked for Nibras in your phone’s settings.'); return }
     if (state === 'unsupported') { toast.warn('A simulator can’t receive push notifications.'); return }
     if (state === 'unregistered') {
       /* The permission is real but no token reached the server, so claiming
@@ -155,7 +155,7 @@ export default function PushDevicesScreen() {
           actionLabel="Open Settings"
           onAction={() => { void Linking.openSettings() }}
         >
-          Hikmah Web can't register this device until notifications are allowed in
+          Nibras can't register this device until notifications are allowed in
           your phone's settings.
         </Callout>
       ) : permission === 'unsupported' ? (

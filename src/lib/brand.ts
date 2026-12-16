@@ -13,18 +13,18 @@
 
    The endonyms are the author's own, verbatim. Do not
    transliterate them, do not "fix" the spelling, and do not
-   reorder the words: تۆڕی حیکمە is Kurdish (Sorani) and
-   شبكة الحكمة is Arabic, and both read right-to-left — the
+   reorder the letters: نبراس is the Kurdish (Sorani) and
+   Arabic form, and both read right-to-left — the
    Text primitive resolves Amiri / Vazirmatn for them on its
    own, so no call site sets a fontFamily for these.
    ========================================================= */
 
 /** English, and the name the app is published under. */
-export const APP_NAME = 'Hikmah Web'
+export const APP_NAME = 'Nibras'
 /** Kurdish (Sorani) — RTL. */
-export const APP_NAME_KU = 'تۆڕی حیکمە'
+export const APP_NAME_KU = 'نبراس'
 /** Arabic — RTL. */
-export const APP_NAME_AR = 'شبكة الحكمة'
+export const APP_NAME_AR = 'نبراس'
 
 /** The two endonyms, in the order the brand states them. */
 export const APP_ENDONYMS = [APP_NAME_KU, APP_NAME_AR] as const

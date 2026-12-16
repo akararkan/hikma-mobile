@@ -131,7 +131,7 @@ export default function ChannelTagScreen() {
           {posts.data ? `${posts.data.length} ${posts.data.length === 1 ? 'post' : 'posts'} in ${channel?.title || 'this channel'}` : ' '}
         </Text>
         <Button
-          label="Search all of Hikmah Web"
+          label="Search all of Nibras"
           variant="ghost"
           size="sm"
           onPress={() => router.push(chRoute.search(id))}

@@ -67,7 +67,7 @@ export default function StorageScreen() {
     <Screen background="sunken">
       <Header back title="Storage" />
       <ScreenScroll refreshing={usage.refreshing} onRefresh={usage.refresh}>
-        <GroupLabel>On Hikmah Web's servers</GroupLabel>
+        <GroupLabel>On Nibras's servers</GroupLabel>
         <View style={{ paddingHorizontal: t.layout.screenPadding }}>
           <Card variant="outlined" padding={16}>
             {usage.loading ? (
@@ -91,7 +91,7 @@ export default function StorageScreen() {
               <>
                 <Text variant="display" align="ui">{humanBytes(total)}</Text>
                 <Text variant="footnote" tone="muted" align="ui" style={{ marginTop: 2 }}>
-                  used on Hikmah Web's servers
+                  used on Nibras's servers
                 </Text>
 
                 {/* A progress meter, not a plate — capsule ends are sanctioned

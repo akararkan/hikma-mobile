@@ -388,7 +388,7 @@ export default function ExploreScreen() {
                 onChangeText={onChangeText}
                 onFocus={() => setFocused(true)}
                 onSubmit={() => submit()}
-                placeholder="Search Hikmah Web"
+                placeholder="Search Nibras"
                 /* The hairline below is decorative; this is the announced
                    in-flight signal. */
                 accessibilityState={{ busy }}
@@ -575,7 +575,7 @@ function Browse({
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.textMuted} colors={[c.accent]} />
       }
     >
-      <RailHeader kicker="Trending" title="Across Hikmah Web" actionLabel="See all" onAction={() => router.push(href('/tags'))} />
+      <RailHeader kicker="Trending" title="Across Nibras" actionLabel="See all" onAction={() => router.push(href('/tags'))} />
       {trendingError && !trending?.length ? (
         <Callout tone="warning" style={{ marginHorizontal: t.layout.screenPadding }} actionLabel="Retry" onAction={onRetryTrending}>
           {errorText(trendingError)}

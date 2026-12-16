@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Hikmah Web",
+    "name": "Nibras",
     "slug": "hikma-mobile",
     "locales": {
       "ar": "./locales/ar.json",
@@ -67,36 +67,36 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Hikmah Web needs access to your photos so you can post them, set an avatar and send them in chat.",
-          "cameraPermission": "Hikmah Web needs the camera so you can take photos and videos for posts, stories and reels."
+          "photosPermission": "Nibras needs access to your photos so you can post them, set an avatar and send them in chat.",
+          "cameraPermission": "Nibras needs the camera so you can take photos and videos for posts, stories and reels."
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "Hikmah Web needs the camera for stories, reels and scanning QR codes.",
-          "microphonePermission": "Hikmah Web needs the microphone for voice messages and voice notes.",
+          "cameraPermission": "Nibras needs the camera for stories, reels and scanning QR codes.",
+          "microphonePermission": "Nibras needs the microphone for voice messages and voice notes.",
           "recordAudioAndroid": true
         }
       ],
       [
         "expo-media-library",
         {
-          "photosPermission": "Hikmah Web needs access to your library to save media you download.",
-          "savePhotosPermission": "Hikmah Web needs permission to save photos and videos to your library.",
+          "photosPermission": "Nibras needs access to your library to save media you download.",
+          "savePhotosPermission": "Nibras needs permission to save photos and videos to your library.",
           "isAccessMediaLocationEnabled": false
         }
       ],
       [
         "expo-contacts",
         {
-          "contactsPermission": "Hikmah Web can find people you already know. Contacts are hashed on your device before they are sent, and the originals never leave your phone."
+          "contactsPermission": "Nibras can find people you already know. Contacts are hashed on your device before they are sent, and the originals never leave your phone."
         }
       ],
       [
         "expo-audio",
         {
-          "microphonePermission": "Hikmah Web needs the microphone for voice messages."
+          "microphonePermission": "Nibras needs the microphone for voice messages."
         }
       ],
       [
@@ -122,8 +122,8 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Hikmah Web uses your location only when you choose to attach it to a message. It is never collected in the background.",
-          "locationWhenInUsePermission": "Hikmah Web uses your location only when you choose to attach it to a message.",
+          "locationAlwaysAndWhenInUsePermission": "Nibras uses your location only when you choose to attach it to a message. It is never collected in the background.",
+          "locationWhenInUsePermission": "Nibras uses your location only when you choose to attach it to a message.",
           "isIosBackgroundLocationEnabled": false,
           "isAndroidBackgroundLocationEnabled": false
         }

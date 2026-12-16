@@ -41,7 +41,7 @@ export default function SignInHelpScreen() {
 
   const contactSupport = async () => {
     if (!SUPPORT_EMAIL) return
-    const url = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Hikmah Web sign-in help')}`
+    const url = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Nibras sign-in help')}`
     const opened = await Linking.openURL(url).then(() => true).catch(() => false)
     if (!opened) {
       await Clipboard.setStringAsync(SUPPORT_EMAIL)
@@ -57,7 +57,7 @@ export default function SignInHelpScreen() {
         <HelpCard
           icon="key"
           title="I forgot my password"
-          body="Passwords can only be changed from inside a signed-in session — Hikmah Web has no reset-by-email flow, so nobody can send you a reset link. If you cannot get in at all, an administrator has to reset it for you."
+          body="Passwords can only be changed from inside a signed-in session — Nibras has no reset-by-email flow, so nobody can send you a reset link. If you cannot get in at all, an administrator has to reset it for you."
           action={SUPPORT_EMAIL ? { label: 'Contact support', onPress: contactSupport } : null}
           note={SUPPORT_EMAIL ? null : 'This build has no support address configured. Copy the diagnostics below and send them through whichever channel your organisation uses.'}
         />
@@ -89,7 +89,7 @@ export default function SignInHelpScreen() {
 
         <View style={{ gap: space.sm, marginTop: space.xs, alignItems: 'center' }}>
           <Text variant="footnote" tone="faint" align="center">
-            Hikmah Web {CLIENT_VERSION}{CLIENT_BUILD ? ` (${CLIENT_BUILD})` : ''}
+            Nibras {CLIENT_VERSION}{CLIENT_BUILD ? ` (${CLIENT_BUILD})` : ''}
             {config.data?.minSupportedVersion ? ` · minimum supported ${config.data.minSupportedVersion}` : ''}
           </Text>
 
@@ -101,7 +101,7 @@ export default function SignInHelpScreen() {
             onPress={async () => {
               await Clipboard.setStringAsync(
                 [
-                  `app: Hikmah Web ${CLIENT_VERSION}${CLIENT_BUILD ? ` (${CLIENT_BUILD})` : ''}`,
+                  `app: Nibras ${CLIENT_VERSION}${CLIENT_BUILD ? ` (${CLIENT_BUILD})` : ''}`,
                   `minSupported: ${config.data?.minSupportedVersion ?? 'unknown'}`,
                   `latest: ${config.data?.latestVersion ?? 'unknown'}`,
                   `configRead: ${config.error ? errorText(config.error) : 'ok'}`,

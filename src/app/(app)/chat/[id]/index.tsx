@@ -672,7 +672,7 @@ export default function ConversationScreen() {
         if (!perm.granted) {
           setNotice(perm.canAskAgain
             ? 'Nothing was sent — sharing a pin needs permission to read your position once.'
-            : 'Location is off for Hikmah Web. Turn it on in Settings to share where you are.')
+            : 'Location is off for Nibras. Turn it on in Settings to share where you are.')
           return
         }
         startActivity('SENDING_LOCATION')

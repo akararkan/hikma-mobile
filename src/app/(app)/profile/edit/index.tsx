@@ -109,7 +109,7 @@ export default function EditProfileScreen() {
     const perm = from === 'camera'
       ? await ImagePicker.requestCameraPermissionsAsync()
       : await ImagePicker.requestMediaLibraryPermissionsAsync()
-    if (!perm.granted) { toast.warn('Hikmah Web needs permission to use your photos.'); return }
+    if (!perm.granted) { toast.warn('Nibras needs permission to use your photos.'); return }
 
     const opts: ImagePicker.ImagePickerOptions = {
       mediaTypes: 'images',

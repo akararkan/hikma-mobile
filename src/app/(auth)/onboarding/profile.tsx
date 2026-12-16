@@ -191,7 +191,7 @@ export default function OnboardingProfileScreen() {
                 onAction={() => { void Linking.openSettings() }}
                 style={{ marginTop: space.xs }}
               >
-                Hikmah Web does not have permission to use your photos or camera. Grant it in Settings and try again.
+                Nibras does not have permission to use your photos or camera. Grant it in Settings and try again.
               </Callout>
             </Animated.View>
           ) : null}
