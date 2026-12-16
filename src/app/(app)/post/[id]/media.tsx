@@ -24,7 +24,7 @@ import Animated, {
 import { Image } from 'expo-image'
 import { RemoteImage } from '@/components/media/RemoteImage'
 import { useVideoPlayer, VideoView } from 'expo-video'
-import * as MediaLibrary from 'expo-media-library'
+import * as MediaLibrary from 'expo-media-library/legacy'
 import * as Clipboard from 'expo-clipboard'
 import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -109,8 +109,12 @@ export default function MediaViewerScreen() {
       }
       await MediaLibrary.saveToLibraryAsync(await toLocalFile(url, 'ika-media'))
       toast.ok('Saved to your device')
-    } catch (e) {
-      toast.error(errorText(e))
+    } catch (e: any) {
+      /* errorText() calls ANY error without an HTTP status "offline" — which
+         is a lie for a local failure (file system, gallery, permission). Only a
+         real ApiError gets the server wording; the rest says what broke. */
+      console.error('[save] failed', url, e?.code, e?.message)
+      toast.error(e?.status != null ? errorText(e) : `Couldn't save: ${String(e?.message ?? e).slice(0, 120)}`)
     }
   }
 

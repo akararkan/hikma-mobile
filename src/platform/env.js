@@ -18,6 +18,7 @@
    ========================================================= */
 
 import { Platform } from 'react-native'
+import * as Device from 'expo-device'
 
 const bool = (v, dflt) => (v == null || v === '' ? dflt : String(v).toLowerCase() === 'true')
 
@@ -28,10 +29,19 @@ const bool = (v, dflt) => (v == null || v === '' ? dflt : String(v).toLowerCase(
    The backend runs LOCALLY on :8080. `localhost` inside an Android
    emulator is the emulator itself, not the machine running the server —
    10.0.2.2 is the emulator's alias for the host, so a localhost URL is
-   rewritten there. A physical device can't use either; it needs the
-   machine's LAN IP in `.env`. */
+   rewritten there. A physical device can't use that alias: over USB it uses
+   `adb reverse` (see below), over Wi-Fi the machine's LAN IP in `.env`. */
 const rawBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL || 'http://localhost:8080'
-export const API_BASE_URL = Platform.OS === 'android'
+/* The 10.0.2.2 alias exists ONLY inside an Android emulator. A physical phone
+   keeps `localhost` as written, which is what makes a USB-cable setup work with
+   no LAN IP to chase (DHCP reshuffles it, and the app then talks to the wrong
+   machine — or to the phone itself):
+
+       adb reverse tcp:8080 tcp:8080
+
+   maps the phone's localhost:8080 to the dev machine's backend. Over Wi-Fi,
+   put the machine's LAN IP in `.env` instead. */
+export const API_BASE_URL = Platform.OS === 'android' && !Device.isDevice
   ? rawBaseUrl.replace(/^(https?:\/\/)(localhost|127\.0\.0\.1)(?=[:/]|$)/, '$110.0.2.2')
   : rawBaseUrl
 
