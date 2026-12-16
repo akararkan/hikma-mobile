@@ -3,7 +3,7 @@
 
    The mark stands beside the name, aligned to the type's
    baseline, with JOIN of space between them. (It is the
-   Nibras Kufic glyph, inlined as MARK_PATH.)
+   Nibras N, inlined as MARK_PATH.)
 
        [mark] Nibras
 
@@ -60,9 +60,9 @@ import { Touchable } from './Touchable'
    any size, and the colour is a prop rather than a second file. (DESIGN.md's
    "never SVG inside a list item" is about FlashList rows; a masthead drawn
    once per screen is the case the rule leaves open.) */
-const MARK_PATH = 'M8.5 1L9 0.5L8.5 0L8 0.5ZM5 6L5 5L5 4L6 4L7 4L8 4L8.32 4L9 3.32L9 3L9 2.76L8 2L8 3L7 3L7 2L7 1.76L6 1L6 2L6 3L5 3L4 3L4 4L4 5L4 5.24ZM2 6L2 7L2 7.24L3 8L3 7L3 6L3 5L3 4L3 3L3 2L3 1L3 0.76L2 0L2 1L2 2L2 3L2 4L2 5ZM7 5.5L6.5 5L6 5.5L6.5 6ZM2 10L3 10L4 10L5 10L6 10L7 10L8 10L8.32 10L9 9.32L9 9L9 8L9 7.76L8 7L8 8L8 9L7 9L7 8L7 7.76L6 7L6 8L6 9L5 9L5 8L5 7.76L4 7L4 8L4 9L3 9L2 9L1 9L1 8L1 7.76L0 7L0 8L0 9L0 10L1 10Z'
-/** The glyph's ink box: a 9 × 10 grid, so the path fills its viewBox exactly. */
-const INK = { x: 0, y: 0, w: 9, h: 10 }
+const MARK_PATH = 'M0 0L223 168L783 868L783 503L1007 671L1007 1232L783 1232L223 531L223 1232L0 1232ZM895 0L1036 140L895 280L755 140Z'
+/** The glyph's ink box (the 1036 × 1232 crop of the Nibras N), so the path fills its viewBox exactly. */
+const INK = { x: 0, y: 0, w: 1036, h: 1232 }
 const MARK_ASPECT = INK.w / INK.h
 /** The mark stands a little taller than the type, the way a drawn initial
  *  does — level with the ascenders would read as a font, not a hand. */
