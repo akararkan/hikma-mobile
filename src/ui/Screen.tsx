@@ -92,7 +92,7 @@ export interface HeaderProps {
   title?: string
   subtitle?: string
   /** Replaces the title block entirely — a conversation's avatar + name, a
-   *  channel's identity row, a search field. */
+   *  search field. */
   titleNode?: React.ReactNode
   back?: boolean | (() => void)
   /** A close × instead of a back chevron — for modally-presented screens. */

@@ -16,7 +16,6 @@
      · DEMOTE and TRANSFER are OWNER-only
      · PROMOTE is OWNER always, ADMIN only when adminsCanPromote
      · the owner cannot leave while members remain
-     · a CHANNEL is a group with an admins-only send mode
    ========================================================= */
 
 export type Role = 'OWNER' | 'ADMIN' | 'MEMBER'
@@ -60,9 +59,7 @@ export function composerBlockReason(convo: any): string | null {
   if (!convo) return null
   if (isRestricted(convo)) return 'You are restricted in this group — you can read but not post.'
   if (convo.isGroup && !allows(convo, 'sendMode')) {
-    return convo.isChannel
-      ? 'Only admins can post in this channel.'
-      : 'Only admins can send messages here.'
+    return 'Only admins can send messages here.'
   }
   return null
 }
@@ -146,16 +143,11 @@ export function messageRights(convo: any, message: any, myId: string | null | un
     }
   }
 
-  /* A channel with protectedContent set refuses every forward server-side, so
-     the affordance is removed rather than left to fail. */
-  const protectedContent = !!convo?.isChannel && !!convo?.settings?.protectedContent
-  const reactionsOff = !!convo?.isChannel && convo?.settings?.reactionsEnabled === false
-
   return {
     reply: !dead && !pending && canSend(convo),
-    react: !dead && !pending && !reactionsOff,
+    react: !dead && !pending,
     copy: !dead && !!message?.body,
-    forward: !dead && !pending && !protectedContent,
+    forward: !dead && !pending,
     star: !dead && !pending,
     pin: !dead && !pending && canPin(convo),
     edit: mine && !dead && !pending && message?.type === 'TEXT',
@@ -171,15 +163,6 @@ export function messageRights(convo: any, message: any, myId: string | null | un
  * so choosing the wrong words here is the only way the user finds out.
  */
 export function deleteConversationCopy(convo: any): { title: string; message: string; label: string } {
-  if (convo?.isChannel) {
-    return isOwner(convo)
-      ? {
-        title: 'Delete this channel?',
-        message: 'This deletes the channel for everyone. The posts are retained but nobody can open it again.',
-        label: 'Delete channel',
-      }
-      : { title: 'Leave this channel?', message: 'You will stop receiving its posts.', label: 'Leave' }
-  }
   if (convo?.isGroup && isOwner(convo)) {
     return {
       title: 'Delete this group?',

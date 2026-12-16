@@ -1,12 +1,6 @@
 /* =========================================================
    Search in conversation.
 
-   `#tag` is a different endpoint, not a different query:
-   `messages.byTag` is an EXACT keyword lookup on the indexed
-   tags field, so `#ml` and `#machinelearning` are unrelated.
-   Routing a leading `#` to search instead would quietly return
-   fuzzy matches for something the user asked for exactly.
-
    A failure never renders as an empty list. An empty list from
    a 500 reads as "no matches", which is a lie the user cannot
    detect.
@@ -70,11 +64,9 @@ export default function ConversationSearchScreen() {
     return () => { alive.current = false; ctl.current?.abort() }
   }, [])
 
-  const tagMode = query.trim().startsWith('#')
-
   React.useEffect(() => {
     const raw = query.trim()
-    if (!raw || raw === '#') { ctl.current?.abort(); setHits([]); setSettled(false); setError(null); return }
+    if (!raw) { ctl.current?.abort(); setHits([]); setSettled(false); setError(null); return }
 
     const timer = setTimeout(() => {
       ctl.current?.abort()
@@ -83,9 +75,7 @@ export default function ConversationSearchScreen() {
       setSearching(true)
       setError(null)
 
-      const run = raw.startsWith('#')
-        ? api.chat.messages.byTag(convId, raw.slice(1))
-        : api.chat.messages.search(convId, raw, 30, { signal: next.signal } as any)
+      const run = api.chat.messages.search(convId, raw, 30, { signal: next.signal } as any)
 
       run
         .then((rows: any) => {
@@ -124,12 +114,12 @@ export default function ConversationSearchScreen() {
   const renderItem = React.useCallback(({ item }: { item: any }) => (
     <SearchHitRow
       message={item}
-      query={tagMode ? '' : query}
+      query={query}
       card={dir.userOf(item.senderId)}
       onPress={() => openHit(item)}
       onLongPress={() => openMenu(item)}
     />
-  ), [tagMode, query, dir, openHit, openMenu])
+  ), [query, dir, openHit, openMenu])
 
   return (
     <Screen>
@@ -149,9 +139,8 @@ export default function ConversationSearchScreen() {
 
       {searching ? <View style={[styles.progress, { backgroundColor: c.accent }]} /> : null}
 
-      {(recents.length || tagMode) && !error ? (
+      {recents.length > 0 && !error ? (
         <ChipRail style={styles.chips}>
-          {tagMode ? <Chip label={`Tag: ${query.trim()}`} tone="accent" icon="hash" /> : null}
           {recents.map(r => <Chip key={r} label={r} onPress={() => setQuery(r)} />)}
         </ChipRail>
       ) : null}

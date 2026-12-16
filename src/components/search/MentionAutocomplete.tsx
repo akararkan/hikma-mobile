@@ -2,8 +2,7 @@
    MentionAutocomplete — the composer @-typeahead.
 
    Every composer in the app imports this (post, comment, reply,
-   question, answer, research, research comment, chat message,
-   channel post), so the surface is deliberately three props:
+   question, answer, research, research comment, chat message), so the surface is deliberately three props:
    `value`, `onChange`, `onPick`. Everything else has a default.
 
    THE DETECTION MIRRORS THE SERVER'S GRAMMAR, not a convenient

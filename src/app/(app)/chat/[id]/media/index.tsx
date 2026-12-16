@@ -2,8 +2,8 @@
    Media, links and docs.
 
    Backed by the `media_by_conversation` index rather than a
-   timeline scan, so this stays cheap on a channel with fifty
-   thousand posts. Its cursor is `before` — the oldest loaded
+   timeline scan, so this stays cheap on a conversation with fifty
+   thousand messages. Its cursor is `before` — the oldest loaded
    message id — and it answers a BARE ARRAY, so an empty page is
    the only end-of-list signal there is.
    ========================================================= */

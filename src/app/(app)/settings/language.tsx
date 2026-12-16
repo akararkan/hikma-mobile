@@ -121,7 +121,7 @@ export default function LanguageSettings() {
               >
                 A few native pieces — the keyboard's return key, some system
                 dialogs — only mirror after the app is fully restarted. Everything
-                Hikmah Web draws is already mirrored.
+                Nibras draws is already mirrored.
               </Callout>
             ) : (
               <Callout
@@ -164,7 +164,7 @@ export default function LanguageSettings() {
         visible={mirror.visible}
         onClose={mirror.close}
         title={mirror.payload ? 'Mirror the whole app?' : 'Stop mirroring the system?'}
-        message="This changes how React Native itself lays out, so it only takes effect after you close and reopen Hikmah Web. Nothing you have saved is affected."
+        message="This changes how React Native itself lays out, so it only takes effect after you close and reopen Nibras. Nothing you have saved is affected."
         confirmLabel="Apply"
         icon="refresh"
         onConfirm={() => {
@@ -172,7 +172,7 @@ export default function LanguageSettings() {
           mirror.close()
           const needsReload = nativeRTL.force(wanted)
           toast.info(needsReload
-            ? 'Close and reopen Hikmah Web for the change to take effect.'
+            ? 'Close and reopen Nibras for the change to take effect.'
             : 'Already set that way.')
         }}
       />

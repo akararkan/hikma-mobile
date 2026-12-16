@@ -139,7 +139,7 @@ export default function PhoneScreen() {
         <Header back title="Phone number" />
         <ScreenScroll contentContainerStyle={{ padding: t.layout.screenPadding, gap: space.lg }}>
           <Callout tone="danger" icon="phone" title="This number is already verified on another account">
-            A phone number can only be attached to one Hikmah Web account. Sign in to the
+            A phone number can only be attached to one Nibras account. Sign in to the
             account that holds it, or use a different number.
           </Callout>
           <Button label="Use a different number" variant="secondary" size="lg" block

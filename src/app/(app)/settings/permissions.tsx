@@ -4,7 +4,7 @@
    Two different things that people conflate, side by side so
    the difference is visible:
 
-     device permissions  what the OS lets Hikmah Web reach. We can ask
+     device permissions  what the OS lets Nibras reach. We can ask
                          once; after a refusal only the system
                          settings can change it, which is why a
                          denied row offers Open Settings rather
@@ -78,7 +78,7 @@ const PERMISSIONS: Permission[] = [
   {
     key: 'microphone',
     label: 'Microphone',
-    why: 'Voice messages, voice notes and calls.',
+    why: 'Voice messages and voice notes.',
     icon: 'mic',
     read: async () => normalise(await Camera.getMicrophonePermissionsAsync()),
     request: async () => normalise(await Camera.requestMicrophonePermissionsAsync()),
@@ -248,7 +248,7 @@ export default function PermissionsScreen() {
           <Callout
             tone="neutral"
             icon="settings"
-            title="Open Hikmah Web in system settings"
+            title="Open Nibras in system settings"
             actionLabel="Open Settings"
             onAction={() => { void Linking.openSettings() }}
           >

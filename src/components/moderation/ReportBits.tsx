@@ -26,7 +26,6 @@ export const REPORT_TARGET_NOUNS: Record<string, string> = {
   QUESTION: 'question',
   ANSWER: 'answer',
   MESSAGE: 'message',
-  CHANNEL: 'channel',
   STORY: 'story',
 }
 

@@ -52,7 +52,6 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
   { title: 'Email notifications', subtitle: 'What arrives by email', section: 'Notifications', route: '/settings/notifications/email', keywords: ['email', 'digest'] },
   { title: 'Messaging', subtitle: 'Receipts, typing, requests', section: 'Notifications', route: '/settings/messaging', keywords: ['read receipts', 'typing', 'dm', 'chat'] },
   { title: 'Discovery', subtitle: 'How people find you', section: 'Discovery', route: '/settings/discovery', keywords: ['contacts', 'suggestions', 'find'] },
-  { title: 'Communities', subtitle: 'Group and channel defaults', section: 'Discovery', route: '/settings/communities', keywords: ['groups', 'channels'] },
   { title: 'Appearance', subtitle: 'Theme, accent, density', section: 'Appearance', route: '/settings/appearance', keywords: ['dark mode', 'theme', 'light', 'accent', 'color'] },
   { title: 'Accessibility', subtitle: 'Motion, text size, captions', section: 'Appearance', route: '/settings/accessibility', keywords: ['reduce motion', 'font size', 'captions', 'haptics'] },
   { title: 'Language', subtitle: 'App language', section: 'Appearance', route: '/settings/language', keywords: ['english', 'arabic', 'kurdish', 'rtl'] },

@@ -10,7 +10,7 @@
    THE PLATE is the voice post's: navy gradient, ghost-sky
    hairline, cerulean coin with navy ink. It carries its own
    ground rather than borrowing the surface under it, which is
-   what lets one control sit in a feed card, a channel post or a
+   what lets one control sit in a feed card or a
    research comment without asking what is underneath.
 
    CHAT takes the same control BARE (`bare`, and the `tint` that

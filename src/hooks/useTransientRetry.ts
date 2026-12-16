@@ -9,10 +9,9 @@
    this fires at most once per outage episode and then hands
    the user a Retry button.
 
-   This lived in three places — src/components/search/,
-   src/components/research/states.tsx and
-   src/components/channels/states.tsx — with three different
-   guards and three different delays. Two of the three guards
+   This lived in several places — src/components/search/,
+   src/components/research/states.tsx and a third copy — with
+   different guards and different delays. Most of the guards
    did not actually guard (see the wall-clock note below), and
    a reader had no way to tell which copy a given screen had
    imported. The domain modules now re-export this one.

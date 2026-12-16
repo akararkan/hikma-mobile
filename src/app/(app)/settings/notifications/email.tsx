@@ -35,7 +35,7 @@ const DESCRIPTIONS: Record<string, string> = {
   mentions: 'Direct @username mentions, anywhere.',
   system: 'Platform messages, moderation and account warnings.',
   trending: 'The daily trending digest. Its own switch — independent of System.',
-  marketing: 'Product news and announcements from Hikmah Web.',
+  marketing: 'Product news and announcements from Nibras.',
   productUpdates: 'What changed in the app.',
   newsletter: 'The periodic digest.',
   weeklyDigest: 'A weekly summary of what you missed.',

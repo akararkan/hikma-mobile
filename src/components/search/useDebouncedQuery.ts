@@ -5,7 +5,6 @@
    wrong is silent rather than loud:
 
      take a signal   api.search.*          api.users.search
-                     api.channels.discover (3rd opts argument)
      take none       api.tags.search       api.mentions.suggest
                      api.sounds.search     api.sounds.byCategory
 

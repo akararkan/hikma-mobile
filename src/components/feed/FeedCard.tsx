@@ -31,9 +31,8 @@ import { motion } from '@/theme/tokens'
 import { PostCard } from './PostCard'
 import { ResearchCard } from './ResearchCard'
 import { QuestionCard } from './QuestionCard'
-import { ChannelPostCard } from './ChannelPostCard'
 import type {
-  ChannelPostView, FeedItem, PostView, QuestionFeedView, ResearchFeedView,
+  FeedItem, PostView, QuestionFeedView, ResearchFeedView,
 } from './types'
 
 /* COURSE SETTLE budget: only the first screenful of feed rows the app ever
@@ -60,7 +59,6 @@ export interface FeedCardProps {
   /** One handler for every kind — the caller owns the routing table. */
   onPress?: (item: FeedItem) => void
   onPressAuthor?: (userId: string) => void
-  onPressChannel?: (channelId: string) => void
   onPressTag?: (tag: string) => void
   onPressMention?: (handle: string) => void
   isActiveVideo?: boolean
@@ -74,7 +72,7 @@ export interface FeedCardProps {
 
 export const FeedCard = React.memo(function FeedCard({
   item, onLike, onSave, onSaveLongPress, onShare, onComment, onMenu, onFollow, followed,
-  onPress, onPressAuthor, onPressChannel, onPressTag, onPressMention,
+  onPress, onPressAuthor, onPressTag, onPressMention,
   isActiveVideo, muted, onToggleMute, onModerationCleared, refetch,
 }: FeedCardProps) {
   const t = useTheme()
@@ -122,21 +120,6 @@ export const FeedCard = React.memo(function FeedCard({
           item={item as QuestionFeedView}
           onPress={onPress as ((i: QuestionFeedView) => void) | undefined}
           onPressAuthor={onPressAuthor}
-        />
-      )
-      break
-
-    case 'CHANNEL_POST':
-      card = (
-        <ChannelPostCard
-          item={item as ChannelPostView}
-          onPress={onPress as ((i: ChannelPostView) => void) | undefined}
-          onPressChannel={onPressChannel}
-          onPressTag={onPressTag}
-          onPressMention={onPressMention}
-          isActiveVideo={isActiveVideo}
-          muted={muted}
-          onToggleMute={onToggleMute}
         />
       )
       break

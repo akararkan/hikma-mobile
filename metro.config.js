@@ -1,6 +1,6 @@
 /* Expo's default transformer ships inlineRequires:false, so the whole startup
    import graph executes eagerly at launch. Inlining defers module execution to
-   first use — smaller JS init, and the heavy webrtc/video route graphs only
+   first use — smaller JS init, and the heavy video route graphs only
    pay their cost on first navigation into them. */
 const path = require('path')
 const { getDefaultConfig } = require('expo/metro-config')

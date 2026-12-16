@@ -75,7 +75,7 @@ export default function PresenceSettings() {
             />
           ))}
         </RowGroup>
-        <GroupFooter>Who sees the green dot next to your name while you're using Hikmah Web.</GroupFooter>
+        <GroupFooter>Who sees the green dot next to your name while you're using Nibras.</GroupFooter>
 
         <GroupLabel>Last seen</GroupLabel>
         <RowGroup>

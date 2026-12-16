@@ -368,7 +368,7 @@ export const palettes: Record<ColorScheme, Palette> = {
 }
 
 /* ---------------------------------------------------------
-   Deterministic avatar / channel fallback colours. Same hash
+   Deterministic avatar fallback colours. Same hash
    and modulus the web app used (adapters.js) so an avatarless
    user keeps the same colour across clients; the six hues are
    the Oxford muted categoricals (navy, fiqh steel, science

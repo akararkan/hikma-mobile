@@ -81,7 +81,7 @@ const EMPTY_TAB: TabState = {
 }
 
 const keyOf = (h: SearchHit) => `${h.contentType}:${h.contentId}`
-/* The ALL tab mixes USER / POST / RESEARCH / QUESTION / CHANNEL hits, and a
+/* The ALL tab mixes USER / POST / RESEARCH / QUESTION hits, and a
    SearchResultRow's leading element is a different shape for each. FlashList
    pools recycled cells BY ITEM TYPE, so without this a user row's React key
    gets handed to a reel plate and the whole subtree is torn down instead of
@@ -388,7 +388,7 @@ export default function ExploreScreen() {
                 onChangeText={onChangeText}
                 onFocus={() => setFocused(true)}
                 onSubmit={() => submit()}
-                placeholder="Search Hikmah Web"
+                placeholder="Search Nibras"
                 /* The hairline below is decorative; this is the announced
                    in-flight signal. */
                 accessibilityState={{ busy }}
@@ -575,7 +575,7 @@ function Browse({
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={c.textMuted} colors={[c.accent]} />
       }
     >
-      <RailHeader kicker="Trending" title="Across Hikmah Web" actionLabel="See all" onAction={() => router.push(href('/tags'))} />
+      <RailHeader kicker="Trending" title="Across Nibras" actionLabel="See all" onAction={() => router.push(href('/tags'))} />
       {trendingError && !trending?.length ? (
         <Callout tone="warning" style={{ marginHorizontal: t.layout.screenPadding }} actionLabel="Retry" onAction={onRetryTrending}>
           {errorText(trendingError)}
@@ -649,14 +649,6 @@ function Browse({
       <RailHeader kicker="Browse" title="The directory" />
       <View>
         <DirRow icon="people" label="People" onPress={() => router.push(href('/search/people'))} />
-        <Divider inset={56} />
-        <DirRow icon="channels" label="Channels" onPress={() => router.push(href('/channels'))} />
-        <Divider inset={56} />
-        {/* Live and Calls have hub screens nothing else links to — same reason
-            the two scholarly libraries are listed below. */}
-        <DirRow icon="live" label="Live" onPress={() => router.push(href('/live'))} />
-        <Divider inset={56} />
-        <DirRow icon="phone" label="Calls" onPress={() => router.push(href('/calls'))} />
         <Divider inset={56} />
         <DirRow icon="music" label="Sounds" onPress={() => router.push(href('/sounds'))} />
         <Divider inset={56} />

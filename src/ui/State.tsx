@@ -199,7 +199,7 @@ export function SkeletonList({ count = 6, card = false }: { count?: number; card
    sheet bodies). Reduced motion trades the turn for a slow
    opacity pulse — the arc must still say "working".
 
-   `color` exists for the night plates — the call/live/story
+   `color` exists for the night plates — the story
    surfaces draw on navy, where accent is nearly invisible and
    the arc has to ride their own ink instead. Everywhere else
    it stays unset and the arc is accent, as §6 says.

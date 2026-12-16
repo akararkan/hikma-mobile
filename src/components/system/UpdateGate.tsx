@@ -76,8 +76,8 @@ export function UpdateWall({ latest, storeUrl }: { latest: string | null; storeU
         <Text variant="title2" align="center" style={styles.title}>Time to update</Text>
         <Text variant="callout" tone="secondary" align="center" style={styles.body}>
           {latest
-            ? `This version of Hikmah Web can no longer connect safely. Version ${latest} is available.`
-            : 'This version of Hikmah Web can no longer connect safely. Please install the latest version to carry on.'}
+            ? `This version of Nibras can no longer connect safely. Version ${latest} is available.`
+            : 'This version of Nibras can no longer connect safely. Please install the latest version to carry on.'}
         </Text>
         <Text variant="footnote" tone="faint" align="center" style={styles.body}>
           You are on {CLIENT_VERSION}.
@@ -98,7 +98,7 @@ export function UpdateWall({ latest, storeUrl }: { latest: string | null; storeU
           /* No store url configured: say how to get out rather than offering a
              button that opens nothing. */
           <Callout tone="info">
-            Update Hikmah Web from wherever you installed it, then open the app again.
+            Update Nibras from wherever you installed it, then open the app again.
           </Callout>
         )}
       </View>

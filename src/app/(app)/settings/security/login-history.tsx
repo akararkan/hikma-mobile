@@ -306,7 +306,7 @@ function shortAgent(ua: string) {
   /* The WIRE still says IKA — the app was renamed, its technical identity was
      not (bundle id com.ika.mobile). Match either so a session opened before
      the rename and one opened after both read as this app. */
-  const app = /\b(IKA|Hikmah)\b[\s/]?([\d.]+)?/i.exec(s) ? 'Hikmah Web app'
+  const app = /\b(IKA|Hikmah|Nibras)\b[\s/]?([\d.]+)?/i.exec(s) ? 'Nibras app'
     : /Edg\//.test(s) ? 'Edge'
       : /OPR\//.test(s) ? 'Opera'
         : /Chrome\//.test(s) ? 'Chrome'

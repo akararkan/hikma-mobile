@@ -10,7 +10,7 @@
 
    · Without an explicit `targetType`, the reports feeder is
      narrowed server-side to POST, COMMENT and STORY. USER,
-     RESEARCH, QUESTION, ANSWER, MESSAGE and CHANNEL reports are
+     RESEARCH, QUESTION, ANSWER and MESSAGE reports are
      INVISIBLE unless asked for by name — the caption says so,
      because an empty list otherwise reads as "all clear".
    · Paging is applied PER FEEDER and the three lists are then

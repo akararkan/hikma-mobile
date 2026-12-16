@@ -2,7 +2,7 @@
    video-composer — the JS face of the local native module.
 
    `hasVideoComposer` is the gate every editing surface reads
-   (the hasWebRTC pattern): a dev client built BEFORE this
+   (the native-module probe pattern): a dev client built BEFORE this
    module existed simply keeps the single-clip flow, and no
    button lies. requireNativeModule throws when the native side
    is absent, so the probe is a try/catch, not a feature flag

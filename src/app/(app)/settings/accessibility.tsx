@@ -104,7 +104,7 @@ export default function AccessibilitySettings() {
     <Screen background="sunken">
       <Header back title="Accessibility" />
       <ScreenScroll refreshing={block.refreshing} onRefresh={block.refresh}>
-        <GroupLabel>In Hikmah Web</GroupLabel>
+        <GroupLabel>In Nibras</GroupLabel>
         <RowGroup>
           {ROWS.map(row => (
             <ListRow
@@ -165,7 +165,7 @@ export default function AccessibilitySettings() {
         <GroupFooter>
           We follow these too — turning something on above adds to your phone&apos;s
           setting rather than replacing it. Your phone asks for {pct(os.fontScale)}{' '}
-          text; combined with your account setting, Hikmah Web is rendering at{' '}
+          text; combined with your account setting, Nibras is rendering at{' '}
           {pct(t.fontScale)}.
         </GroupFooter>
 

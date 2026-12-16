@@ -44,7 +44,7 @@ const iosPushWanted = process.env.IKA_IOS_PUSH === '1'
    so the Android intent filter and LINKS.md's AASA sample cannot drift. */
 const LINK_PATH_PREFIXES = [
   '/p', '/post', '/posts', '/r', '/research', '/q', '/qna',
-  '/live', '/c', '/u', '/join', '/story',
+  '/u', '/join', '/story',
 ]
 
 /** Third job: Universal Links (iOS) / App Links (Android).

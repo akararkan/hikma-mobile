@@ -47,7 +47,7 @@ import type { ShareRef } from '@/lib/shareLinks'
 import { withAlpha } from '@/theme/colors'
 import { useTheme } from '@/theme/ThemeProvider'
 import { setback, shape, space } from '@/theme/tokens'
-import { Icon, LiveTag, Text, Touchable, type IconName } from '@/ui'
+import { Icon, Text, Touchable, type IconName } from '@/ui'
 
 type Preview = {
   gone?: boolean
@@ -57,7 +57,6 @@ type Preview = {
   thumb: string | null
   /** Faces are circles; content thumbs are plates. */
   round: boolean
-  live: boolean
   /** The thumb is REAL MEDIA, not a stand-in face or a logo — so it leads the
    *  card at full width instead of sitting beside the type. */
   hero: boolean
@@ -83,8 +82,6 @@ const KIND_META: Record<ShareRef['kind'], { label: string; icon: IconName; noun:
   post: { label: 'Post', icon: 'image', noun: 'post' },
   research: { label: 'Paper', icon: 'research', noun: 'paper' },
   question: { label: 'Question', icon: 'qna', noun: 'question' },
-  live: { label: 'Live', icon: 'live', noun: 'stream' },
-  channel: { label: 'Channel', icon: 'channels', noun: 'channel' },
   invite: { label: 'Invitation', icon: 'people', noun: 'invitation' },
   profile: { label: 'Profile', icon: 'person', noun: 'profile' },
   story: { label: 'Story', icon: 'camera', noun: 'story' },
@@ -95,7 +92,7 @@ const oneLine = (s: any) => String(s || '').replace(/\s+/g, ' ').trim()
 async function fetchPreview(share: ShareRef): Promise<Preview> {
   const meta = KIND_META[share.kind]
   const base: Preview = {
-    kindLabel: meta.label, title: '', sub: '', thumb: null, round: false, live: false,
+    kindLabel: meta.label, title: '', sub: '', thumb: null, round: false,
     hero: false, ratio: 16 / 10, video: false,
   }
 
@@ -140,28 +137,6 @@ async function fetchPreview(share: ShareRef): Promise<Preview> {
         sub: q?._author?.full ? `Asked by ${q._author.full}` : '',
       }
     }
-    case 'live': {
-      const s: any = await api.chat.streams.get(share.ref)
-      return {
-        ...base,
-        title: oneLine(s?.title) || 'Live',
-        sub: s?.isLive
-          ? (s?.hostHandle ? `@${s.hostHandle} is live` : 'Live now')
-          : 'This stream has ended',
-        thumb: s?.hostAvatarUrl || null,
-        round: true,
-        live: !!s?.isLive,
-      }
-    }
-    case 'channel': {
-      const ch: any = await api.channels.byHandle(share.ref)
-      return {
-        ...base,
-        title: ch?.title || 'Channel',
-        sub: `@${ch?.handle || share.ref} · ${ch?.subscriberCount ?? 0} subscribers`,
-        thumb: ch?.avatarUrl || null,
-      }
-    }
     case 'profile': {
       const u: any = await api.users.getByUsername(share.ref)
       return {
@@ -184,7 +159,7 @@ async function fetchPreview(share: ShareRef): Promise<Preview> {
     }
     case 'invite':
       /* An invite token resolves only by JOINING — there is no public
-         preview read, so the card states what it is and the /join route
+         preview read, so the card states what it is and the /chat/join route
          does the resolving. */
       return { ...base, title: 'You are invited', sub: 'Tap to view the invitation' }
   }
@@ -209,7 +184,7 @@ function usePreview(share: ShareRef): Preview | null {
           if (isNotFound(e)) {
             const gonePrev: Preview = {
               gone: true, kindLabel: KIND_META[share.kind].label, title: '', sub: '',
-              thumb: null, round: false, live: false, hero: false, ratio: 16 / 10, video: false,
+              thumb: null, round: false, hero: false, ratio: 16 / 10, video: false,
             }
             return gonePrev
           }
@@ -263,7 +238,6 @@ export function ShareCard({ share, fg, fgMuted, accent, width, onDark }: {
         <Text variant="caption" color={accent} align="ui" numberOfLines={1}>
           {preview && !gone ? preview.kindLabel : meta.label}
         </Text>
-        {preview?.live ? <LiveTag /> : null}
       </View>
       {gone ? (
         <Text variant="footnote" italic color={fgMuted} align="auto" style={styles.line}>

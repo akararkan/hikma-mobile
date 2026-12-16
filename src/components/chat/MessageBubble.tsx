@@ -612,8 +612,8 @@ function MessageBubbleInner(props: MessageBubbleProps) {
 
                   {!message.body && !visual.length && !voice && !files.length
                     && !message.location && !message.contact && !message.poll ? (
-                    /* A type this build doesn't render (the channel enum is
-                       wider than the DM one) must say so — a blank bubble
+                    /* A type this build doesn't render (the message enum is
+                       wider than this build) must say so — a blank bubble
                        reads as a bug, not a message. */
                       <Text variant="footnote" italic color={fgMuted} align="auto">
                         This message can’t be shown here

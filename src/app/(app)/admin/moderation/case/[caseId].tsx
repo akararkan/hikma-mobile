@@ -2,7 +2,7 @@
    One moderation case.
 
    This is the screen the content-privacy boundary lives on.
-   Chat and live-chat bodies are NEVER shown to staff, in any
+   Chat bodies are NEVER shown to staff, in any
    admin view, ever — the server substitutes a placeholder into
    `fields[].text` and the console's job is to say so plainly
    and make the decision possible anyway, from the scores.
@@ -20,8 +20,8 @@
      so the block is replaced by a sentence.
    · `decidedAt` is ABSENT when undecided (NON_NULL is global),
      never present-and-null.
-   · `teachModel` is a silent no-op for CHAT_MESSAGE /
-     LIVE_CHAT — the switch is force-disabled rather than
+   · `teachModel` is a silent no-op for CHAT_MESSAGE —
+     the switch is force-disabled rather than
      promising a training write that never happens.
 
    Neither decision needs step-up. That is deliberate in the
@@ -237,7 +237,7 @@ function CaseScreen() {
             <View style={styles.flex}>
               <Text variant="bodyStrong" color={c.warningText} align="ui">Private message</Text>
               <Text variant="footnote" tone="secondary" align="ui" style={{ marginTop: space.xxs }}>
-                Chat and live-chat bodies are never shown to staff. Decide from the scores below.
+                Chat bodies are never shown to staff. Decide from the scores below.
               </Text>
             </View>
           </View>

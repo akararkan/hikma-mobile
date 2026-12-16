@@ -20,27 +20,26 @@
    prod) and app-scheme deep links have no host at all — so the
    id segment carries the burden of proof instead. Two-segment
    paths only, with the id validated per kind (UUID where the
-   backend mints UUIDs), which is what keeps a pasted
-   youtube.com/live/dQw4w9WgXcQ from dressing up as a stream.
+   backend mints UUIDs).
 
    Pure module: no React, no react-native — format.ts imports it.
    ========================================================= */
 
 export type ShareKind =
-  | 'post' | 'research' | 'question' | 'live'
-  | 'channel' | 'invite' | 'profile' | 'story'
+  | 'post' | 'research' | 'question'
+  | 'invite' | 'profile' | 'story'
 
 export interface ShareRef {
   kind: ShareKind
-  /** The id segment: post/question/stream/user id, channel or profile
+  /** The id segment: post/question/user id, profile
    *  handle, research share token or id, invite token. */
   ref: string
   /** How `ref` identifies the thing — decides which lookup a card uses. */
   via: 'id' | 'token' | 'handle'
   /** The matched URL exactly as it appeared in the body. */
   url: string
-  /** The in-app route this share opens (mirrors the web paths — /r, /c,
-   *  /u and /join are file-based routes for exactly this reason). */
+  /** The in-app route this share opens (mirrors the web paths — /r, /u
+   *  and /join are file-based routes for exactly this reason). */
   route: string
 }
 
@@ -95,13 +94,8 @@ export function parseShareUrl(url: string): ShareRef | null {
     case 'qna':
     case 'questions':
       return UUID.test(ref) ? make('question', 'id', `/qna/${ref}`) : null
-    case 'live':
-    case 'streams':
-      return UUID.test(ref) ? make('live', 'id', `/live/${ref}`) : null
-    case 'c':
-      return HANDLE.test(ref) ? make('channel', 'handle', `/c/${ref}`) : null
     case 'join':
-      return TOKEN.test(ref) ? make('invite', 'token', `/join/${ref}`) : null
+      return TOKEN.test(ref) ? make('invite', 'token', `/chat/join/${ref}`) : null
     case 'u':
       return HANDLE.test(ref) ? make('profile', 'handle', `/u/${ref}`) : null
     /* Story links are per-AUTHOR (the tray has no per-frame address). */
@@ -147,8 +141,6 @@ export function shareSnippet(kind: ShareKind): string {
     post: 'Shared a post',
     research: 'Shared a paper',
     question: 'Shared a question',
-    live: 'Shared a live stream',
-    channel: 'Shared a channel',
     invite: 'Shared an invitation',
     profile: 'Shared a profile',
     story: 'Shared a story',

@@ -105,7 +105,7 @@ export default function FindPeopleScreen() {
       /* An email typed here matches NOTHING through search — users/search.md
          keeps addresses out of the index on purpose and points at the exact
          lookup instead. Without this an email is a dead end that looks like
-         "this person isn't on Hikmah Web", which is the opposite of the truth.
+         "this person isn't on Nibras", which is the opposite of the truth.
          Exact match only, and no paging: there is one answer or none. */
       if (looksLikeEmail(term)) {
         const found = await resolveEmail(term)
@@ -291,7 +291,7 @@ export default function FindPeopleScreen() {
             ) : looksLikeEmail(debounced) ? (
               /* An email is matched exactly or not at all, so "check the
                  spelling" would be misleading advice — the address simply is
-                 not on Hikmah Web. */
+                 not on Nibras. */
               <EmptyState
                 icon="person"
                 title="No account uses that email"

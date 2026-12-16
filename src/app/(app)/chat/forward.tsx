@@ -1,10 +1,7 @@
 /* =========================================================
    Forward to…
 
-   Permission is evaluated per TARGET, not per message, with one
-   exception: `PROTECTED_CONTENT` comes from the SOURCE channel,
-   so it fails every target at once and the sheet says it once
-   rather than eleven times.
+   Permission is evaluated per TARGET, not per message.
 
    Forwards run SEQUENTIALLY. The send limit is 30 per 10s and a
    ten-target fan-out fired in parallel is the fastest way to
@@ -16,7 +13,7 @@ import { StyleSheet, View } from 'react-native'
 import { FlashList } from '@shopify/flash-list'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { api, codeOf, errorText, isNotFound } from '@/api'
+import { api, isNotFound } from '@/api'
 import { useAuth } from '@/context/AuthContext'
 import { useChatInbox } from '@/context/ChatContext'
 import { chatError } from '@/lib/chatErrors'
@@ -150,14 +147,6 @@ export default function ForwardScreen() {
         ok += 1
         lastConvId = convId
       } catch (e: any) {
-        const code = codeOf(e)
-        if (code === 'PROTECTED_CONTENT') {
-          /* The SOURCE refuses, so every target will fail identically. Stop
-             and say it once. */
-          setProgress(null)
-          setFailures([errorText(e, 'This channel’s content is protected and cannot be forwarded.')])
-          return
-        }
         if (isNotFound(e)) {
           setProgress(null)
           toast.warn('That message is no longer available.')
