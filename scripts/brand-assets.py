@@ -19,8 +19,8 @@ from PIL import Image
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 A = lambda p: os.path.join(REPO, p)
-WEB = os.path.expanduser('~/Documents/hikma-web')
-ADMIN = os.path.expanduser('~/Documents/hikma-admin')
+WEB = os.path.expanduser('~/Documents/nibras-web')
+ADMIN = os.path.expanduser('~/Documents/nibras-admin')
 
 OXFORD = (0x00, 0x21, 0x47)
 WHITE = (0xff, 0xff, 0xff)
