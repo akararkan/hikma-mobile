@@ -31,6 +31,7 @@ import { Avatar, Icon, Spinner, Text, Touchable, toast } from '@/shared/ui'
 import { useCooldown } from '@/features/research/components/hooks'
 import type { Author, ResearchComment } from '@/features/research/components/types'
 import { withReplyMention, withoutReplyMention } from '@/shared/lib/replyMention'
+import { useComposerBusy } from '@/shared/update/useBusy'
 
 const MAX = 5000
 const COUNTER_FROM = 4500
@@ -56,6 +57,7 @@ export function CommentComposer({
   const t = useTheme()
   const c = t.colors
   const [text, setText] = React.useState('')
+  useComposerBusy(text.trim().length > 0)   // no update prompt over a comment being written (docs/update/BRIEF.md 4.8)
   const [asset, setAsset] = React.useState<ImagePicker.ImagePickerAsset | null>(null)
   /* The length is captured at STOP, not derived later: the file is the only
      other place it lives and nothing on this screen decodes it. Without it

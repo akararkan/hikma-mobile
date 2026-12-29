@@ -39,6 +39,8 @@ const STUBS = {
     export const deleteItemAsync = async (k) => { m.delete(k) }
   `),
   '@/shared/device/device': js(`export const isDevice = true`),
+  /* The running version (shared/lib/version.js reads it): the update headers are built from it. */
+  '@/shared/device/constants': js(`export default { expoConfig: { version: '1.0.0', ios: { buildNumber: '1' } } }`),
   '@/shared/device/network': js(`export const addNetworkStateListener = () => ({ remove() {} })`),
   /* expo-image → counters, so a test can see that the image caches were emptied. */
   'expo-image': js(`
@@ -68,6 +70,8 @@ registerHooks({
     if (STUBS[specifier]) return { url: STUBS[specifier], shortCircuit: true }
     /* The React bindings pull in the JSX runtime; the client itself (QueryClient, focusManager, onlineManager)
        lives in query-core, which is the very same class the app runs. */
+    /* The update core package (the app gets this from tsconfig paths). */
+    if (specifier === '@nibras/update-core') return nextResolve(pathToFileURL(path.resolve(SRC, '../packages/update-core/src/update.ts')).href, context)
     if (specifier === '@tanstack/react-query') return nextResolve('@tanstack/query-core', context)
     if (specifier.startsWith('@/')) {
       const file = probe(path.join(SRC, specifier.slice(2)))

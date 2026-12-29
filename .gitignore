@@ -76,3 +76,6 @@ packages/suggestions-core/out/
 
 # guest-core compiled tests (npm run test:guest-core)
 packages/guest-core/out/
+
+# update-core compiled tests (npm run test:update-core)
+packages/update-core/out/

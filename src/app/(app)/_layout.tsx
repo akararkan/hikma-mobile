@@ -33,6 +33,7 @@ import { WelcomeCurtain } from '@/shared/ui/brand/WelcomeCurtain'
 import { takeBrandMoment, type BrandMoment } from '@/shared/lib/brandMoment'
 import { push } from '@/shared/push'
 import { clearPendingHref, setPendingHref, takePendingHref } from '@/shared/lib/pendingRoute'
+import { noteLinkOpened } from '@/shared/update/busyPort'
 
 /* A cold deep link (push tap, URL) otherwise builds this stack with ONLY the
    target route — Android back then exits the app instead of falling home. The
@@ -78,7 +79,7 @@ export default function AppLayout() {
     if (routedTap.current === id) return
     routedTap.current = id
     const href = push.hrefFromPayload(lastTap.notification.request.content.data)
-    if (href) router.push(href as any)
+    if (href) { noteLinkOpened(); router.push(href as any) }   // no update prompt until the opened content is on screen (docs/update 4.8)
     /* Consume the tap: useLastNotificationResponse re-reads the STORED
        response, and this layout remounts on sign-out → sign-in — without the
        clear, the next session replays the previous account's destination. */

@@ -34,6 +34,7 @@ import {
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { space } from '@/shared/theme/tokens'
 import { Icon, Text, Touchable, fireHaptic, toast } from '@/shared/ui'
+import { useBusy } from '@/shared/update/useBusy'
 import { durationLabel } from '@/features/messaging/components/format'
 import { isTooShort, voicePhase } from '@/features/messaging/lib/chatLimits'
 
@@ -76,6 +77,7 @@ export function useVoiceRecorder(opts: { onAutoStop?: (result: RecordingResult |
   const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, numberOfChannels: 1, bitRate: 64000, isMeteringEnabled: true })
 
   const [active, setActive] = React.useState(false)
+  useBusy('recording', active)   // no update prompt over a recording (docs/update/BRIEF.md 4.8)
   const [locked, setLocked] = React.useState(false)
   const [paused, setPaused] = React.useState(false)
   const [issue, setIssue] = React.useState<MicIssue>(null)

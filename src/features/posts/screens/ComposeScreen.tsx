@@ -73,6 +73,7 @@ import { UPLOAD_KIND_VIDEO_HEADERS, publishByImageIds, optimizedPublishDeps } fr
 import { toUploadFile } from '@/shared/platform/files'
 import { storage } from '@/shared/storage/storage'
 import type { FeedAuthor, PostView } from '@/features/feeds/components/types'
+import { useComposerBusy } from '@/shared/update/useBusy'
 
 const MAX_MEDIA = 10
 const COUNTER_AT = 4500
@@ -194,6 +195,11 @@ export default function ComposeScreen() {
   }, [text, visibility, locationName, isRepost])
 
   const dirty = !!text.trim() || tiles.length > 0 || !!locationName.trim()
+  /* No update prompt while this composer holds unsent text or the keyboard is open; a forced update saves the text first (same store as above). */
+  useComposerBusy(dirty, () => {
+    if (isRepost) return
+    try { if (text || locationName) storage.setItem(DRAFT_KEY, JSON.stringify({ text, visibility, locationName })) } catch { /* kept in memory */ }
+  })
 
   /* One tap pins the place: coordinates from the OS, the reverse-geocoded
      name as an editable suggestion. Editing the name by hand DROPS the pin —

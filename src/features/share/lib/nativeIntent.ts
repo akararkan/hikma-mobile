@@ -10,6 +10,7 @@
    Pure so it is unit-tested; the route file only re-exports it.
    ========================================================= */
 import { DEFAULT_LINK_HOSTS, parseGuestLink, parseIncomingLink } from './linkParse.ts'
+import { noteLinkOpened } from '../../../shared/update/busyPort.ts'
 
 export interface SystemPathArgs { path: string; initial: boolean }
 
@@ -28,5 +29,7 @@ export function redirectPath(path: string, hosts: readonly string[] = DEFAULT_LI
 }
 
 export function redirectSystemPath({ path }: SystemPathArgs): string {
+  /* A link opened the app: no update prompt until its content is on screen (docs/update/BRIEF.md 4.8). */
+  if (typeof path === 'string' && path !== '' && path !== '/') noteLinkOpened()
   try { return redirectPath(path) } catch { return '/' }
 }

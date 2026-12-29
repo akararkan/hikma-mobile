@@ -16,6 +16,7 @@ import { space } from '@/shared/theme/tokens'
 import type { GuestKey } from '../lib/strings'
 import { useGuestText } from '../lib/useGuestText'
 import { useOverlayHold } from '../hooks/useGateState'
+import { useBusy } from '@/shared/update/useBusy'
 
 export interface GateSheetProps {
   visible: boolean
@@ -32,6 +33,7 @@ export interface GateSheetProps {
 export function GateSheet({ visible, copy, onSignup, onLogin, onLater, onReportWithout }: GateSheetProps) {
   const { t } = useGuestText()
   useOverlayHold(visible)
+  useBusy('guest_signup', visible)   // the sign-up sheet is open: no update prompt over it (docs/update/BRIEF.md 4.8)
   return (
     <SquareCorners>
       <AppSheet visible={visible} onClose={onLater} title={t(copy)} hideTitle detents={['fit']}>

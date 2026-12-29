@@ -11,6 +11,7 @@
                               auth + realtime layers invalidate through it
      AuthProvider             owns the session state machine
      RealtimeProvider         needs `signedIn` from AuthProvider
+     UpdateHost               the update sheet / force screen (features/update), above every navigator
      StepUpHost + ToastHost   register the two api-layer callbacks
                               (setStepUpPrompt / setToastHandler)
 
@@ -50,6 +51,7 @@ import { mark } from '@/shared/perf/marks'
 import { StepUpHost } from '@/shared/ui/system/StepUpHost'
 import { InAppBannerHost } from '@/shared/ui/system/InAppBanner'
 import { OfflineBanner } from '@/shared/ui/system/OfflineBanner'
+import { UpdateHost } from '@/features/update'
 
 /* Hold the splash only until the fonts settle AND BootGate has painted its
    replica of it. The AUTH wait belongs to BootGate (src/app/index.tsx), which
@@ -164,6 +166,8 @@ function Shell({ fontsSettled, holdForWebFonts }: { fontsSettled: boolean; holdF
       <OfflineBanner />
       <StepUpHost />
       <ToastHost />
+      {/* Update prompts (docs/update): the soft sheet and the force screen, above the guest, signed-in, sign-up and onboarding navigators. */}
+      <UpdateHost />
     </View>
   )
 }

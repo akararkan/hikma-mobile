@@ -34,6 +34,7 @@ import {
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { space } from '@/shared/theme/tokens'
 import { Icon, NumericText, Text, Touchable, fireHaptic, toast } from '@/shared/ui'
+import { useBusy } from '@/shared/update/useBusy'
 
 export interface VoiceTake {
   uri: string
@@ -62,6 +63,7 @@ export function useVoicePostRecorder() {
   const recorder = useAudioRecorder({ ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true })
 
   const [active, setActive] = React.useState(false)
+  useBusy('recording', active)   // no update prompt over a recording (docs/update/BRIEF.md 4.8)
   const [tick, setTick] = React.useState<{ seconds: number; meter?: number }>({ seconds: 0, meter: undefined })
   const samples = React.useRef<number[]>([])
   const cancelled = React.useRef(false)

@@ -17,6 +17,7 @@ import { StyleSheet, TextInput, View } from 'react-native'
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { space } from '@/shared/theme/tokens'
 import { Avatar, Icon, Text, Touchable } from '@/shared/ui'
+import { useComposerBusy } from '@/shared/update/useBusy'
 
 export interface CommentComposerProps {
   value: string
@@ -46,6 +47,7 @@ export function CommentComposer({
   const t = useTheme()
   const c = t.colors
   const canSend = value.trim().length > 0 && !busy && cooldown === 0 && !disabled
+  useComposerBusy(value.trim().length > 0)   // no update prompt over a comment being written (docs/update/BRIEF.md 4.8)
 
   return (
     <View style={[styles.wrap, { borderTopColor: c.separator, backgroundColor: c.bg }]}>

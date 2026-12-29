@@ -23,6 +23,7 @@ import { planCapture } from '@/shared/lib/imageOrientation'
 import { exifFacts, type ExifFacts } from '@/shared/lib/exifFacts'
 import { cameraQuirk } from '@/shared/device/cameraQuirks'
 import { saveSelfiesAsPreviewed } from '@/shared/device/cameraPrefs'
+import { pushBusy } from '@/shared/update/busyPort'
 
 /** Downscale before flipping, so a huge photo never sits in memory twice (§9 #6). Above every upload tier. */
 const MAX_EDGE = 4096
@@ -60,7 +61,10 @@ async function finish(asset: Asset, saveMirrored: boolean): Promise<Asset> {
 }
 
 export async function launchCameraAsync(options?: Picker.ImagePickerOptions): Promise<Picker.ImagePickerResult> {
-  const res = await Picker.launchCameraAsync({ ...options, exif: true })
+  /* The camera is open: no update prompt over it (docs/update/BRIEF.md 4.8). */
+  const releaseBusy = pushBusy('camera')
+  let res: Picker.ImagePickerResult
+  try { res = await Picker.launchCameraAsync({ ...options, exif: true }) } finally { releaseBusy() }
   if (res.canceled || !res.assets?.length) return res
   const saveMirrored = saveSelfiesAsPreviewed()
   const assets = await Promise.all(res.assets.map(a => finish(a, saveMirrored)))

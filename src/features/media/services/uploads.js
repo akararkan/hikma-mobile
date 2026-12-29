@@ -20,6 +20,7 @@ import * as FileSystem from '@/shared/device/file-system-legacy'
 import { http, errorFromText, refreshSession } from '@/shared/api/http.js'
 import { API_BASE, session } from '@/shared/api/config.js'
 import { toUploadFile, sizeOf } from '@/shared/platform/files.js'
+import { currentAppHeaders } from '@/shared/update/appHeaders.ts'
 
 /** Files at or above this take the chunked path (below it, multipart wins). */
 export const CHUNK_THRESHOLD = 24 * 1024 * 1024
@@ -53,6 +54,7 @@ async function putChunk(sessionId, index, uri, position, length, retried) {
           // security-scan-ignore: the URL above is built from API_BASE — our own API host, by construction
           Authorization: `Bearer ${usedToken}`,
           'Content-Type': 'application/octet-stream',
+          ...currentAppHeaders(),
         },
       },
     )

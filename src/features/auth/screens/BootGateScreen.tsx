@@ -35,7 +35,6 @@ import { warmTray } from '@/features/stories/components/trayStore'
 import { warmHomeFeed } from '@/features/feeds/components/feedWarm'
 import { useAuth, useAuthGate } from '@/shared/session/AuthContext'
 import { useTheme } from '@/shared/theme/ThemeProvider'
-import { UpdateWall, useUpdateVerdict } from '@/shared/ui/system/UpdateGate'
 import { Text, Button, Spinner, Wordmark, type WordmarkOrigin } from '@/shared/ui'
 import { BrandRosette } from '@/shared/ui/brand/WelcomeCurtain'
 import { APP_ENDONYMS } from '@/shared/lib/brand'
@@ -84,11 +83,6 @@ export default function BootGate() {
   /* GUEST MODE: with no session and the server switch on, the first screen is Reels (docs/guest 4.1). The answer is
      read here, inside the brand hold, and waits at most 1.5 s; no answer, or "off", is the launch this screen always had. */
   const guestMode = useGuestModeStatus()
-  /* The version gate lives HERE, not in (auth), because "before login" is only
-     half the requirement: a build with a security defect has to be stopped for
-     someone already signed in too, and this is the one node both branches pass
-     through. It fails open — see UpdateGate. */
-  const update = useUpdateVerdict()
   /* Latched by the lockup's own callback — see the redirect block below. */
   const [brandPlayed, setBrandPlayed] = React.useState(false)
   /* A launch FROM a notification tap has already named its destination —
@@ -188,9 +182,6 @@ export default function BootGate() {
     warmTray(session.getUser()?.id)
     warmHomeFeed()
   }, [gate])
-
-  /* Ahead of both redirects: a wall the user can route around is not a wall. */
-  if (update.blocking) return <UpdateWall latest={update.latest} storeUrl={update.storeUrl} />
 
   /* THE SPLASH HAS TO BE SEEN.
 

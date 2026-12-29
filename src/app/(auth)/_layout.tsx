@@ -16,8 +16,10 @@ import { WelcomeCurtain } from '@/shared/ui/brand/WelcomeCurtain'
 import { takeBrandMoment } from '@/shared/lib/brandMoment'
 import { useLanguageChoice } from '@/shared/i18n/languageChoice'
 import LanguageChooserScreen from '@/features/auth/screens/LanguageChooserScreen'
+import { useBusy } from '@/shared/update/useBusy'
 
 export default function AuthLayout() {
+  useBusy('auth')   // sign-in, sign-up, OTP, password reset and onboarding: no update prompt over them (docs/update/BRIEF.md 4.8)
   const t = useTheme()
   const gate = useAuthGate()
   const pathname = usePathname()

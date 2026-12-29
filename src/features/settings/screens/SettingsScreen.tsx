@@ -28,6 +28,7 @@ import {
 import { filterSettings } from '@/features/settings/services/settingsSearch'
 import { useOnboardingText } from '@/features/signup/lib/useOnboardingText'
 import { CLIENT_VERSION, CLIENT_BUILD } from '@/shared/lib/version.js'
+import { SettingsUpdateRow } from '@/features/update'
 
 /* The "Suggestions and follows" row (docs/suggestions/BRIEF.md §4.5). */
 const SUGGESTIONS_ROW = {
@@ -132,6 +133,8 @@ export default function SettingsScreen() {
           )
         ) : (
           <>
+        {/* The quiet update nudge (docs/update 4.4): only when a newer version exists and it is not "recommended". */}
+        <SettingsUpdateRow />
         {/* The account card doubles as the way into "edit your profile", which
             is what most people open Settings looking for. */}
         <Touchable

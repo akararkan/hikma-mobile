@@ -23,6 +23,9 @@
       ],
       "@nibras/guest-core": [
         "./packages/guest-core/src/guest.ts"
+      ],
+      "@nibras/update-core": [
+        "./packages/update-core/src/update.ts"
       ]
     }
   },

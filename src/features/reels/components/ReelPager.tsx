@@ -40,6 +40,7 @@ import {
 import { applySocialStatus, useSocialStatus } from '@/features/profiles/components/useSocialStatus'
 import { wasRequested } from '@/features/profiles/components/followState'
 import { useAuth } from '@/shared/session/AuthContext'
+import { useUpdateSheetOpen } from '@/shared/update/sheetOpenPort'
 import { requireAccount } from '@/shared/session/gatePort'
 import { openGuestShare } from '@/features/guest/lib/shareBus'
 import { useRealtime } from '@/shared/realtime/useRealtime'
@@ -232,7 +233,9 @@ export function ReelPager({
      same reel at the same time (the pool keeps the player). */
   const commentsOpen = useCommentsPanelOpen()
   const visible = focused || commentsOpen
-  const paused = userPaused || !!held || !visible || !appActive || !size.h
+  /* An update sheet or the force screen is up (shared/update/sheetOpenPort): the video holds and resumes when it closes. */
+  const updateOpen = useUpdateSheetOpen()
+  const paused = userPaused || !!held || updateOpen || !visible || !appActive || !size.h
 
   const pool = useReelPlayerPool(items, index, { muted, paused, focused: visible, dataSaver: prefs.dataSaver })
 

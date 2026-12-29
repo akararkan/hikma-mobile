@@ -1,50 +1,40 @@
 /* =========================================================
    About.
 
-   The version row is not decoration: `app.config()` carries
-   `minSupportedVersion` and `forceUpdate`, and lib/version.js
-   exists to compare the running client against them. This is
-   where a user who has been told "update the app" can see what
-   they are actually running.
-
-   `/app/config` is permitAll, so the version read itself needs no
-   session — but this screen sits under (app) and is reachable
-   only when signed in. Enforcement of `forceUpdate` is NOT here:
-   a notice a user has to go looking for cannot retire a build.
-   That lives at the boot gate (src/shared/ui/system/UpdateGate).
+   The version row is what the person is running (copy-on-press for a
+   support message); "Check for updates" asks the version policy
+   (docs/update). Updates are decided by ONE gate, the update feature's
+   host mounted in the root layout; this screen no longer reads
+   `/app/config` or opens any address a server sent.
    ========================================================= */
 import React from 'react'
-import { Linking, View } from 'react-native'
+import { View } from 'react-native'
 import { useRouter } from 'expo-router'
 import * as Clipboard from '@/shared/device/clipboard'
 import { Image } from 'expo-image'
-import { api, API_BASE } from '@/shared/api'
+import { API_BASE } from '@/shared/api'
 import { APP_ENDONYMS, APP_NAME } from '@/shared/lib/brand'
-import { CLIENT_VERSION, CLIENT_BUILD, compareVersions } from '@/shared/lib/version.js'
-import { useAsync } from '@/shared/hooks/useAsync'
+import { CLIENT_VERSION, CLIENT_BUILD } from '@/shared/lib/version.js'
+import { CheckForUpdatesRow } from '@/features/update'
+import { useUpdateText } from '@/features/update/lib/useUpdateText'
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { space } from '@/shared/theme/tokens'
 import {
-  Callout, GroupFooter, GroupLabel, Header, ListRow, RowGroup,
+  GroupFooter, GroupLabel, Header, ListRow, RowGroup,
   Screen, ScreenScroll, Text, Wordmark, toast,
 } from '@/shared/ui'
 
 export default function AboutScreen() {
   const t = useTheme()
   const router = useRouter()
-  const config = useAsync<any>(() => api.settings.app.config(), { deps: [] })
-
-  const min = config.data?.minSupportedVersion
-  const latest = config.data?.latestVersion
-  const outdated = min ? compareVersions(CLIENT_VERSION, min) < 0 : false
-  const behind = latest ? compareVersions(CLIENT_VERSION, latest) < 0 : false
+  const { t: tx } = useUpdateText()
 
   const versionLine = `${CLIENT_VERSION}${CLIENT_BUILD ? ` (${CLIENT_BUILD})` : ''}`
 
   return (
     <Screen background="sunken">
       <Header back title="About" />
-      <ScreenScroll refreshing={config.refreshing} onRefresh={config.refresh}>
+      <ScreenScroll>
         <View style={{ alignItems: 'center', paddingVertical: 30, gap: space.xs2 }}>
           {/* THE MARK, not a monogram. This plate used to hold the three
               letters of the old name; a ten-letter one crushes to nothing at
@@ -73,58 +63,19 @@ export default function AboutScreen() {
           </Text>
         </View>
 
-        {outdated ? (
-          <View style={{ paddingHorizontal: t.layout.screenPadding, paddingBottom: space.xs }}>
-            {/* `storeUrl` is not in the documented config shape, so the
-                button appears only where a deployment actually sends one —
-                and the copy still says what to do when it does not. */}
-            <Callout
-              tone="danger"
-              title="This version is no longer supported"
-              actionLabel={config.data?.storeUrl ? 'Update now' : undefined}
-              onAction={config.data?.storeUrl ? () => void Linking.openURL(config.data.storeUrl) : undefined}
-            >
-              {config.data?.storeUrl
-                ? 'Some things will stop working until you update.'
-                : 'Some things will stop working until you update Nibras from wherever you installed it.'}
-            </Callout>
-          </View>
-        ) : behind ? (
-          <View style={{ paddingHorizontal: t.layout.screenPadding, paddingBottom: space.xs }}>
-            <Callout tone="info" title={`Version ${latest} is available`}>
-              You&apos;re on {CLIENT_VERSION}.
-            </Callout>
-          </View>
-        ) : null}
-
         <GroupLabel>This app</GroupLabel>
         <RowGroup>
           <ListRow
-            title="Version"
+            title={CLIENT_BUILD ? tx('update.aboutVersion', { version: CLIENT_VERSION, build: CLIENT_BUILD }) : tx('update.aboutVersionNoBuild', { version: CLIENT_VERSION })}
             icon="info"
             iconTone="neutral"
-            accessory={{ kind: 'value', text: versionLine, chevron: false }}
             onPress={async () => {
               await Clipboard.setStringAsync(`Nibras ${versionLine} · ${API_BASE}`)
               toast.ok('Version details copied')
             }}
           />
-          {latest ? (
-            <ListRow
-              title="Latest available"
-              icon="upload"
-              iconTone="neutral"
-              accessory={{ kind: 'value', text: String(latest), chevron: false }}
-            />
-          ) : null}
-          {min ? (
-            <ListRow
-              title="Minimum supported"
-              icon="warning"
-              iconTone={outdated ? 'danger' : 'neutral'}
-              accessory={{ kind: 'value', text: String(min), chevron: false }}
-            />
-          ) : null}
+          {/* docs/update 4.4: runs the manual check; four answers (up to date, found, found while snoozed, failed). */}
+          <CheckForUpdatesRow />
         </RowGroup>
         <GroupFooter>Long-press the version row to copy it into a support message.</GroupFooter>
 

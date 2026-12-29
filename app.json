@@ -14,6 +14,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.ika.mobile",
+      "buildNumber": "1",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSAppTransportSecurity": {
@@ -25,6 +26,7 @@
     },
     "android": {
       "package": "com.ika.mobile",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#002147",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

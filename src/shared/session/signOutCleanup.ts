@@ -60,6 +60,10 @@ export const DEVICE_KEEP: KeepRules = {
        are read AFTER sign-up (the "Use what I watched" button), so the sign-up hand-off must not wipe them; the
        guest feature deletes them itself after the interests step and after 14 days. Never sent to the server. */
     'nibras.guest.',
+    /* The update prompts' own state (docs/update): the install id, the last good policy per platform, Later / Skip /
+       cooldown and the iOS store lookup. Settings of THIS install, no personal content, never sent anywhere: sign-up
+       and sign-out must not wipe them (a new install id would reshuffle the rollout and re-show a snoozed sheet). */
+    'nibras.update.',
     /* Account-scoped by key (the account id is part of the name) and filtered by account on read, with a
        sign-out guard for unfinished uploads: the create flow keeps these across sign-outs on purpose.
        OWNER DECISION 23 in docs/NET_SECURITY.md — remove the two lines to wipe them too. */

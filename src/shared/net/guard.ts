@@ -12,6 +12,7 @@ import { API_EXTRA_HOSTS, NET_URL_GUARD, SIGNED_URL_HOSTS } from '@/shared/platf
 import { guardOptionsFor, mayCarryAuth, routeTemplate, unsafeReason } from './core/index.ts'
 import type { UnsafeReason, UrlGuardOptions } from './core/index.ts'
 import { netLog } from './log.ts'
+import { currentAppHeaders } from '@/shared/update/appHeaders.ts'
 
 export const GUARD: UrlGuardOptions = guardOptionsFor({
   apiBase: API_BASE,
@@ -55,5 +56,6 @@ export function checkOutgoingUrl(url: string, method: string): UnsafeReason | nu
  */
 export function streamAuth(): { token: string; headers: Record<string, string> | undefined } {
   const token = session.getToken()
-  return { token, headers: token ? { Authorization: `Bearer ${token}` } : undefined }
+  /* The two update headers ride with the token (docs/update/BRIEF.md 5.6): a stream is an API request too. */
+  return { token, headers: token ? { Authorization: `Bearer ${token}`, ...currentAppHeaders() } : undefined }
 }

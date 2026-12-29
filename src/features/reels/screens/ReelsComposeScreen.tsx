@@ -44,6 +44,7 @@ import type { ViewSound } from '@/features/reels/components/types'
 import { setback, shape, space } from '@/shared/theme/tokens'
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { Button, ConfirmSheet, Icon, NumericText, Spinner, Text, Touchable, fireHaptic, toast, useSheetState } from '@/shared/ui'
+import { useBusy } from '@/shared/update/useBusy'
 
 const CAPS = [15, 60, 90] as const
 const TIMERS = [0, 3, 10] as const
@@ -64,6 +65,7 @@ const REC_R_MIN = 8
 const AnimatedCircle = Animated.createAnimatedComponent(Circle)
 
 export default function ComposeCaptureScreen() {
+  useBusy('camera')   // the camera is open: no update prompt over it (docs/update/BRIEF.md 4.8)
   const t = useTheme()
   const router = useRouter()
   const insets = useComposerInsets()

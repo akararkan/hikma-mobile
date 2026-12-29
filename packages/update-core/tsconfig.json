@@ -1,0 +1,17 @@
+{
+  "//": "Strict build of the update rules for their Node tests and golden.json (docs/update/BRIEF.md Appendix A to C). The app imports the .ts source directly.",
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "resolveJsonModule": true,
+    "outDir": "out",
+    "rootDir": "src",
+    "skipLibCheck": true
+  },
+  "include": ["src/**/*.ts"]
+}

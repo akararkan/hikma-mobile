@@ -44,6 +44,11 @@ import { flashToast } from '@/shared/platform/toast.js'
 import { sessionStorage } from '@/shared/storage/storage.js'
 import { emit, AUTH_EXPIRED, GATE_NEEDED } from '@/shared/platform/appEvents.js'
 import { PUBLIC_PREFIX, anonHeaders, publicPath } from '@/shared/api/anon.ts'
+/* UPDATE PROMPTS (docs/update/BRIEF.md 5.6): every call to our API says which app version and platform it is
+   (X-App-Version, X-App-Platform: nothing else), and an HTTP 426 `upgrade_required` answer reaches the update host
+   through a port, so this file still never imports UI. */
+import { currentAppHeaders } from '@/shared/update/appHeaders.ts'
+import { reportUpgradeRequired } from '@/shared/update/upgradePort.ts'
 /* RN 7: SDK 57's global fetch is expo/fetch, whose multipart serializer
    rejects RN's `{uri, name, type}` file parts outright ("Unsupported
    FormDataPart implementation" — thrown before any network I/O, surfacing
@@ -228,7 +233,7 @@ async function callRefreshEndpoint() {
   try {
     const res = await fetch(buildUrl('/api/v1/auth/refresh'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Request-Id': newUuid() },
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Request-Id': newUuid(), ...currentAppHeaders() },
       body: JSON.stringify(stored.value ? { refreshToken: stored.value } : {}),
       credentials: 'include',
       signal: ctl.signal,
@@ -395,6 +400,18 @@ async function tryMock(method, path, opts) {
    OUT too, so the console names the bug even when the mock layer absorbs it. */
 const UNHYDRATED_PATH_RE = /\/(?:undefined|null)(?=\/|$|\?)/
 
+/** HTTP 426 `{ "code": "upgrade_required", "minVersion": "…" }` (docs/update/BRIEF.md 6.2): this build is too old for the server.
+ *  The error keeps its status; its text is the app's own words (the server sends none for people); the update host is told. */
+const UPGRADE_COPY = 'This version of Nibras needs an update.'
+function noteUpgradeRequired(err) {
+  if (err.status !== 426) return
+  const code = err.payload && typeof err.payload === 'object' ? err.payload.code : null
+  if (code !== 'upgrade_required' && err.code !== 'upgrade_required') return
+  err.code = 'UPGRADE_REQUIRED'
+  err.message = UPGRADE_COPY
+  reportUpgradeRequired(err.payload && err.payload.minVersion)
+}
+
 /** The guest API (docs/guest/BRIEF.md section 6): GET only, no token, answered with the shared-cache headers. */
 export { PUBLIC_PREFIX }
 /** The generic gate is asked for at most once in this many ms, so a burst of refused calls opens one sheet. */
@@ -475,6 +492,7 @@ export async function request(method, path, opts = {}) {
   else if (!ours || anon) delete finalHeaders.Authorization
   if (anon) finalHeaders = anonHeaders(finalHeaders, guestId)
   if (appLanguage && !finalHeaders['X-App-Language']) finalHeaders['X-App-Language'] = appLanguage
+  if (ours) finalHeaders = { ...currentAppHeaders(), ...finalHeaders }   // X-App-Version + X-App-Platform, a caller's own value wins
   /* One id per attempt, sent to our API and echoed by it: the same value in the server's log line, in
      ApiError.requestId and in the short reference a person can read out to support. */
   const requestId = newUuid()
@@ -597,6 +615,7 @@ export async function request(method, path, opts = {}) {
      reference when the body carried no traceId of its own (a proxy's bare 502). */
   err.requestId = (ours && res.headers.get('X-Request-Id')) || requestId
   if (!err.traceId && ours && res.status >= 500) err.traceId = err.requestId
+  if (res.status === 426 && ours) noteUpgradeRequired(err)
 
   // 429 rate-limit: surface a friendly "slow down" toast with the server's
   // retry hint. Callers can still read err.retryAfterSeconds / err.action
@@ -730,6 +749,7 @@ async function xhrRequest(method, path, opts = {}) {
   else if (!ours || anon) delete finalHeaders.Authorization
   if (anon) finalHeaders = anonHeaders(finalHeaders, guestId)
   if (appLanguage && !finalHeaders['X-App-Language']) finalHeaders['X-App-Language'] = appLanguage
+  if (ours) finalHeaders = { ...currentAppHeaders(), ...finalHeaders }
   const requestId = newUuid()
   if (ours && !finalHeaders['X-Request-Id']) finalHeaders['X-Request-Id'] = requestId
   // FormData sets its own boundary — only raw bodies carry an explicit type.
@@ -750,6 +770,7 @@ async function xhrRequest(method, path, opts = {}) {
   const err = errorFromText(res.status, res.text, res.retryAfter)
   err.requestId = requestId
   if (!err.traceId && ours && res.status >= 500) err.traceId = requestId
+  if (res.status === 426 && ours) noteUpgradeRequired(err)
 
   if (res.status === 429) {
     flashToast(err.message || 'Slow down — try again shortly', 'warn')

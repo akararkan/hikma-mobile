@@ -19,11 +19,13 @@ import { api, errorText, isNotFound } from '@/shared/api'
 import { extractQrToken } from '@/features/profiles/services/qrToken.js'
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { space } from '@/shared/theme/tokens'
+import { useBusy } from '@/shared/update/useBusy'
 import {
   Avatar, Button, EmptyState, Header, Screen, Sheet, Text, fireHaptic, toast,
 } from '@/shared/ui'
 
 export default function ScanScreen() {
+  useBusy('camera')   // the camera is open: no update prompt over it (docs/update/BRIEF.md 4.8)
   const router = useRouter()
   const [permission, requestPermission] = useCameraPermissions()
 

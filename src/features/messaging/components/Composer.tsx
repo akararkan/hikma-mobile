@@ -37,6 +37,7 @@ import { VoiceDraftBar } from '@/features/messaging/components/VoiceDraftBar'
 import { MentionPicker, type MentionCandidate } from '@/features/messaging/components/MentionPicker'
 import { applyMention, mentionAt, mentionsEveryone } from '@/features/messaging/lib/groupText'
 import { clearVoiceDraft, loadVoiceDraft, saveVoiceDraft, type VoiceDraft } from '@/features/messaging/services/voiceDraft'
+import { useComposerBusy } from '@/shared/update/useBusy'
 
 const CANCEL_SLIDE = 90
 const LOCK_SLIDE = 64
@@ -101,6 +102,8 @@ export const Composer = React.memo(function Composer({
   const inputRef = React.useRef<TextInput>(null)
 
   const [text, setText] = React.useState('')
+  /* No update prompt over a message being written; a forced update saves the text into the chat's own draft store first. */
+  useComposerBusy(text.trim().length > 0, () => { if (text.trim()) onDraftChange(text) })
   /* The emoji grid (docs/chat/BRIEF.md §14): the composer owns it, so a pick lands in this text. */
   const [emojiOpen, setEmojiOpen] = React.useState(false)
   const [caret, setCaret] = React.useState(0)

@@ -23,6 +23,7 @@ import { SIGNUP_STRINGS, SIGNUP_PLURALS } from '../../../features/signup/lib/str
 import { ONBOARDING_STRINGS, ONBOARDING_PLURALS, TOPIC_LABELS } from '../../../features/signup/lib/onboardingStrings.ts'
 import { GUEST_STRINGS, GUEST_PLURALS } from '../../../features/guest/lib/strings.ts'
 import { OWNER_GUEST_STRINGS } from '../../../features/guest/lib/ownerStrings.ts'
+import { UPDATE_STRINGS } from '../../../features/update/lib/strings.ts'
 
 /* Kurmanji is carried by two feature tables although the app does not offer it yet; lint what is there. */
 const EXTRA = { pluralCategories: { kmr: ['one', 'other'] }, scripts: { kmr: 'Latn' } }
@@ -60,6 +61,8 @@ const SETS = {
   'guest mode counts (GUEST_PLURALS)': { ar: {}, ckb: {}, ...fromRows(GUEST_PLURALS) },
   /* Guest mode, owners: the two Privacy switches and the one-time notice. English only by the same choice. */
   'guest mode owners (OWNER_GUEST_STRINGS)': { ar: {}, ckb: {}, ...fromRows(OWNER_GUEST_STRINGS) },
+  /* App update prompts (docs/update): the soft sheet, the force screen, Settings rows. English only by the same choice. */
+  'app update prompts (UPDATE_STRINGS)': { ar: {}, ckb: {}, ...fromRows(UPDATE_STRINGS) },
 }
 
 /* Reviewed warnings: `set|locale|key|message start`. Keep this list short and explain each entry. */
@@ -93,6 +96,8 @@ const KNOWN_MISSING = {
   'guest mode (GUEST_STRINGS)': { ar: 97, ckb: 97 },
   'guest mode counts (GUEST_PLURALS)': { ar: 4, ckb: 4 },
   'guest mode owners (OWNER_GUEST_STRINGS)': { ar: 15, ckb: 15 },
+  /* App update prompts: English only until the owner asks for translations. */
+  'app update prompts (UPDATE_STRINGS)': { ar: 29, ckb: 29 },
 }
 
 for (const [name, cats] of Object.entries(SETS)) {

@@ -67,6 +67,7 @@ function server({ refresh = 'ok' } = {}) {
 
     if (u.pathname === '/api/v1/portal') return new Response('<html><body>Sign in to hotel Wi-Fi</body></html>', { status: 200, headers: { 'content-type': 'text/html' } })
     if (u.pathname === '/api/v1/plain') return new Response('plain words', { status: 200, headers: { 'content-type': 'text/plain' } })
+    if (u.pathname === '/api/v1/old') return json(426, { code: 'upgrade_required', minVersion: '1.5.0', message: 'Server words that must not be shown' })
     if (u.pathname === '/api/v1/boom') return new Response('bad gateway', { status: 502, headers: { 'X-Request-Id': 'srv-echo-12345678' } })
     if (u.pathname === '/api/v1/slow' && s.slowGate) await s.slowGate.promise
     if (call.auth !== `Bearer ${s.valid}`) return json(401, { errorCode: 'AUTH_TOKEN_EXPIRED', message: 'Access token expired' })
@@ -237,7 +238,7 @@ test('check 1 — no request URL carries a credential; streams authenticate with
   }
   assert.equal(s.refreshCalls[0].url, `${API}/api/v1/auth/refresh`, 'the refresh token rides the body')
   const stream = streamAuth()
-  assert.deepEqual(stream, { token: 'A2', headers: { Authorization: 'Bearer A2' } })
+  assert.deepEqual(stream, { token: 'A2', headers: { Authorization: 'Bearer A2', 'X-App-Version': '1.0.0', 'X-App-Platform': 'ios' } })   // plus the two update headers (docs/update)
   session.clear()
   assert.deepEqual(streamAuth(), { token: '', headers: undefined })
 })
@@ -292,4 +293,34 @@ test('a failure carries the request id the server echoed, and the log line holds
   assert.equal(lines[0], '[api] 502 UNKNOWN trace=srv-echo-12345678 GET /api/v1/links/{id}')
   assert.equal(lines.join('\n').includes(secretish), false, 'the share token did not reach the console')
   assert.equal(lines.join('\n').includes('A1'), false)
+})
+
+test('docs/update — every request to our API says its version and platform and nothing else; a third party gets neither', async (t) => {
+  quiet(t)
+  const s = server(); t.after(s.close)
+  const seen = []
+  const orig = globalThis.fetch
+  globalThis.fetch = async (url, init = {}) => { seen.push({ host: new URL(url).host, headers: { ...(init.headers || {}) } }); return orig(url, init) }
+  await http.get('/api/v1/items/1')
+  const ours = seen.find((c) => c.host === 'api.example.test')
+  assert.equal(ours.headers['X-App-Version'], '1.0.0'); assert.equal(ours.headers['X-App-Platform'], 'ios')
+  assert.equal(Object.keys(ours.headers).some((k) => /install|device|advert/i.test(k)), false)
+  seen.length = 0
+  await http.get('https://other.example.test/file.vtt', undefined, { raw: true }).catch(() => {})
+  for (const c of seen.filter((x) => x.host !== 'api.example.test')) assert.equal('X-App-Version' in c.headers || 'X-App-Platform' in c.headers, false)
+})
+
+test('docs/update — HTTP 426 tells the update host the minimum, and shows the app\'s own words, never the server\'s', async (t) => {
+  quiet(t)
+  const s = server(); t.after(s.close)
+  const { setUpgradeHandler } = await import('@/shared/update/upgradePort.ts')
+  const got = []
+  setUpgradeHandler((v) => got.push(v)); t.after(() => setUpgradeHandler(null))
+  const err = await http.get('/api/v1/old').then(() => null, (e) => e)
+  assert.equal(err.status, 426); assert.equal(err.code, 'UPGRADE_REQUIRED')
+  assert.equal(err.message, 'This version of Nibras needs an update.')
+  assert.doesNotMatch(errorText(err), /Server words/)
+  assert.deepEqual(got, ['1.5.0'])
+  assert.equal(s.refreshCalls.length, 0, 'a 426 is not an expired session')
+  assert.equal(s.expired, 0)
 })

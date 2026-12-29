@@ -1,0 +1,8 @@
+{
+  "name": "@nibras/update-core",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Pure update-prompt rules (docs/update/BRIEF.md Appendix A, B and C): versions, policy parsing, the soft/force/nudge decision, snooze and cooldown, rollout bucket, server gate, store links, Android flow. Copied AS IS from docs/update/code/update.ts in the backend repo. The server's Java port must match golden.json.",
+  "type": "module",
+  "main": "src/update.ts"
+}
