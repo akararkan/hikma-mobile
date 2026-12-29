@@ -182,6 +182,7 @@ export const PostCard = React.memo(function PostCard({
       <AuthorRow
         author={post._author}
         time={post.time}
+        editedAt={post.editedAt}
         visibility={post.visibility}
         size={40}
         onPress={onPressAuthor ? () => onPressAuthor(post.author) : undefined}

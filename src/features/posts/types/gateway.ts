@@ -269,6 +269,15 @@ export interface HomeFeedPage {
   ranked: boolean
 }
 
+/** One row of Recently deleted: no text, by design. */
+export interface DeletedPostRow {
+  id: string
+  type: string
+  thumbnailUrl: string | null
+  deletedAt: string | null
+  purgeAfter: string | null
+}
+
 /** Body of `POST /posts` (JSON path) / `PATCH /posts/{id}`. */
 export interface PostCommand {
   postType?: PostType
@@ -359,10 +368,22 @@ export interface PostsGateway {
   get(id: string): Promise<Post>
   create(command: PostCommand): Promise<Post>
   createMultipart(formData: FormData, opts?: PostUploadOptions): Promise<Post>
-  edit(id: string, command: PostCommand): Promise<Post>
+  /** `opts.version` is sent as `If-Match: "<version>"`; 409 VERSION_CONFLICT when the post changed elsewhere. */
+  edit(id: string, command: PostCommand, opts?: { version?: number | string | null }): Promise<Post>
+  /** Remove ONE photo (never the last). */
+  removeMedia(id: string, mediaId: string, opts?: { version?: number | string | null }): Promise<Post>
   /** PATCH /posts/{id}/layout — how several pictures sit in the feed (owner only). */
-  editLayout(id: string, patch: PostLayoutPatch): Promise<Post>
+  editLayout(id: string, patch: PostLayoutPatch, opts?: { version?: number | string | null }): Promise<Post>
+  editSettings(id: string, patch: Record<string, unknown>, opts?: { version?: number | string | null }): Promise<Post>
+  /** Soft delete: 204, idempotent; the post waits 30 days in Recently deleted. */
   remove(id: string): Promise<void>
+  /** Undo / Restore. 404 after the purge. */
+  restore(id: string): Promise<Post>
+  /** Recently deleted (owner only). A 404 here means an older server: hide the feature. */
+  deleted: {
+    list(opts?: { cursor?: string | null; limit?: number; signal?: AbortSignal }): Promise<{ items: DeletedPostRow[]; nextCursor: string | null }>
+    purge(id: string): Promise<void>
+  }
   media: PostMediaGateway
 
   /* ---- reactions (single LIKE, toggle) ---- */

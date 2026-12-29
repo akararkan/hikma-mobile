@@ -25,6 +25,7 @@ import { GUEST_STRINGS, GUEST_PLURALS } from '../../../features/guest/lib/string
 import { OWNER_GUEST_STRINGS } from '../../../features/guest/lib/ownerStrings.ts'
 import { UPDATE_STRINGS } from '../../../features/update/lib/strings.ts'
 import { TEXTMOD_STRINGS } from '../../../features/textmod/strings.ts'
+import { POST_STRINGS, POST_PLURALS } from '../../../features/posts/lib/strings.ts'
 
 /* Kurmanji is carried by two feature tables although the app does not offer it yet; lint what is there. */
 const EXTRA = { pluralCategories: { kmr: ['one', 'other'] }, scripts: { kmr: 'Latn' } }
@@ -66,6 +67,9 @@ const SETS = {
   'app update prompts (UPDATE_STRINGS)': { ar: {}, ckb: {}, ...fromRows(UPDATE_STRINGS) },
   /* Text moderation v2 (docs/moderation): the nudge, the cover, hold and block notes, the decisions screen. English only by the same choice. */
   'text moderation (TEXTMOD_STRINGS)': { ar: {}, ckb: {}, ...fromRows(TEXTMOD_STRINGS) },
+  /* Edit and delete your own posts (docs/post-actions): menus, confirms, the edit screen, Recently deleted. English only by the same choice. */
+  'post actions (POST_STRINGS)': { ar: {}, ckb: {}, ...fromRows(POST_STRINGS) },
+  'post actions counts (POST_PLURALS)': { ar: {}, ckb: {}, ...fromRows(POST_PLURALS) },
 }
 
 /* Reviewed warnings: `set|locale|key|message start`. Keep this list short and explain each entry. */
@@ -103,6 +107,9 @@ const KNOWN_MISSING = {
   'app update prompts (UPDATE_STRINGS)': { ar: 29, ckb: 29 },
   /* Text moderation v2: English only until the owner asks for translations. */
   'text moderation (TEXTMOD_STRINGS)': { ar: 56, ckb: 56 },
+  /* Edit and delete your own posts: English only until the owner asks for translations. */
+  'post actions (POST_STRINGS)': { ar: 93, ckb: 93 },
+  'post actions counts (POST_PLURALS)': { ar: 2, ckb: 2 },
 }
 
 for (const [name, cats] of Object.entries(SETS)) {

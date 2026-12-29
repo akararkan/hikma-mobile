@@ -7,6 +7,13 @@
    and offering Delete on someone else's post only teaches the
    user that the app lies.
 
+   WHO SEES WHAT AND IN WHICH ORDER is decided in ONE place,
+   lib/postActions.postMenuPlan (Edit first, the normal items,
+   Delete last; guests and other people never see Edit or Delete).
+   This file only maps each id to a label, an icon and a handler.
+   A POST delete is optimistic with Undo (lib/postDelete);
+   a COMMENT delete stays server-first (it is physical).
+
    The feed's own controls (why am I seeing this, not interested, show
    fewer, mute friend activity, hide) appear only where a feed passes
    `feed` — they all have real endpoints behind them now, and a detail
@@ -19,7 +26,9 @@ import { Share } from 'react-native'
 import { api, codeOf, errorText, isNotFound } from '@/shared/api'
 import { reportHref } from '@/features/moderation/components/Moderation'
 import { ActionSheet, ConfirmSheet, toast } from '@/shared/ui'
-import { notePostDeleted } from '@/features/feeds/components/postTombstones'
+import { postMenuPlan, type PostMenuItem } from '../lib/postActions'
+import { usePostText } from '../hooks/usePostText'
+import { deletePost } from '../lib/postDelete'
 
 export interface PostMenuTarget {
   id: string
@@ -33,6 +42,12 @@ export interface PostMenuTarget {
   /** A comment sheet reports the post it belongs to, for the report route. */
   postId?: string
   body?: string
+  /** POST | REEL | …: a reel is deleted through its own route (same soft delete). */
+  type?: string
+  /** The server's own verdict for this viewer (owner only); absent on an older server = compare the author id. */
+  canEdit?: boolean
+  /** An admin takedown is never editable or deletable by its author. */
+  status?: string
   /** Set on a REPLY — the top-level ancestor whose `replyCount` a delete owes
    *  a decrement to. Null/absent on a top-level comment. */
   parentCommentId?: string | null
@@ -74,6 +89,7 @@ export function PostMenuSheet({
   visible, onClose, post, viewerId, onSave, onEdit, onDeleted, onReply, onCopyText, feed,
 }: PostMenuSheetProps) {
   const router = useRouter()
+  const { t } = usePostText()
   const [confirming, setConfirming] = React.useState(false)
   const [deleting, setDeleting] = React.useState(false)
 
@@ -81,16 +97,24 @@ export function PostMenuSheet({
      sheet is gone by the time a route pushes). Callers clear their target in
      onClose, so every handler here reads a latched copy instead of the prop —
      otherwise Delete would confirm against `null`. */
-  const latched = React.useRef<PostMenuTarget | null>(null)
-  // eslint-disable-next-line react-hooks/refs -- latest-value ref: `latched` is refreshed during render so callbacks read the newest value without being re-created
-  if (post) latched.current = post
-  // eslint-disable-next-line react-hooks/refs -- deliberate render-time read of `latched` (a latched/baseline value that must not trigger a re-render when it changes)
-  const target = post ?? latched.current
+  const [latched, setLatched] = React.useState<PostMenuTarget | null>(post ?? null)
+  if (post && post !== latched) setLatched(post)
+  const target = post ?? latched
 
   const isComment = target?.targetType === 'COMMENT'
-  // eslint-disable-next-line react-hooks/refs -- deliberate render-time read of `the ref` (a latched/baseline value that must not trigger a re-render when it changes)
-  const isAuthor = !!target?.author && !!viewerId && String(target.author) === String(viewerId)
   const id = target?.id ?? ''
+
+  const plan = postMenuPlan({
+    subject: isComment ? 'COMMENT' : 'POST',
+    viewerId,
+    author: target?.author,
+    canEdit: target?.canEdit,
+    status: target?.status,
+    feed: !!feed,
+    hasFriend: !!feed?.onMuteFriend && !!target?.friend,
+    canReply: !!onReply,
+    canEditHere: !!onEdit,
+  })
 
   const copyLink = async () => {
     if (!id) return
@@ -121,30 +145,30 @@ export function PostMenuSheet({
     }
   }
 
-  const remove = async () => {
+  /* A POST: the sheet closes and the post leaves every list AT ONCE; the soft delete goes out behind it and the
+     toast offers Undo for 10 s (lib/postDelete). A failure puts the row back in place and says so. */
+  const removePost = () => {
+    if (!id || deleting) return
+    setDeleting(true)
+    setConfirming(false)
+    onDeleted?.(id, 'POST', target as PostMenuTarget)
+    void deletePost(id, { reel: String(target?.type || '').toUpperCase() === 'REEL' }).finally(() => setDeleting(false))
+  }
+
+  /* A COMMENT delete is physical and range-deletes the reply partition with it, so it waits for the 204. */
+  const removeComment = async () => {
     if (!id) return
     setDeleting(true)
     try {
-      if (isComment) await api.posts.deleteComment(id)
-      else await api.posts.remove(id)
-      /* Not optimistic: the 204 lands first, THEN the caller mutates. A comment
-         delete is physical and range-deletes the reply partition with it — a
-         rollback would have to resurrect state the client no longer holds. */
-      /* `onDeleted` reaches ONE screen — the one this sheet was opened on.
-         Every other list still holding the row (the feed under the detail
-         screen, the profile grid, saved, liked, the reel pager) learns here.
-         Comments are not tombstoned: their lists are always the screen that
-         owns them, and `onDeleted` already settles the counters. */
-      if (!isComment) notePostDeleted(id)
-      onDeleted?.(id, isComment ? 'COMMENT' : 'POST', target as PostMenuTarget)
-      toast.ok(isComment ? 'Comment deleted' : 'Post deleted')
+      await api.posts.deleteComment(id)
+      onDeleted?.(id, 'COMMENT', target as PostMenuTarget)
+      toast.ok(t('post.commentDeleted'))
       setConfirming(false)
     } catch (e) {
       /* Already gone is the outcome that was asked for — drop the row rather
          than raise an error about a row the user wanted removed. */
       if (isNotFound(e) || codeOf(e) === 'ILLEGAL_ARGUMENT') {
-        if (!isComment) notePostDeleted(id)
-        onDeleted?.(id, isComment ? 'COMMENT' : 'POST', target as PostMenuTarget)
+        onDeleted?.(id, 'COMMENT', target as PostMenuTarget)
         setConfirming(false)
       } else {
         toast.error(errorText(e))
@@ -154,99 +178,89 @@ export function PostMenuSheet({
     }
   }
 
+  const entry = (item: PostMenuItem) => {
+    switch (item) {
+      case 'edit':
+        return {
+          label: t('post.edit'),
+          icon: 'edit' as const,
+          onPress: () => (onEdit && target ? onEdit(target) : router.push(`/post/${id}/edit`)),
+        }
+      case 'reply':
+        return { label: t('post.menu.reply'), icon: 'reply' as const, onPress: () => target && onReply?.(target) }
+      case 'copyText':
+        return {
+          label: t('post.menu.copyText'),
+          icon: 'copy' as const,
+          onPress: async () => {
+            await Clipboard.setStringAsync(target?.body || '')
+            if (target) onCopyText?.(target)
+            toast.ok('Copied')
+          },
+        }
+      case 'save':
+        return { label: target?.saved ? 'Remove from saved' : 'Save', icon: 'bookmark' as const, onPress: () => target && onSave?.(target) }
+      case 'copyLink':
+        return { label: 'Copy link', icon: 'link' as const, onPress: copyLink }
+      case 'share':
+        return { label: 'Share via…', icon: 'share' as const, onPress: shareVia }
+      case 'saveToCollection':
+        return { label: 'Save to collection', icon: 'gallery' as const, onPress: () => router.push(`/post/${id}/save`) }
+      case 'why':
+        return { label: 'Why am I seeing this?', icon: 'info' as const, onPress: () => target && feed?.onWhy(target) }
+      case 'notInterested':
+        return { label: 'Not interested', icon: 'block' as const, onPress: () => target && feed?.onNotInterested(target) }
+      case 'showFewer':
+        return { label: 'Show fewer posts like this', icon: 'minus' as const, onPress: () => target && feed?.onShowFewer(target) }
+      case 'muteFriend':
+        return {
+          label: `Mute friend activity from ${target?.friend?.name ?? ''}`,
+          icon: 'people' as const,
+          onPress: () => target?.friend && feed?.onMuteFriend?.(target, target.friend),
+        }
+      case 'hide':
+        return { label: 'Hide this post', icon: 'eye' as const, onPress: () => target && feed?.onHide(target) }
+      case 'report':
+        /* Signed out, the report POST is a guaranteed 401 — an action the server would refuse is absent (the plan
+           never lists it for a guest). */
+        return {
+          label: t('post.menu.report'),
+          icon: 'flag' as const,
+          destructive: true,
+          onPress: () => router.push(reportHref({
+            targetType: isComment ? 'COMMENT' : 'POST',
+            targetId: id,
+            authorId: target?.author ? String(target.author) : undefined,
+            name: target?._author?.full || undefined,
+            avatar: target?._author?.profileImage || undefined,
+            snippet: target?.body || undefined,
+          })),
+        }
+      case 'delete':
+        return { label: t('post.delete'), icon: 'trash' as const, destructive: true, onPress: () => setConfirming(true) }
+    }
+  }
+
   return (
     <>
       <ActionSheet
         visible={visible && !confirming}
         onClose={onClose}
-        actions={[
-          isComment && onReply ? { label: 'Reply', icon: 'reply', onPress: () => target && onReply(target) } : null,
-          isComment
-            ? {
-              label: 'Copy text',
-              icon: 'copy',
-              onPress: async () => {
-                await Clipboard.setStringAsync(target?.body || '')
-                if (target) onCopyText?.(target)
-                toast.ok('Copied')
-              },
-            }
-            : {
-              label: target?.saved ? 'Remove from saved' : 'Save',
-              icon: 'bookmark',
-              onPress: () => target && onSave?.(target),
-            },
-          !isComment ? { label: 'Copy link', icon: 'link', onPress: copyLink } : null,
-          !isComment ? { label: 'Share via…', icon: 'share', onPress: shareVia } : null,
-          !isComment
-            ? { label: 'Save to collection', icon: 'gallery', onPress: () => router.push(`/post/${id}/save`) }
-            : null,
-          isAuthor && !isComment
-            ? {
-              label: 'Edit post',
-              icon: 'edit',
-              onPress: () => (onEdit && target ? onEdit(target) : router.push(`/post/${id}/edit`)),
-            }
-            : null,
-          isAuthor && isComment && onEdit
-            ? { label: 'Edit comment', icon: 'edit', onPress: () => target && onEdit(target) }
-            : null,
-          !isAuthor && !isComment && feed && !!viewerId
-            ? { label: 'Why am I seeing this?', icon: 'info', onPress: () => target && feed.onWhy(target) }
-            : null,
-          !isAuthor && !isComment && feed && !!viewerId
-            ? { label: 'Not interested', icon: 'block', onPress: () => target && feed.onNotInterested(target) }
-            : null,
-          !isAuthor && !isComment && feed && !!viewerId
-            ? { label: 'Show fewer posts like this', icon: 'minus', onPress: () => target && feed.onShowFewer(target) }
-            : null,
-          !isAuthor && !isComment && feed?.onMuteFriend && target?.friend && !!viewerId
-            ? { label: `Mute friend activity from ${target.friend.name}`, icon: 'people', onPress: () => target?.friend && feed.onMuteFriend!(target, target.friend) }
-            : null,
-          !isAuthor && !isComment && feed && !!viewerId
-            ? { label: 'Hide this post', icon: 'eye', onPress: () => target && feed.onHide(target) }
-            : null,
-          /* Signed out, the report POST is a guaranteed 401 — an action the
-             server would refuse is absent, not disabled. */
-          !isAuthor && !!viewerId
-            ? {
-              label: 'Report',
-              icon: 'flag',
-              destructive: true,
-              onPress: () => router.push(reportHref({
-                targetType: isComment ? 'COMMENT' : 'POST',
-                targetId: id,
-                authorId: target?.author ? String(target.author) : undefined,
-                name: target?._author?.full || undefined,
-                avatar: target?._author?.profileImage || undefined,
-                snippet: target?.body || undefined,
-              })),
-            }
-            : null,
-          isAuthor
-            ? {
-              label: isComment ? 'Delete comment' : 'Delete post',
-              icon: 'trash',
-              destructive: true,
-              onPress: () => setConfirming(true),
-            }
-            : null,
-        ]}
+        cancelLabel={t('post.menu.cancel')}
+        actions={plan.map(entry)}
       />
 
       <ConfirmSheet
         visible={confirming}
         onClose={() => setConfirming(false)}
-        title={isComment ? 'Delete this comment?' : 'Delete this post?'}
-        message={
-          isComment
-            ? 'Its replies are deleted with it. This cannot be undone.'
-            : 'This removes it for everyone, along with its comments. This cannot be undone.'
-        }
-        confirmLabel="Delete"
+        title={isComment ? t('post.commentDeleteTitle') : t('post.deleteTitle')}
+        message={isComment ? t('post.commentDeleteBody') : t('post.deleteBody')}
+        confirmLabel={t('post.delete')}
+        cancelLabel={t('post.menu.cancel')}
         destructive
-        loading={deleting}
-        onConfirm={remove}
+        initialFocus="cancel"
+        loading={deleting && isComment}
+        onConfirm={isComment ? removeComment : removePost}
       />
     </>
   )

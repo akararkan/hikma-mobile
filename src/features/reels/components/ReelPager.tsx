@@ -641,14 +641,32 @@ export function ReelPager({
 
   const commentsOffNotice = React.useCallback(() => { toast.info(S.commentsOff) }, [S])
 
+  /* The reels a delete took out, with the index each left from: Undo (or a failed delete request) puts the reel back in
+     place instead of at the end of the feed. */
+  const removedReels = React.useRef(new Map<string, { item: ViewPost; index: number }>())
   const onDeleted = React.useCallback((id: string) => {
-    setItems(prev => prev.filter(p => p.id !== id))
+    setItems(prev => {
+      const at = prev.findIndex(p => String(p.id) === String(id))
+      if (at >= 0) removedReels.current.set(String(id), { item: prev[at], index: at })
+      return at >= 0 ? prev.filter(p => String(p.id) !== String(id)) : prev
+    })
+  }, [setItems])
+  const onRestored = React.useCallback((id: string) => {
+    const gone = removedReels.current.get(String(id))
+    if (!gone) return
+    removedReels.current.delete(String(id))
+    setItems(prev => {
+      if (prev.some(p => String(p.id) === String(id))) return prev
+      const next = prev.slice()
+      next.splice(Math.min(gone.index, next.length), 0, gone.item)
+      return next
+    })
   }, [setItems])
 
   /* Same drop, for a reel deleted somewhere else — its own detail screen, or
      the author's profile grid. A pager holding a deleted reel plays a video
      whose every engagement call 404s. */
-  usePostTombstones(onDeleted)
+  usePostTombstones(onDeleted, onRestored)
   /* Caption edits and comment counts from screens stacked over the pager (the comments route, the edit sheet). */
   const patchItem = React.useCallback((id: string, fn: (row: any) => any) => {
     setItems(prev => (prev.some(p => String(p.id) === id) ? prev.map(p => (String(p.id) === id ? fn(p) : p)) : prev))

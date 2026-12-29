@@ -112,6 +112,18 @@ export interface PostView {
   createdAt: string | null
   savedAt?: string | null
   savedCollectionName?: string | null
+  /** Post actions (docs: post-actions DESIGN): all additive. Absent from an older server = the old behaviour. */
+  /** ISO time of the last edit; the "Edited" label shows only when set. */
+  editedAt?: string | null
+  /** The optimistic-lock number the next PATCH sends as `If-Match: "<version>"`. */
+  version?: number | string | null
+  /** The server's verdict for THIS viewer: true for the owner only. Absent = compare the author id. */
+  canEdit?: boolean
+  tags?: string[]
+  mentions?: unknown[]
+  commentsOff?: boolean
+  /** The row points at a post that is gone: the card says "This post is no longer available." */
+  unavailable?: boolean
   source?: FeedSource
   rankScore?: number | null
   /** The viewer's own reaction type (LIKE | LOVE | INSIGHT | SUPPORT) when `liked`. */

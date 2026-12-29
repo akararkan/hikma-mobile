@@ -62,11 +62,26 @@ export interface PagedState<T> {
   prepend: (item: T) => void
   /** Replace one item in place, by key. */
   patch: (key: string, fn: (item: T) => T) => void
-  /** Drop one item by key. */
+  /** Drop one item by key. The row and its index are remembered (a short, capped stash) so `restore` can bring it back. */
   remove: (key: string) => void
+  /** Put a removed row back IN PLACE (the index it left from, clamped to the list's length). A no-op when the row was
+   *  never removed here, is already shown, or the list was reloaded since. Post-actions Undo (BRIEF 4.3). */
+  restore: (key: string) => void
 }
 
 const MAX_PAGE_SIZE = 100
+/** Put a removed row back at the index it left from (clamped to the list's length). A row already shown is left alone,
+ *  so a double restore never duplicates it. Pure: node --test covers it (npm run test:postactions). */
+export function reinsertAt<T>(items: readonly T[], item: T, index: number, keyOf: (i: T) => string): T[] {
+  const key = keyOf(item)
+  if (items.some(i => keyOf(i) === key)) return items as T[]
+  const next = items.slice()
+  next.splice(Math.max(0, Math.min(index, next.length)), 0, item)
+  return next
+}
+
+/** Rows `remove` remembers for `restore`: a person deletes a few posts in a session, not hundreds. */
+const REMOVED_CAP = 50
 
 export function usePaged<T>(
   fetcher: (args: { cursor?: string | null; page?: number; pageSize: number; signal: AbortSignal }) => Promise<PagedResult<T> | T[]>,
@@ -97,6 +112,10 @@ export function usePaged<T>(
   const alive = React.useRef(true)
   const seq = React.useRef(0)
   const abort = React.useRef<AbortController | null>(null)
+  const itemsRef = React.useRef<T[]>(items)
+  // eslint-disable-next-line react-hooks/refs -- latest-value ref: `itemsRef` is refreshed during render so `remove` can read the index a row leaves from
+  itemsRef.current = items
+  const removed = React.useRef(new Map<string, { item: T; index: number }>())
 
   const fnRef = React.useRef(fetcher)
   // eslint-disable-next-line react-hooks/refs -- latest-value ref: `fnRef` is refreshed during render so callbacks read the newest value without being re-created
@@ -141,6 +160,7 @@ export function usePaged<T>(
       cursor.current = undefined
       page.current = 0
       seen.current = new Set()
+      removed.current.clear()
     }
 
     const ctl = new AbortController()
@@ -234,8 +254,22 @@ export function usePaged<T>(
   }, [])
 
   const remove = React.useCallback((key: string) => {
+    const index = itemsRef.current.findIndex(i => keyRef.current(i) === key)
+    if (index >= 0) {
+      removed.current.delete(key)
+      removed.current.set(key, { item: itemsRef.current[index], index })
+      if (removed.current.size > REMOVED_CAP) removed.current.delete(removed.current.keys().next().value as string)
+    }
     setItems(prev => prev.filter(i => keyRef.current(i) !== key))
     seen.current.delete(key)
+  }, [])
+
+  const restore = React.useCallback((key: string) => {
+    const gone = removed.current.get(key)
+    if (!gone) return
+    removed.current.delete(key)
+    setItems(prev => reinsertAt(prev, gone.item, gone.index, keyRef.current))
+    seen.current.add(key)
   }, [])
 
   /* Identity moves only when the state does — the methods are all
@@ -244,10 +278,10 @@ export function usePaged<T>(
      re-armed timer or a defeated React.memo downstream. */
   return React.useMemo(() => ({
     items, extra, error, loading, refreshing, loadingMore, done,
-    loadMore, refresh, reload, setItems, prepend, patch, remove,
+    loadMore, refresh, reload, setItems, prepend, patch, remove, restore,
   }), [
     items, extra, error, loading, refreshing, loadingMore, done,
-    loadMore, refresh, reload, prepend, patch, remove,
+    loadMore, refresh, reload, prepend, patch, remove, restore,
   ])
 }
 

@@ -10,6 +10,7 @@ export type StaticRoute =
   | '/(app)/(tabs)/reels'
   | '/(app)/about'
   | '/(app)/activity'
+  | '/(app)/activity/deleted'
   | '/(app)/activity/filter'
   | '/(app)/activity/log'
   | '/(app)/activity/reels'
@@ -159,6 +160,7 @@ export type StaticRoute =
   | '/(auth)/two-factor'
   | '/about'
   | '/activity'
+  | '/activity/deleted'
   | '/activity/filter'
   | '/activity/log'
   | '/activity/reels'
@@ -502,6 +504,7 @@ export type RoutePattern =
   | '/(app)/about'
   | '/(app)/activity'
   | '/(app)/activity/[category]'
+  | '/(app)/activity/deleted'
   | '/(app)/activity/filter'
   | '/(app)/activity/log'
   | '/(app)/activity/reels'
@@ -740,6 +743,7 @@ export type RoutePattern =
   | '/about'
   | '/activity'
   | '/activity/[category]'
+  | '/activity/deleted'
   | '/activity/filter'
   | '/activity/log'
   | '/activity/reels'
@@ -993,6 +997,7 @@ export interface RouteParamsMap {
   '/(app)/about': UnknownParams
   '/(app)/activity': UnknownParams
   '/(app)/activity/[category]': { category: string | number } & UnknownParams
+  '/(app)/activity/deleted': UnknownParams
   '/(app)/activity/filter': UnknownParams
   '/(app)/activity/log': UnknownParams
   '/(app)/activity/reels': UnknownParams
@@ -1231,6 +1236,7 @@ export interface RouteParamsMap {
   '/about': UnknownParams
   '/activity': UnknownParams
   '/activity/[category]': { category: string | number } & UnknownParams
+  '/activity/deleted': UnknownParams
   '/activity/filter': UnknownParams
   '/activity/log': UnknownParams
   '/activity/reels': UnknownParams
@@ -1486,6 +1492,7 @@ export type HrefObject =
   | { pathname: '/(app)/about'; params?: RouteParamsMap['/(app)/about'] }
   | { pathname: '/(app)/activity'; params?: RouteParamsMap['/(app)/activity'] }
   | { pathname: '/(app)/activity/[category]'; params: RouteParamsMap['/(app)/activity/[category]'] }
+  | { pathname: '/(app)/activity/deleted'; params?: RouteParamsMap['/(app)/activity/deleted'] }
   | { pathname: '/(app)/activity/filter'; params?: RouteParamsMap['/(app)/activity/filter'] }
   | { pathname: '/(app)/activity/log'; params?: RouteParamsMap['/(app)/activity/log'] }
   | { pathname: '/(app)/activity/reels'; params?: RouteParamsMap['/(app)/activity/reels'] }
@@ -1724,6 +1731,7 @@ export type HrefObject =
   | { pathname: '/about'; params?: RouteParamsMap['/about'] }
   | { pathname: '/activity'; params?: RouteParamsMap['/activity'] }
   | { pathname: '/activity/[category]'; params: RouteParamsMap['/activity/[category]'] }
+  | { pathname: '/activity/deleted'; params?: RouteParamsMap['/activity/deleted'] }
   | { pathname: '/activity/filter'; params?: RouteParamsMap['/activity/filter'] }
   | { pathname: '/activity/log'; params?: RouteParamsMap['/activity/log'] }
   | { pathname: '/activity/reels'; params?: RouteParamsMap['/activity/reels'] }

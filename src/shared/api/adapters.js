@@ -516,6 +516,7 @@ export function postFromFeedItem(dto) {
     saved: !!dto.savedByMe,
     createdAt: dto.createdAt || null,   // raw ISO Instant — drives cursor pagination (FEED_API §8)
     commentPreview: [],
+    ...postActionFields(dto),
     ...modFlags(dto),
   }
 }
@@ -690,10 +691,33 @@ export function postFromResponse(dto) {
     savedAt: dto.savedAt || null,                 // saved-list only → cursor for the Saved screen
     savedCollectionName: dto.savedCollectionName || null,
     commentPreview: [],
+    ...postActionFields(dto),
     ...modFlags(dto),
   }
 }
 
+
+/* Post actions (docs: post-actions DESIGN.md): the additive fields of an edit/delete-capable post row. A key appears only
+   when the server sent it, so a row from an older server is exactly what it was before (no "Edited" label, no
+   If-Match, the author id decides who sees Edit and Delete).
+     editedAt    ISO time of the last edit (never for a post nobody edited)
+     version     the optimistic-lock number the next PATCH echoes as `If-Match: "<version>"`
+     canEdit     the server's own verdict for THIS viewer (owner only); top-level or capabilities.canEdit
+     tags / mentions / commentsOff   what the edit screen starts from
+     unavailable the row points at a post that is gone: the card says so calmly (saved lists, shares) */
+export function postActionFields(dto) {
+  const out = {}
+  if (!dto || typeof dto !== 'object') return out
+  if (dto.editedAt) out.editedAt = dto.editedAt
+  if (dto.version != null && dto.version !== '') out.version = dto.version
+  const can = typeof dto.canEdit === 'boolean' ? dto.canEdit : typeof dto.capabilities?.canEdit === 'boolean' ? dto.capabilities.canEdit : null
+  if (can !== null) out.canEdit = can
+  if (Array.isArray(dto.tags)) out.tags = dto.tags.map(t => (typeof t === 'string' ? t : t?.name || t?.tag || '')).filter(Boolean)
+  if (Array.isArray(dto.mentions)) out.mentions = dto.mentions
+  if (typeof dto.commentsOff === 'boolean') out.commentsOff = dto.commentsOff
+  if (dto.unavailable === true) out.unavailable = true
+  return out
+}
 
 /* Text moderation v2 (docs/moderation/DESIGN.md 3): the additive flags a row may carry. Only a `true` is copied, so a
    row from an older server (or a clean one) is byte-for-byte what it was before.
@@ -1202,6 +1226,7 @@ export function reelCardFrom(r) {
     /* The viewer's reaction on this reel: LIKE (heart) or LOVE (fired heart). Older servers send none: a like is a heart. */
     myReaction: (r.likedByMe ?? r.viewer?.liked) ? (r.viewer?.reaction || r.myReaction || 'LIKE') : null,
     _viewer: v,
+    ...postActionFields({ editedAt: r.editedAt, version: r.version, canEdit: r.canEdit, capabilities: r.capabilities, commentsOff: r.commentsOff }),
     durationMs: r.video?.durationMs || null,
     viewerFollows: !!r.creator?.viewerFollows,
     _reel: {

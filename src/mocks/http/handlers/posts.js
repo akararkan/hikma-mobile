@@ -146,6 +146,12 @@ function postWire(db, p) {
     updatedAt: agoIso(Number(p.updatedMinutesAgo ?? p.minutesAgo) || 0),
     savedAt: null,                 // saved-list endpoints only
     savedCollectionName: null,
+    /* Post actions (DESIGN.md): the label, the optimistic-lock version and the owner's own verdict. */
+    version: p.version || 1,
+    ...(p.editedAt ? { editedAt: p.editedAt } : null),
+    canEdit: String(p.authorId) === String(viewer(db)),
+    ...(p.tags ? { tags: p.tags } : null),
+    ...(p.commentsOff ? { commentsOff: true } : null),
   }
 }
 
@@ -1018,6 +1024,12 @@ export const routes = [
     fn: (db, ctx) => {
       const post = requirePost(db, ctx.params[0])
       const b = ctx.body || {}
+      /* If-Match: "<version>" — a different version is the two-devices conflict. */
+      const ifMatch = String((ctx.headers || {})['If-Match'] ?? '').replace(/"/g, '')
+      if (ifMatch && ifMatch !== String(post.version || 1)) throw mockError(409, 'VERSION_CONFLICT', 'This post changed on another device.')
+      const allowed = ['textContent', 'text', 'content', 'body', 'visibility', 'locationName', 'commentsOff', 'layout', 'removeMediaId', 'coverUrl', 'audioTrackName', 'mediaUrls', 'mediaTypes', 'media', 'images']
+      const unknown = Object.keys(b).filter(k => !allowed.includes(k))
+      if (unknown.length) throw Object.assign(mockError(400, 'FIELD_NOT_EDITABLE', 'That part of the post can’t be changed.'), { details: { fields: unknown } })
       const text = b.textContent ?? b.text ?? b.content ?? b.body        // Jackson aliases
       /* An edit re-enters moderation, and the two outcomes differ from a create:
          a REFUSED edit is thrown before anything is written, so the previously
@@ -1035,6 +1047,14 @@ export const routes = [
       const media = b.mediaUrls ?? b.media ?? b.images
       if (media) { post.mediaUrls = media; post.mediaTypes = b.mediaTypes || media.map(() => 'IMAGE') }
       if (b.audioTrackName) post.audioTrackName = b.audioTrackName
+      if (b.commentsOff !== undefined) post.commentsOff = !!b.commentsOff
+      if (b.removeMediaId) {
+        if ((post.mediaUrls || []).length <= 1) throw mockError(400, 'VALIDATION_FAILED', 'A post needs at least one photo.')
+        const i = (post.mediaUrls || []).findIndex((u, k) => String(k) === String(b.removeMediaId) || u === b.removeMediaId)
+        if (i >= 0) { post.mediaUrls.splice(i, 1); if (post.mediaTypes) post.mediaTypes.splice(i, 1) }
+      }
+      post.version = (post.version || 1) + 1
+      post.editedAt = new Date().toISOString()
       post.updatedMinutesAgo = 0
       return postWire(db, post)
     },
@@ -1070,14 +1090,46 @@ export const routes = [
     },
   },
   {
+    /* SOFT delete (post-actions): the post waits in db.postTrash for 30 days; deleting twice answers 204 again. */
     m: 'DELETE', p: new RegExp(`^/api/v1/posts/${ID}$`),
     fn: (db, ctx) => {
+      db.postTrash = db.postTrash || []
+      if (db.postTrash.some(t => String(t.post.id) === String(ctx.params[0]))) return null
       const post = requirePost(db, ctx.params[0])
+      db.postTrash.push({ post, feed: (db.feed || []).filter(f => String(f.postId) === String(post.id)), deletedAt: new Date().toISOString() })
       db.posts = (db.posts || []).filter(p => p.id !== post.id)
       db.feed = (db.feed || []).filter(f => String(f.postId) !== String(post.id))
       db.savedPosts = (db.savedPosts || []).filter(s => String(s.postId) !== String(post.id))
-      if (db.postComments) delete db.postComments[post.id]
       return null                                           // 204
+    },
+  },
+  {
+    m: 'POST', p: new RegExp(`^/api/v1/posts/${ID}/restore$`),
+    fn: (db, ctx) => {
+      db.postTrash = db.postTrash || []
+      const i = db.postTrash.findIndex(t => String(t.post.id) === String(ctx.params[0]))
+      if (i < 0) return postWire(db, requirePost(db, ctx.params[0]))        // already live → 200; unknown → 404
+      const [t] = db.postTrash.splice(i, 1)
+      db.posts = [...(db.posts || []), t.post]
+      db.feed = [...(db.feed || []), ...t.feed]
+      return postWire(db, t.post)
+    },
+  },
+  {
+    m: 'GET', p: /^\/api\/v1\/me\/posts\/deleted$/,
+    fn: (db) => ({
+      items: (db.postTrash || []).map(t => ({
+        id: t.post.id, type: t.post.postType || 'TEXT', thumbnailUrl: (t.post.mediaUrls || [])[0] || null,
+        deletedAt: t.deletedAt, purgeAfter: new Date(Date.parse(t.deletedAt) + 30 * 86_400_000).toISOString(),
+      })),
+      nextCursor: null,
+    }),
+  },
+  {
+    m: 'DELETE', p: new RegExp(`^/api/v1/me/posts/deleted/${ID}$`),
+    fn: (db, ctx) => {
+      db.postTrash = (db.postTrash || []).filter(t => String(t.post.id) !== String(ctx.params[0]))
+      return null
     },
   },
 

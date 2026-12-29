@@ -26,6 +26,7 @@ export default function ActivityLayout() {
       <Stack.Screen name="reels" />
       <Stack.Screen name="[category]" />
       <Stack.Screen name="log" />
+      <Stack.Screen name="deleted" />
       <Stack.Screen name="filter" options={{ presentation: 'modal', animation: modalIn }} />
     </Stack>
   )

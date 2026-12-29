@@ -37,9 +37,11 @@ export interface ContentRowProps {
   position: number
   onOpen: (item: EngineContentItem, position: number) => void
   onTag: (key: string) => void
+  /** Long-press: the app's post menu (Edit and Delete for the owner). */
+  onMenu?: (item: EngineContentItem) => void
 }
 
-export const EngineContentRow = React.memo(function EngineContentRow({ item, position, onOpen, onTag }: ContentRowProps) {
+export const EngineContentRow = React.memo(function EngineContentRow({ item, position, onOpen, onTag, onMenu }: ContentRowProps) {
   const t = useTheme()
   const c = t.colors
   const { s } = useSearchText()
@@ -59,7 +61,7 @@ export const EngineContentRow = React.memo(function EngineContentRow({ item, pos
 
   return (
     <View>
-      <TouchableRow onPress={() => onOpen(item, position)} accessibilityLabel={label}>
+      <TouchableRow onPress={() => onOpen(item, position)} onLongPress={onMenu ? () => onMenu(item) : undefined} accessibilityLabel={label}>
         <View style={[styles.row, { paddingHorizontal: t.layout.screenPadding }]}>
           <View style={[styles.thumb, { width: w, height: h, ...setback(t.shape.chip), backgroundColor: c.surfaceSunken }]}>
             <RemoteImage

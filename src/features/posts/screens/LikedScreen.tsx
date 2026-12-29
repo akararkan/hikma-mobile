@@ -64,7 +64,11 @@ export default function LikedScreen() {
   const dropPost = React.useCallback((id: string) => {
     setDead(prev => (prev.has(id) ? prev : new Set(prev).add(id)))
   }, [])
-  usePostTombstones(dropPost)
+  /* Undo of a delete: the tile comes back (the tuple order is the server's, so it returns where it was). */
+  const undropPost = React.useCallback((id: string) => {
+    setDead(prev => { if (!prev.has(id)) return prev; const next = new Set(prev); next.delete(id); return next })
+  }, [])
+  usePostTombstones(dropPost, undropPost)
   const [horizon, setHorizon] = React.useState(LOOKAHEAD)
   const [menuPost, setMenuPost] = React.useState<PostView | null>(null)
   const inflight = React.useRef(new Set<string>())

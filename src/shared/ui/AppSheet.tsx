@@ -146,6 +146,8 @@ export interface AppSheetProps<R = unknown> {
   surface?: 'solid' | 'glass'
   /** false: keep the handle but draw no title bar (the title is then screen-reader only). Default true. */
   titleBar?: boolean
+  /** Screen-reader focus lands here when the sheet opens, instead of on the title (a destructive confirm points it at Cancel). */
+  initialFocusRef?: React.RefObject<View | null>
   children?: React.ReactNode
 }
 
@@ -154,7 +156,7 @@ export function AppSheet<R = unknown>({
   detents = ['fit'], initialDetent, modal = true, dismissible = true, handle = true,
   header, footer, scrollable = true, contentStyle, onDetentChange, onResult,
   pauseHost = 'auto', growOnKeyboard = true, closeSide = CLOSE_SIDE,
-  maxHeightRatio = FULL_RATIO, bare = false, titleBar: showTitleBar = true, surface = 'solid', children,
+  maxHeightRatio = FULL_RATIO, bare = false, titleBar: showTitleBar = true, surface = 'solid', initialFocusRef, children,
 }: AppSheetProps<R>) {
   const t = useTheme()
   const c = t.colors
@@ -273,7 +275,7 @@ export function AppSheet<R = unknown>({
     }
     setLiveMsg(`${title} ${tr('sheet.opened')}`)
     announce(`${title} ${tr('sheet.opened')}`)
-    const f = setTimeout(() => focusOn(titleRef.current), openMs + 60)
+    const f = setTimeout(() => focusOn(initialFocusRef?.current ?? titleRef.current), openMs + 60)
     return () => clearTimeout(f)
   }, [mounted, ready, visible])   // eslint-disable-line react-hooks/exhaustive-deps
 

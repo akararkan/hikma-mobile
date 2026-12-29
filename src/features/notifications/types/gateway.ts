@@ -86,6 +86,8 @@ export interface NotificationStreamHandlers {
   /** Upsert BY ID and float to the top; never append. */
   onNotification?(n: NotificationLiveItem): void
   onFeedNewPost?(e: { postId: string | null; authorId: string | null }): void
+  /** POST_UPDATED / POST_DELETED / POST_RESTORED (post actions): ids only, never text. */
+  onPostEvent?(e: { eventType: 'POST_UPDATED' | 'POST_DELETED' | 'POST_RESTORED'; postId: string | null; version?: number | string | null }): void
   /** Authoritative absolute count. */
   onUnreadCount?(count: number): void
   onRead?(e: NotificationReadEvent): void

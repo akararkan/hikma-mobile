@@ -405,7 +405,8 @@ function HomeScreen() {
         : u))
     }
   }, [removeRow, patchRow])
-  usePostTombstones(dropDeleted)
+  /* Undo (and a failed delete request) puts the row back where it was: usePaged remembers the index it left from. */
+  usePostTombstones(dropDeleted, feed.restore)
   /* The paper and question shelves keep their own copies: a paper or question deleted anywhere leaves them too. */
   const dropFromShelves = React.useCallback((id: string) => {
     setResearchShelf(list => (list.some(r => String(r.id) === id) ? list.filter(r => String(r.id) !== id) : list))
@@ -580,6 +581,7 @@ function HomeScreen() {
       open: true,
       target: {
         id: p.id, author: p.author, saved: p.saved, _author: p._author, targetType: 'POST',
+        type: p.type, canEdit: p.canEdit, status: p.status,
         friend: a ? { id: a.id, name: a.name } : null,
       },
     })

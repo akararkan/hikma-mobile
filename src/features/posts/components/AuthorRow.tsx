@@ -10,7 +10,9 @@ import React from 'react'
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { space } from '@/shared/theme/tokens'
-import { Avatar, Icon, Text, Touchable, VerifiedMark, type IconName } from '@/shared/ui'
+import { Avatar, Icon, Text, Touchable, VerifiedMark, toast, type IconName } from '@/shared/ui'
+import { usePostText } from '../hooks/usePostText'
+import { editedStamp } from '../lib/postEdit'
 import type { FeedAuthor } from '@/features/feeds/components/types'
 
 export interface AuthorRowProps {
@@ -18,6 +20,8 @@ export interface AuthorRowProps {
   author?: FeedAuthor | null
   /** Relative time from the adapter ('4h'). */
   time?: string | null
+  /** ISO time of the last edit. Shows a small muted "Edited" next to the date; a tap tells the time (post-actions BRIEF 4.2). */
+  editedAt?: string | null
   size?: number
   /** PUBLIC | FOLLOWERS | PRIVATE — closes the meta line with the web's
    *  visibility mark. Only post surfaces pass it. */
@@ -40,10 +44,11 @@ function visibilityIcon(v: string | null | undefined): IconName | null {
 }
 
 export function AuthorRow({
-  author, time, size = 40, visibility, trailing,
+  author, time, editedAt, size = 40, visibility, trailing,
   onPress, onMenu, style,
 }: AuthorRowProps) {
   const t = useTheme()
+  const { t: tx } = usePostText()
   const c = t.colors
   const name = author?.full ?? 'Member'
   /* A deleted account has no profile to open — `GET /users/{id}` filters on
@@ -80,7 +85,7 @@ export function AuthorRow({
           <Text variant="callout" weight="600" numberOfLines={1} style={styles.shrink}>{name}</Text>
           {isVerified ? <VerifiedMark size={14} /> : null}
         </View>
-        {handle || time || visIcon ? (
+        {handle || time || visIcon || editedAt ? (
           /* The web's .pc-meta: mono handle + mono time, dotted apart, the
              visibility mark closing the line. The ledger is lowercase —
              `caps={false}` because a handle is an address, not an eyebrow. */
@@ -90,6 +95,21 @@ export function AuthorRow({
             ) : null}
             {handle && time ? <Text variant="caption" tone="muted">·</Text> : null}
             {time ? <Text variant="caption" caps={false} tone="muted" mono>{time}</Text> : null}
+            {editedAt ? (
+              <>
+                {handle || time ? <Text variant="caption" tone="muted">·</Text> : null}
+                <Touchable
+                  onPress={() => toast.info(tx('post.editedAt', { time: editedStamp(editedAt) }))}
+                  feedback="dim"
+                  hitSlop={12}
+                  noAutoHitSlop
+                  accessibilityLabel={tx('post.edited')}
+                  accessibilityHint={tx('post.editedAt', { time: editedStamp(editedAt) })}
+                >
+                  <Text variant="caption" caps={false} tone="muted">{tx('post.edited')}</Text>
+                </Touchable>
+              </>
+            ) : null}
             {visIcon ? (
               <>
                 {handle || time ? <Text variant="caption" tone="muted">·</Text> : null}

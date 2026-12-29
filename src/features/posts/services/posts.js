@@ -4,7 +4,14 @@
    Returns VIEW-shaped objects via the adapters.
    ========================================================= */
 import { http } from '@/shared/api/http.js'
+import { assetUrl } from '@/shared/api/config.js'
 import { feedItemFrom, postFromFeedItem, postFromResponse, commentFrom, suggestionFrom, rawSuggestionFrom } from '@/shared/api/adapters.js'
+
+/** `{ headers: { 'If-Match': '"<version>"' } }` when the row carries a version; nothing for rows from an old server. */
+function ifMatch(opts) {
+  const version = opts?.version
+  return version == null || version === '' ? undefined : { headers: { 'If-Match': `"${version}"` } }
+}
 
 export const posts = {
   /* ---- Home feed ---------------------------------------------------------
@@ -71,16 +78,54 @@ export const posts = {
       ? http.uploadX('/api/v1/posts', formData, opts)
       : http.upload('/api/v1/posts', formData, opts)))
   },
-  async edit(id, command) {
-    return postFromResponse(await http.patch(`/api/v1/posts/${id}`, command))
+  /* PATCH /posts/{id} — ONLY the changed, allowed fields. `opts.version` goes out as `If-Match: "<version>"` (post-actions
+     DESIGN): a different version answers 409 VERSION_CONFLICT (412 on older builds); no version = no check, which is how
+     rows from an old server behave. */
+  async edit(id, command, opts) {
+    return postFromResponse(await http.patch(`/api/v1/posts/${id}`, command, ifMatch(opts)))
+  },
+  /* Remove ONE photo (never the last: the server refuses, the screen does not offer it). Its own call so the body is
+     exactly the one field the allow-list expects. */
+  async removeMedia(id, mediaId, opts) {
+    return posts.edit(id, { removeMediaId: mediaId }, opts)
   },
   /* PATCH /posts/{id}/layout (docs/create/CREATE_FLOW.md §7.3) — owner only. The server re-derives frameRatio from the
      real asset sizes; `arrangement` (COLUMNS | ROWS | AUTO) is additive and only means something for GRID / MOSAIC. */
-  async editLayout(id, patch) {
-    return postFromResponse(await http.patch(`/api/v1/posts/${id}/layout`, patch))
+  async editLayout(id, patch, opts) {
+    return postFromResponse(await http.patch(`/api/v1/posts/${id}/layout`, patch, ifMatch(opts)))
   },
+  /* PATCH /posts/{id}/settings — same If-Match rule; 403, 409 VERSION_CONFLICT and 429 map like PATCH /posts/{id}. */
+  async editSettings(id, patch, opts) {
+    return postFromResponse(await http.patch(`/api/v1/posts/${id}/settings`, patch, ifMatch(opts)))
+  },
+  /* DELETE /posts/{id} is a SOFT delete since the post-actions work: it answers 204 (also when already deleted) and the
+     post waits 30 days in Recently deleted. */
   async remove(id) {
     return http.del(`/api/v1/posts/${id}`)
+  },
+  /* POST /posts/{id}/restore — Undo and "Restore": the post comes back in place with its old date. 200 also when it is
+     already live; 404 once it has been purged. */
+  async restore(id) {
+    return postFromResponse(await http.post(`/api/v1/posts/${id}/restore`, {}))
+  },
+  /* Recently deleted (owner only). The list carries no text: id, type, thumbnail, when it was deleted, when it is purged. */
+  deleted: {
+    async list({ cursor, limit = 20, signal } = {}) {
+      const res = await http.get('/api/v1/me/posts/deleted', { cursor: cursor || undefined, limit }, { signal })
+      const rows = Array.isArray(res) ? res : (res?.items || [])
+      return {
+        items: rows.map(r => ({
+          id: String(r.id),
+          type: r.type || r.postType || 'TEXT',
+          thumbnailUrl: r.thumbnailUrl ? assetUrl(r.thumbnailUrl) : null,
+          deletedAt: r.deletedAt || null,
+          purgeAfter: r.purgeAfter || null,
+        })),
+        nextCursor: Array.isArray(res) ? null : (res?.nextCursor ?? null),
+      }
+    },
+    /** DELETE /me/posts/deleted/{id} — delete forever, now. */
+    purge(id) { return http.del(`/api/v1/me/posts/deleted/${id}`) },
   },
 
   /* ---- Media carousel (post/media.md) -------------------------------------

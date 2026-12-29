@@ -16,17 +16,15 @@
    rather than waving at "your activity".
    ========================================================= */
 import React from 'react'
-import { StyleSheet, TextInput, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { api, errorText } from '@/shared/api'
 import { REPORT_REASONS } from '@/features/settings'
-import { isBlocked, moderationText } from '@/features/moderation/services/moderationLabels'
 import { announceHeld } from '@/features/textmod'
 import { WhySeeingThisSheet } from '@/features/feeds/components/WhySeeingThisSheet'
-import { ActionSheet, Button, ConfirmSheet, Sheet, Text, toast, useSheetState } from '@/shared/ui'
+import { ActionSheet, ConfirmSheet, toast, useSheetState } from '@/shared/ui'
 import type { IconName } from '@/shared/ui'
-import { notePostDeleted, notePostEdited } from '@/features/feeds/components/postTombstones'
-import { setback, shape, space } from '@/shared/theme/tokens'
+import { deletePost } from '@/features/posts/lib/postDelete'
+import { usePostText } from '@/features/posts/hooks/usePostText'
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { reelTelemetry } from '@/features/reels/components/reelEvents'
 import type { ViewPost } from '@/features/reels/components/types'
@@ -82,6 +80,7 @@ export function ReelMoreSheet({
   const t = useTheme()
   const lang = viewerLang(t.language)
   const S = reelText(lang)
+  const { t: tx } = usePostText()
   const prefs = useReelPrefs()
   const v = viewerOf(post)
   const translation = useCaptionTranslation(post?.id ?? '')
@@ -94,14 +93,9 @@ export function ReelMoreSheet({
   const confirmDelete = useSheetState()
   const confirmBlock = useSheetState()
   const confirmArchive = useSheetState()
-  const editSheet = useSheetState()
-  const [deleting, setDeleting] = React.useState(false)
   const [blocking, setBlocking] = React.useState(false)
   const [archiving, setArchiving] = React.useState(false)
   const [reporting, setReporting] = React.useState<string | null>(null)
-  const [caption, setCaption] = React.useState('')
-  const [saving, setSaving] = React.useState(false)
-  const [blocked, setBlocked] = React.useState<string | null>(null)
   const signedIn = signedInProp ?? !!onFeedback
 
   /* ---- read-back: a creator change is only real once the card shows it ---- */
@@ -137,36 +131,6 @@ export function ReelMoreSheet({
       toast.ok(ok)
     } catch (e: any) {
       toast.error(failText(e))
-    }
-  }
-
-  const openEditor = () => {
-    setCaption(post?.body ?? '')
-    setBlocked(null)
-    editSheet.open()
-  }
-
-  const saveCaption = async () => {
-    if (!post) return
-    setSaving(true)
-    setBlocked(null)
-    try {
-      const text = caption.trim()
-      const res = await api.posts.edit(post.id, { textContent: text })
-      /* Held for review: the old caption keeps serving; do not broadcast or show the new one. */
-      if (announceHeld(res)) { editSheet.close(); return }
-      /* Home's reels row, the profile grid and Saved hold this reel too. */
-      notePostEdited({ id: post.id, body: text })
-      await refreshReel({ body: text })
-      editSheet.close()
-      toast.ok(S.captionUpdated)
-    } catch (e: any) {
-      /* A refusal keeps the draft and offers no retry — resubmitting the same
-         words can only fail the same way. */
-      if (isBlocked(e)) setBlocked(moderationText(e))
-      else toast.error(errorText(e))
-    } finally {
-      setSaving(false)
     }
   }
 
@@ -283,28 +247,13 @@ export function ReelMoreSheet({
     }
   }
 
-  const remove = async () => {
+  /* Optimistic, with Undo (lib/postDelete): the pager drops the reel at once, every other list does too through the
+     tombstones, and a failure puts it back. A reel IS a post, so Recently deleted holds it for 30 days. */
+  const remove = () => {
     if (!post) return
-    setDeleting(true)
-    try {
-      try {
-        await api.reels.remove(post.id)
-      } catch (e: any) {
-        /* Already gone (another device, or a double tap) is the outcome the user asked for. */
-        if (e?.status !== 404) throw e
-      }
-      confirmDelete.close()
-      /* A reel IS a post, so the feed, the profile grid and the saved lists
-         are all holding this row too — the pager's own onDeleted reaches
-         none of them. */
-      notePostDeleted(post.id)
-      onDeleted(post.id)
-      toast.ok(S.reelDeleted)
-    } catch (e) {
-      toast.error(errorText(e))
-    } finally {
-      setDeleting(false)
-    }
+    confirmDelete.close()
+    onDeleted(post.id)
+    void deletePost(post.id, { reel: true })
   }
 
   /* ---- the menu: one handler per id (a Record, so a new id without one does not compile) ---- */
@@ -349,7 +298,8 @@ export function ReelMoreSheet({
     block: () => confirmBlock.open(),
     report: () => (onReport ? onReport() : report.open()),
     insights: () => onInsights?.(),
-    editCaption: openEditor,
+    /* Edit opens the same edit screen as every other post (a compact layout for a reel): caption, tags, audience, cover. */
+    editCaption: () => { if (post) router.push(`/post/${post.id}/edit`) },
     whoCanComment: () => whoCanComment.open(),
     allowDownloads: () => togglePermission('download'),
     allowRemix: () => togglePermission('remix'),
@@ -405,6 +355,8 @@ export function ReelMoreSheet({
   const plan = post
     ? reelMenuPlan({
       isMine,
+      /* The server's verdict wins; an admin takedown is never editable or deletable by its author (lib/postActions). */
+      canEdit: (post as any).canEdit !== false && (post as any).status !== 'REMOVED',
       signedIn,
       hasBody: !!post.body && !isMine,
       translationShowing: !!translation?.showing,
@@ -452,32 +404,6 @@ export function ReelMoreSheet({
         onFeedback={kind => { if (kind === 'SHOW_FEWER') onFeedback?.('show_fewer') }}
       />
 
-      <Sheet visible={editSheet.visible} onClose={editSheet.close} title={S.editCaption} maxHeightRatio={0.7}>
-        <View style={{ paddingHorizontal: space.xl, paddingTop: space.sm2, gap: space.md }}>
-          <TextInput
-            value={caption}
-            onChangeText={val => { setCaption(val.slice(0, 2200)); if (blocked) setBlocked(null) }}
-            placeholder={S.captionPlaceholder}
-            placeholderTextColor={t.colors.textFaint}
-            selectionColor={t.colors.cta}
-            multiline
-            autoFocus
-            style={[
-              styles.editInput,
-              {
-                color: t.colors.text,
-                backgroundColor: t.colors.surfaceSunken,
-                fontSize: t.type.body.fontSize,
-                lineHeight: t.type.body.lineHeight,
-              },
-            ]}
-          />
-          <Text variant="caption" tone="faint" align={t.isRTL ? 'left' : 'right'}>{caption.length}/2200</Text>
-          {blocked ? <Text variant="footnote" tone="danger" align="ui">{blocked}</Text> : null}
-          <Button label={S.save} onPress={saveCaption} variant="onDark" size="lg" block loading={saving} />
-        </View>
-      </Sheet>
-
       <ConfirmSheet
         visible={confirmBlock.visible}
         onClose={confirmBlock.close}
@@ -504,25 +430,14 @@ export function ReelMoreSheet({
       <ConfirmSheet
         visible={confirmDelete.visible}
         onClose={confirmDelete.close}
-        title={S.deleteTitle}
-        message={S.deleteMessage}
-        confirmLabel={S.deleteConfirm}
+        title={tx('post.deleteTitle')}
+        message={tx('post.deleteBody')}
+        confirmLabel={tx('post.delete')}
+        cancelLabel={tx('post.menu.cancel')}
         destructive
-        loading={deleting}
+        initialFocus="cancel"
         onConfirm={remove}
       />
     </>
   )
 }
-
-const styles = StyleSheet.create({
-  /* A field well, so it wears the field setback (10/0) rather than a uniform
-     radius — the flat base is what the baseline rule sits on. */
-  editInput: {
-    minHeight: 120,
-    ...setback(shape.field),
-    borderCurve: 'continuous',
-    padding: space.md2,
-    textAlignVertical: 'top',
-  },
-})

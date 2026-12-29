@@ -28,6 +28,7 @@ import { CreateHubHost, PublishQueueHost } from '@/features/create'
 import { PushPromptHost } from '@/features/notifications/components/PushPromptHost'
 import { ShareSheetHost } from '@/features/share/components/ShareSheetHost'
 import { MediaViewerHost } from '@/features/media/viewer/MediaViewerHost'
+import { PostLiveSync } from '@/features/posts/components/PostLiveSync'
 import { DocumentViewerHost } from '@/features/media/document/DocumentViewerHost'
 import { WelcomeCurtain } from '@/shared/ui/brand/WelcomeCurtain'
 import { takeBrandMoment, type BrandMoment } from '@/shared/lib/brandMoment'
@@ -175,6 +176,8 @@ export default function AppLayout() {
       {/* The one-time "people who aren't signed in can now see your public profile" sheet (guest mode, brief 5.2). */}
       <GuestNoticeHost />
       <ShareSheetHost />
+      {/* POST_DELETED / POST_RESTORED from another device: the lists drop and re-insert the row live. */}
+      <PostLiveSync />
       {/* THE full-screen media viewer (docs/media/BRIEF.md): avatars, covers, post media, comment images. */}
       <MediaViewerHost />
       {/* THE in-app document reader: PDFs and other files from papers, sources, answers, profiles, chats and posts. */}

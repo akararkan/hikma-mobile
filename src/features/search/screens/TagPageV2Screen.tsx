@@ -21,7 +21,7 @@ import { FlashList } from '@shopify/flash-list'
 import { useRouter } from 'expo-router'
 import { api, errorText } from '@/shared/api'
 import { useApiInfinite, useApiMutation } from '@/shared/query/hooks'
-import { useAuthGate } from '@/shared/session/AuthContext'
+import { useAuth, useAuthGate } from '@/shared/session/AuthContext'
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { space } from '@/shared/theme/tokens'
 import {
@@ -33,7 +33,8 @@ import { engineKeys } from '../hooks/engine'
 import { useSearchText } from '../hooks/useSearchText'
 import type { EngineType } from '../lib/tabs'
 import type { EngineContentItem, TagCard, TagPageHeader } from '../types/engine'
-import { isPostDeleted, subscribeToPostDeletes } from '@/features/feeds/components/postTombstones'
+import { usePostActions } from '@/features/posts/hooks/usePostActions'
+import { isPostDeleted, subscribeToPostDeletes, subscribeToPostRestores } from '@/features/feeds/components/postTombstones'
 
 type Tab = 'top' | 'recent'
 const FILTERS: { value: EngineType; key: 'tag.page.all' | 'tag.page.reels' | 'tag.page.photos' }[] = [
@@ -47,6 +48,7 @@ export default function TagPageV2Screen({ header, onReload }: { header: TagPageH
   const t = useTheme()
   const router = useRouter()
   const gate = useAuthGate()
+  const { user } = useAuth()
   const { s, sc, lang } = useSearchText()
   const [tab, setTab] = React.useState<Tab>('top')
   const [type, setType] = React.useState<EngineType>('all')
@@ -64,7 +66,7 @@ export default function TagPageV2Screen({ header, onReload }: { header: TagPageH
   )
   /* A post deleted anywhere in the app leaves this page at once, not after the 60 s cache. */
   const [, bumpDeletes] = React.useReducer((n: number) => n + 1, 0)
-  React.useEffect(() => subscribeToPostDeletes(() => bumpDeletes()), [])
+  React.useEffect(() => { const offs = [subscribeToPostDeletes(() => bumpDeletes()), subscribeToPostRestores(() => bumpDeletes())]; return () => { for (const off of offs) off() } }, [])
   const seen = new Set<string>()
   const items = list.items.filter(i => {
     const k = keyOf(i)
@@ -85,9 +87,27 @@ export default function TagPageV2Screen({ header, onReload }: { header: TagPageH
 
   const onOpen = React.useCallback((i: EngineContentItem) => router.push(href(contentPath(i))), [router])
   const onTag = React.useCallback((k: string) => router.push(href(`/tags/${encodeURIComponent(k)}`)), [router])
+  /* Long-press = the app's post menu (lib/postActions): Edit first and Delete last on your own posts, the normal items and
+     Report on everyone else's. A delete leaves this page at once (tombstones filter the rows) and Undo brings it back. */
+  const actions = usePostActions({
+    viewerId: user?.id,
+    onSave: target => {
+      const op = target.saved ? api.posts.unsave(target.id) : api.posts.toggleSave(target.id)
+      void Promise.resolve(op).then(() => toast.ok(target.saved ? 'Removed from saved' : 'Saved')).catch(e => toast.error(errorText(e)))
+    },
+  })
+  const onMenu = React.useCallback((i: EngineContentItem) => actions.open({
+    id: i.id,
+    author: i.author?.id,
+    _author: i.author ? { full: i.author.displayName, handle: i.author.handle, profileImage: i.author.avatarUrl } : null,
+    type: i.contentType === 'REEL' ? 'REEL' : 'EMBEDDED',
+    canEdit: (i.item as any)?.canEdit,
+    saved: !!(i.item as any)?.savedByMe,
+    body: i.caption,
+  }), [actions.open])  // eslint-disable-line react-hooks/exhaustive-deps
   const renderItem = React.useCallback(({ item, index }: { item: EngineContentItem; index: number }) => (
-    <EngineContentRow item={item} position={index} onOpen={onOpen} onTag={onTag} />
-  ), [onOpen, onTag])
+    <EngineContentRow item={item} position={index} onOpen={onOpen} onTag={onTag} onMenu={onMenu} />
+  ), [onOpen, onTag, onMenu])
 
   const limited = header.status === 'RESTRICTED' || header.status === 'PENDING_REVIEW'
 
@@ -171,6 +191,7 @@ export default function TagPageV2Screen({ header, onReload }: { header: TagPageH
           }
         />
       )}
+      {actions.sheet}
     </Screen>
   )
 }

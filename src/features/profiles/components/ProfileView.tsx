@@ -39,7 +39,8 @@ import * as Linking from '@/shared/device/linking'
 import { api, errorText, isDuplicate, isNotFound } from '@/shared/api'
 import { useAsync, useEvent } from '@/shared/hooks/useAsync'
 import { usePaged } from '@/shared/hooks/usePaged'
-import { usePostEdits, usePostTombstones } from '@/features/feeds/components/postTombstones'
+import { subscribeToPostDeletes, subscribeToPostRestores, usePostEdits, usePostTombstones } from '@/features/feeds/components/postTombstones'
+import { usePostActions } from '@/features/posts/hooks/usePostActions'
 import { useAuth } from '@/shared/session/AuthContext'
 import { useNotificationEvents, useReconcile } from '@/shared/realtime/RealtimeContext'
 import { useTabRetap } from '@/shared/navigation/tabEvents'
@@ -229,8 +230,8 @@ export function ProfileView({ userId, owner, tabRetap }: ProfileViewProps) {
      screen this grid pushed to, from the reel pager, from the feed — is
      dropped from these windows too. `remove` is usePaged's, identity-stable,
      so this arms once per tab. */
-  usePostTombstones(posts.remove)
-  usePostTombstones(reels.remove)
+  usePostTombstones(posts.remove, posts.restore)
+  usePostTombstones(reels.remove, reels.restore)
   usePostEdits(posts.patch)
   usePostEdits(reels.patch)
 
@@ -245,6 +246,12 @@ export function ProfileView({ userId, owner, tabRetap }: ProfileViewProps) {
     statsRefresh.current = setTimeout(() => { statsRefresh.current = null; void stats.refresh() }, 2000)
   }, [stats])
   React.useEffect(() => () => { if (statsRefresh.current) clearTimeout(statsRefresh.current) }, [])
+  /* The owner's post count follows a delete and an Undo (post-actions BRIEF 4.4: counts update at once). */
+  React.useEffect(() => {
+    if (!owner) return
+    const offs = [subscribeToPostDeletes(() => bumpStats()), subscribeToPostRestores(() => bumpStats())]
+    return () => { for (const off of offs) off() }
+  }, [owner, bumpStats])
 
   useNotificationEvents(e => {
     if (!owner) return
@@ -374,8 +381,17 @@ export function ProfileView({ userId, owner, tabRetap }: ProfileViewProps) {
   const onPressAuthor = useEvent((id: string) => { if (String(id) !== String(authorId)) router.push(`/u/${id}`) })
   const onAnswer = useEvent((item: any) => router.push(href.question(String(item.id))))
 
+  /* The "⋯" on a post and the long-press on a post or reel tile open the same app bottom sheet: Edit first and Delete
+     last for the owner, the normal items and Report for everybody else (lib/postActions decides). */
+  const actions = usePostActions({
+    viewerId: me?.id,
+    onSave: target => { void toggleSave({ id: target.id, saved: target.saved } as any) },
+    onDeleted: id => { posts.remove(String(id)); reels.remove(String(id)) },
+  })
+  const onMenu = actions.open
+
   const renderItem = React.useCallback(({ item, extraData }: { item: any; extraData?: any }) => {
-    if (extraData === 'reels') return <ReelTile reel={item} onPress={openReel} />
+    if (extraData === 'reels') return <ReelTile reel={item} onPress={openReel} onLongPress={onMenu} />
     if (extraData === 'research') return <ResearchFeedCard item={toResearchFeedView(item)} onPress={openResearch} onPressAuthor={onPressAuthor} />
     if (extraData === 'questions') return <QuestionFeedCard item={toQuestionFeedView(item)} onPress={openQuestion} onAnswer={onAnswer} onPressAuthor={onPressAuthor} />
     return (
@@ -392,9 +408,10 @@ export function ProfileView({ userId, owner, tabRetap }: ProfileViewProps) {
         onPressAuthor={onPressAuthor}
         onPressTag={onPressTag}
         onPressMention={onPressMention}
+        onMenu={onMenu}
       />
     )
-  }, [openPost, openReel, openResearch, openQuestion, onLike, onLikeLongPress, onPressSocial, onSave, onSaveLongPress,
+  }, [onMenu, openPost, openReel, openResearch, openQuestion, onLike, onLikeLongPress, onPressSocial, onSave, onSaveLongPress,
     onShare, onComment, onPressAuthor, onPressTag, onPressMention, onAnswer])
 
   /* Each tab's data is homogeneous, so the type IS the tab. The pools stay
@@ -652,6 +669,8 @@ export function ProfileView({ userId, owner, tabRetap }: ProfileViewProps) {
           />
         }
       />
+
+      {actions.sheet}
 
       {/* The tab bar leaves with the header; this one takes over so switching
           tabs never means scrolling back to the top first. */}

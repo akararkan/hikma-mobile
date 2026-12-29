@@ -49,7 +49,7 @@ import {
   fetchDiscovery, fetchPeople, fetchPopularReels, fetchPopularSearches, fetchTrendingPills,
   readStoredChip, storeChip, useExploreGrid, useExploreImpressions, type PersonCard,
 } from '@/features/search/explore/exploreData'
-import { isPostDeleted, subscribeToPostDeletes } from '@/features/feeds/components/postTombstones'
+import { isPostDeleted, subscribeToPostDeletes, subscribeToPostRestores } from '@/features/feeds/components/postTombstones'
 
 type Row =
   | { type: 'shortcuts'; key: 'shortcuts' }
@@ -107,7 +107,7 @@ export function ExploreBrowse({ engineOn, onSearch }: { engineOn: boolean; onSea
   const grid = useExploreGrid(chip, engineOn)
   /* A post deleted anywhere in the app (its detail screen, a reel's menu) leaves the grid at once. */
   const [deletes, bumpDeletes] = React.useReducer((n: number) => n + 1, 0)
-  React.useEffect(() => subscribeToPostDeletes(() => bumpDeletes()), [])
+  React.useEffect(() => { const offs = [subscribeToPostDeletes(() => bumpDeletes()), subscribeToPostRestores(() => bumpDeletes())]; return () => { for (const off of offs) off() } }, [])
   const liveTiles = React.useMemo(
     () => grid.tiles.filter(tl => !isPostDeleted(tl.id)),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `deletes` is the re-filter signal

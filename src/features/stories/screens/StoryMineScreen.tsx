@@ -296,6 +296,7 @@ export default function MyStoryScreen() {
         message="People who haven't seen it won't be able to. This can't be undone."
         confirmLabel="Delete"
         destructive
+        initialFocus="cancel"
         loading={deleting}
         onConfirm={() => deleteFor && void remove(deleteFor)}
       />

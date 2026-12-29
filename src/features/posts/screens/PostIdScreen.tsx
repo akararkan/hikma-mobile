@@ -60,6 +60,7 @@ import { pluralize } from '@/shared/lib/plural'
 import { freshDecision } from '@/features/posts/lib/freshComments'
 import { putReelOpen } from '@/features/reels/components/reelInbox'
 import { AuthorRow } from '@/features/posts/components/AuthorRow'
+import { usePostText } from '@/features/posts/hooks/usePostText'
 import { PostBody } from '@/features/posts/components/PostBody'
 import { PostMedia, VoicePlayer } from '@/features/posts/components/PostMedia'
 import { PostActions } from '@/features/posts/components/PostActions'
@@ -75,7 +76,7 @@ import { useEngagement } from '@/features/posts/components/useEngagement'
 import { requireAccount } from '@/shared/session/gatePort'
 import { isBlocked, moderationText } from '@/features/moderation/services/moderationLabels'
 import { LimitedText, useModeratedSubmit, useWriteNotices } from '@/features/textmod'
-import { usePostEdits } from '@/features/feeds/components/postTombstones'
+import { notePostDeleted, notePostRestored, usePostEdits } from '@/features/feeds/components/postTombstones'
 import { albumToMedia, mmss } from '@/features/posts/components/albumMedia'
 import { MediaCountChip, MediaDots } from '@/shared/ui/MediaDots'
 import { openMediaViewer } from '@/features/media/viewer/mediaViewerBus'
@@ -122,6 +123,7 @@ const COMMENT_SCOPE = 'all'
 
 function PostDetailScreen() {
   const t = useTheme()
+  const { t: tx } = usePostText()
   const c = t.colors
   const router = useRouter()
   const insets = useSafeAreaInsets()
@@ -288,9 +290,22 @@ function PostDetailScreen() {
     void comments.reload()
   })
 
+  /* POST_DELETED while this page is open (the author deleted it elsewhere): a calm "This post was deleted." card, then the
+     page closes. The post leaves every list behind it too (tombstones). */
+  const [goneLive, setGoneLive] = React.useState(false)
+  React.useEffect(() => {
+    if (!goneLive) return
+    const timer = setTimeout(() => { if (router.canGoBack()) router.back(); else router.replace('/') }, 1800)
+    return () => clearTimeout(timer)
+  }, [goneLive, router])
+
   useRealtime('posts', id, {
     onConnected: reconcile,
     onEvent: (evt: any) => {
+      if (evt?.eventType === 'POST_DELETED') { setGoneLive(true); notePostDeleted(String(id)); return }
+      /* Edited somewhere else (no text on the wire): re-read it quietly, no skeleton. */
+      if (evt?.eventType === 'POST_UPDATED') { void post.refresh(); return }
+      if (evt?.eventType === 'POST_RESTORED') { notePostRestored(String(id)); void post.refresh(); return }
       /* COMMENT_DELETED on a TOP-LEVEL comment takes its replies with it —
          the client delta is −(1 + its replyCount) (realtime.md §3). The frame
          carries no reply count, so the extra decrement comes from the local
@@ -724,15 +739,15 @@ function PostDetailScreen() {
     )
   }
 
-  if (post.error && isNotFound(post.error)) {
+  /* Gone, for a reason that is nobody's error: calm card, never an error screen (post-actions BRIEF 4.4). */
+  if (goneLive || (post.error && isNotFound(post.error))) {
     return (
       <Screen>
         <Header back title="Post" />
         <EmptyState
           icon="search"
-          title="This post is no longer available"
-          message="It may have been deleted by its author."
-          actionLabel="Go back"
+          title={goneLive ? tx('post.deletedLive') : tx('post.unavailable')}
+          actionLabel={tx('post.goBack')}
           onAction={() => router.back()}
         />
       </Screen>
@@ -761,6 +776,7 @@ function PostDetailScreen() {
           label: 'More',
           onPress: () => setMenuTarget({
             id: data.id, author: data.author, saved: data.saved, _author: data._author, targetType: 'POST',
+            type: data.type, canEdit: data.canEdit, status: data.status,
           }),
         }]}
       />
@@ -938,6 +954,7 @@ function PostBlock({
       <AuthorRow
         author={post._author}
         time={post.time}
+        editedAt={post.editedAt}
         size={44}
         onPress={onPressAuthor}
         trailing={!isAuthor ? (

@@ -25,13 +25,15 @@ import { usePostEdits, usePostTombstones } from '@/features/feeds/components/pos
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { space } from '@/shared/theme/tokens'
 import {
-  ActionSheet, Chip, ChipRail, EmptyState, ErrorState, Header, ListFooter, Screen, toast,
+  Chip, ChipRail, EmptyState, ErrorState, Header, ListFooter, Screen, toast,
 } from '@/shared/ui'
 import { PostCard } from '@/features/feeds/components/PostCard'
 import { PostTile } from '@/features/feeds/components/PostTile'
 import { isReelPost, openReelIn } from '@/features/reels/components/openReel'
 import { FeedSkeleton, GridSkeleton } from '@/features/feeds/components/FeedSkeleton'
 import { useEngagement } from '@/features/posts/components/useEngagement'
+import { UnavailablePost } from '@/features/posts/components/UnavailablePost'
+import { usePostActions } from '@/features/posts/hooks/usePostActions'
 import { useViewMode } from '@/shared/hooks/useViewMode'
 import type { PostView } from '@/features/feeds/components/types'
 
@@ -56,7 +58,6 @@ export default function SavedScreen() {
   const listRef = React.useRef<FlashListRef<PostView>>(null)
 
   const [view, setView] = useViewMode('saved', 'grid') as ['grid' | 'feed', (v: string) => void]
-  const [menuPost, setMenuPost] = React.useState<PostView | null>(null)
 
   const enabled = gate === 'allow' && !!user?.id
 
@@ -76,7 +77,7 @@ export default function SavedScreen() {
   /* Saving does not outlive the post: a post deleted from anywhere else in
      the app leaves this list too, rather than sitting here until a refresh
      and 404ing when tapped. */
-  usePostTombstones(saved.remove)
+  usePostTombstones(saved.remove, saved.restore)
   usePostEdits(saved.patch)
 
   const { items, loading, refreshing, loadingMore, done, error } = saved
@@ -127,6 +128,17 @@ export default function SavedScreen() {
     }
   }
 
+  /* The same app bottom sheet as everywhere (lib/postActions decides the entries): an owner's own saved post gets Edit
+     first and Delete last; "Save" reads "Remove from saved" because every row here is saved. */
+  const actions = usePostActions({
+    viewerId: user?.id,
+    onSave: target => { const row = items.find(p => String(p.id) === String(target.id)); if (row) void unsave(row) },
+    onDeleted: id => saved.remove(String(id)),
+  })
+  const onMenu = actions.open
+  /* A saved post that is gone (the server flags it, or the open fails with 404) is a calm card with a way out. */
+  const onRemoveGone = useEvent((p: PostView) => { saved.remove(String(p.id)); void api.posts.unsave(p.id).catch(() => {}) })
+
   /* ---------- row plumbing ----------
      Every handler a card gets is item-first and identity-stable (useEvent),
      so PostCard's own memo can skip the rows a render did not touch and
@@ -143,7 +155,6 @@ export default function SavedScreen() {
     if (isReelPost(p)) openReelIn(router, items, p, { src: 'for-you' })
     else router.push(`/post/${p.id}`)
   })
-  const onMenu = useEvent((p: PostView) => setMenuPost(p))
   const onPressAuthor = useEvent((uid: string) => router.push(`/u/${uid}`))
   const onPressTag = useEvent((tag: string) => router.push(`/tags/${tag}`))
   const onPressMention = useEvent((h: string) => router.push(`/u/${h}`))
@@ -154,7 +165,9 @@ export default function SavedScreen() {
   const tile = Math.floor(width / 2)
   const tileH = Math.round(tile * 1.25)
 
-  const renderItem = React.useCallback(({ item }: { item: PostView }) => (grid ? (
+  const renderItem = React.useCallback(({ item }: { item: PostView }) => (item.unavailable ? (
+    <UnavailablePost compact={grid} onRemove={() => onRemoveGone(item)} />
+  ) : grid ? (
     <PostTile
       post={item}
       size={tile}
@@ -182,7 +195,7 @@ export default function SavedScreen() {
     </View>
   )), [
     grid, tile, tileH, onLike, onSave, onSaveLongPress, onShare, onComment,
-    onMenu, onOpenPost, onPressAuthor, onPressTag, onPressMention,
+    onMenu, onOpenPost, onPressAuthor, onPressTag, onPressMention, onRemoveGone,
   ])
 
   const contentStyle = React.useMemo(
@@ -288,20 +301,7 @@ export default function SavedScreen() {
         </Animated.View>
       )}
 
-      <ActionSheet
-        visible={!!menuPost}
-        onClose={() => setMenuPost(null)}
-        actions={[
-          { label: 'Move to collection', icon: 'gallery', onPress: () => menuPost && router.push(`/post/${menuPost.id}/save`) },
-          { label: 'Share', icon: 'share', onPress: () => menuPost && router.push(`/post/${menuPost.id}/share`) },
-          {
-            label: 'Remove from saved',
-            icon: 'bookmark',
-            destructive: true,
-            onPress: () => { if (menuPost) void unsave(menuPost) },
-          },
-        ]}
-      />
+      {actions.sheet}
     </Screen>
   )
 }

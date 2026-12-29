@@ -63,3 +63,17 @@ test('picture-in-picture auto toggle only where PiP is supported; block and repo
   for (const id of ['block', 'report']) assert.equal(plan.find(e => e.id === id)?.destructive, true, id)
   assert.equal(new Set(plan.map(e => e.id)).size, plan.length, 'no duplicate ids')
 })
+
+test('post actions: the owner\'s reel menu opens with Edit and ends with Delete; others and guests get neither', () => {
+  const mine = reelMenuPlan({ ...base, isMine: true }).map(e => e.id)
+  assert.equal(mine[0], 'editCaption')
+  assert.equal(mine[mine.length - 1], 'delete')
+  assert.equal(mine.filter(i => i === 'editCaption').length, 1)
+  /* the server says no (admin takedown, held): the creator tools stay, Edit and Delete go */
+  const denied = reelMenuPlan({ ...base, isMine: true, canEdit: false }).map(e => e.id)
+  assert.ok(!denied.includes('editCaption') && !denied.includes('delete'))
+  for (const f of [{ isMine: false }, { isMine: true, signedIn: false }]) {
+    const got = ids(f)
+    assert.ok(!got.includes('editCaption') && !got.includes('delete'), JSON.stringify(f))
+  }
+})

@@ -296,6 +296,16 @@ function sharedConnect() {
     const d = parse(e)
     fan('onFeedNewPost', { postId: d?.postId || null, authorId: d?.authorId || null })
   })
+  /* Post actions (post-actions DESIGN.md, Y9): a post of yours or one on screen was edited, deleted or restored, on this
+     or another device. Named events with NO text: `{ postId, version }`. The posts feature listens (PostLiveSync) and the
+     lists drop or re-insert the row live. An older server never sends them. */
+  for (const name of ['POST_UPDATED', 'POST_DELETED', 'POST_RESTORED']) {
+    es.addEventListener(name, (e) => {
+      beat()
+      const d = parse(e)
+      fan('onPostEvent', { eventType: name, postId: d?.postId != null ? String(d.postId) : null, version: d?.version ?? null })
+    })
+  }
   /* `unseen` drives the tab badge (contract §2.4); an older server sends only `count` (= unread). */
   es.addEventListener('unread-count', (e) => { const d = parse(e); beat(); fan('onUnreadCount', d.unseen ?? d.count ?? 0) })
   /* Read on another device → clear the system-tray copy here (brief §8 "Clear on read"). */

@@ -45,11 +45,13 @@ export interface SheetProps {
   footer?: React.ReactNode
   scrollable?: boolean
   contentStyle?: StyleProp<ViewStyle>
+  /** Where screen-reader focus lands on open (default: the title). */
+  initialFocusRef?: React.RefObject<View | null>
 }
 
 export function Sheet({
   visible, onClose, title, subtitle, children,
-  maxHeightRatio = 0.9, bare = false, footer, scrollable = true, contentStyle,
+  maxHeightRatio = 0.9, bare = false, footer, scrollable = true, contentStyle, initialFocusRef,
 }: SheetProps) {
   const { t: tr } = useTranslation()
   return (
@@ -65,6 +67,7 @@ export function Sheet({
       footer={footer}
       scrollable={scrollable}
       contentStyle={contentStyle}
+      initialFocusRef={initialFocusRef}
     >
       {children}
     </AppSheet>
@@ -140,7 +143,7 @@ export function ActionSheet({
 
 export function ConfirmSheet({
   visible, onClose, title, message, confirmLabel = 'Confirm', cancelLabel = 'Cancel',
-  destructive = false, loading = false, onConfirm, icon,
+  destructive = false, loading = false, onConfirm, icon, initialFocus,
 }: {
   visible: boolean
   onClose: () => void
@@ -152,10 +155,13 @@ export function ConfirmSheet({
   loading?: boolean
   onConfirm: () => void
   icon?: IconName
+  /** 'cancel': screen-reader focus opens on Cancel, so a destructive confirm is never one stray double-tap away. */
+  initialFocus?: 'cancel'
 }) {
   const t = useTheme()
+  const cancelRef = React.useRef<View>(null)
   return (
-    <Sheet visible={visible} onClose={onClose} bare scrollable={false} maxHeightRatio={0.6}>
+    <Sheet visible={visible} onClose={onClose} bare scrollable={false} maxHeightRatio={0.6} initialFocusRef={initialFocus === 'cancel' ? cancelRef : undefined}>
       <View style={{ padding: space.xxl, paddingTop: space.sm2, alignItems: 'center', gap: space.sm }}>
         {/* Setback tile, not a circle — faces are the one round thing. */}
         <View
@@ -171,7 +177,9 @@ export function ConfirmSheet({
         <Text variant="title3" serif weight="700" align="center">{title}</Text>
         {message ? <Text variant="callout" tone="muted" align="center" style={{ maxWidth: 330 }}>{message}</Text> : null}
         <View style={{ flexDirection: 'row', gap: space.sm2, marginTop: space.lg2, alignSelf: 'stretch' }}>
-          <Button label={cancelLabel} onPress={onClose} variant="secondary" size="lg" style={{ flex: 1 }} />
+          <View ref={cancelRef} collapsable={false} style={{ flex: 1 }}>
+            <Button label={cancelLabel} onPress={onClose} variant="secondary" size="lg" block />
+          </View>
           <Button
             label={confirmLabel}
             onPress={() => { fireHaptic(destructive ? 'warning' : 'success'); onConfirm() }}

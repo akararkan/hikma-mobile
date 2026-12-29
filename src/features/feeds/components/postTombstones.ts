@@ -33,9 +33,9 @@ const CAP = 300
 const dead = new Set<string>()
 const listeners = new Set<(id: string) => void>()
 
-/** Called by the delete paths (PostMenuSheet, ReelMoreSheet) after the
- *  server has confirmed — never optimistically. A post that is still
- *  there must never be tombstoned, because nothing un-tombstones it. */
+/** Called by the delete paths (usePostDelete) the moment the person confirms — OPTIMISTIC since the post-actions
+ *  brief (2026-12-30): the post leaves every list at once, and `notePostRestored` below puts it back (Undo, or a
+ *  failed request). */
 export function notePostDeleted(id: string | number | null | undefined) {
   if (id == null) return
   const key = String(id)
@@ -45,6 +45,24 @@ export function notePostDeleted(id: string | number | null | undefined) {
   for (const fn of [...listeners]) {
     try { fn(key) } catch { /* one broken list must not starve the rest */ }
   }
+}
+
+const restoreListeners = new Set<(id: string) => void>()
+
+/** Undo (or a failed delete request): the post is live again. Every list that removed it puts the row back where it
+ *  was; a list that mounts later simply fetches it. Idempotent. */
+export function notePostRestored(id: string | number | null | undefined) {
+  if (id == null) return
+  const key = String(id)
+  dead.delete(key)
+  for (const fn of [...restoreListeners]) {
+    try { fn(key) } catch { /* one broken list must not starve the rest */ }
+  }
+}
+
+export function subscribeToPostRestores(fn: (id: string) => void): () => void {
+  restoreListeners.add(fn)
+  return () => { restoreListeners.delete(fn) }
 }
 
 /** Has this post been deleted during this session? For renderers that
@@ -71,11 +89,13 @@ export function subscribeToPostDeletes(fn: (id: string) => void): () => void {
  * opened afterwards — never saw the event and would otherwise render the row
  * from its own cached page.
  */
-export function usePostTombstones(drop: (id: string) => void) {
+export function usePostTombstones(drop: (id: string) => void, restore?: (id: string) => void) {
   React.useEffect(() => {
     for (const id of dead) drop(id)
-    return subscribeToPostDeletes(drop)
-  }, [drop])
+    const offDelete = subscribeToPostDeletes(drop)
+    const offRestore = restore ? subscribeToPostRestores(restore) : null
+    return () => { offDelete(); offRestore?.() }
+  }, [drop, restore])
 }
 
 /* =========================================================
@@ -91,9 +111,11 @@ export function usePostTombstones(drop: (id: string) => void) {
    map like the tombstones above.
    ========================================================= */
 
-/** The fields a post edit can change (text, audience, place, status after re-moderation, layout) — plus the comment
- *  count, which the full-screen reel comments route reports back to the pager underneath it. */
-const EDIT_FIELDS = ['body', 'visibility', 'status', 'location', 'layout', 'comments'] as const
+/** The fields a post edit can change (text, audience, place, status after re-moderation, layout, tags, mentions,
+ *  comments on/off, the photos left after "remove one") — plus `editedAt` and `version` (the "Edited" label and the next
+ *  edit's `If-Match`: a stale version in a list row would give a false 409) and the comment count, which the full-screen
+ *  reel comments route reports back to the pager underneath it. */
+const EDIT_FIELDS = ['body', 'visibility', 'status', 'location', 'layout', 'comments', 'editedAt', 'version', 'tags', 'mentions', 'commentsOff', 'media', 'canEdit'] as const
 export type PostEdit = { id: string } & Partial<Record<(typeof EDIT_FIELDS)[number], unknown>>
 
 const edits = new Map<string, PostEdit>()

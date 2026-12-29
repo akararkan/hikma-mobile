@@ -1040,6 +1040,7 @@ export function StoryAuthorPage({
         message={tr('stories.deleteBody')}
         confirmLabel="Delete"
         destructive
+        initialFocus="cancel"
         loading={deleting}
         onConfirm={doDelete}
       />

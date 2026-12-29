@@ -26,6 +26,8 @@ import { openReelIn } from '@/features/reels/components/openReel'
 import { ReelGridSkeleton, ReelGridTile } from '@/features/reels/components/ReelGridTile'
 import { STAGE } from '@/features/reels/components/skin'
 import type { ViewPost } from '@/features/reels/components/types'
+import { usePostActions } from '@/features/posts/hooks/usePostActions'
+import { usePostTombstones } from '@/features/feeds/components/postTombstones'
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { space } from '@/shared/theme/tokens'
 import {
@@ -75,7 +77,12 @@ export default function AuthorReelsScreen() {
        continues with the author's reels after it. */
     openReelIn(router, feed.items, post, { src: 'author', authorId, handle })
   })
-  const previewTile = useEvent((post: ViewPost) => preview.open(post))
+  /* Your own reels: long-press opens the app's post menu (Edit first, Delete last; lib/postActions). Someone else's reel
+     keeps the preview sheet. A deleted reel leaves the grid at once, and Undo puts it back where it was. */
+  const actions = usePostActions({ viewerId: user?.id, onDeleted: id => feed.remove(String(id)) })
+  usePostTombstones(feed.remove, feed.restore)
+  const openMenu = actions.open
+  const previewTile = useEvent((post: ViewPost) => { if (isMine) openMenu(post); else preview.open(post) })
 
   const copyLink = async (post: ViewPost) => {
     try {
@@ -178,6 +185,8 @@ export default function AuthorReelsScreen() {
       {feed.error && isNetworkError(feed.error) && feed.items.length ? <OfflinePill top={insets.top + 60} /> : null}
 
       {body()}
+
+      {actions.sheet}
 
       <ActionSheet
         visible={preview.visible}

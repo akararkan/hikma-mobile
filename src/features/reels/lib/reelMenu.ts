@@ -42,6 +42,9 @@ export interface MenuFacts {
   pipSupported: boolean
   /** The reel is held / removed: engagement and sharing are switched off. */
   held: boolean
+  /** May this viewer edit and delete it? The server's `canEdit` / lib/postActions.isOwner; absent = `isMine`
+   *  (an admin takedown is never editable or deletable by its author). */
+  canEdit?: boolean
 }
 
 export interface MenuEntry { id: MenuId; group: MenuGroup; destructive?: boolean }
@@ -50,6 +53,9 @@ export interface MenuEntry { id: MenuId; group: MenuGroup; destructive?: boolean
 export function reelMenuPlan(f: MenuFacts): MenuEntry[] {
   const out: MenuEntry[] = []
   const add = (id: MenuId, group: MenuGroup, destructive = false) => out.push(destructive ? { id, group, destructive } : { id, group })
+  /* Post actions (BRIEF 4.1): Edit FIRST, the normal items, Delete LAST. Guests and other people never get either. */
+  const mayEdit = f.isMine && f.signedIn && f.canEdit !== false
+  if (mayEdit) add('editCaption', 'creator')
 
   /* share */
   add('copyLink', 'share')
@@ -97,7 +103,6 @@ export function reelMenuPlan(f: MenuFacts): MenuEntry[] {
 
   /* creator */
   if (f.isMine) {
-    add('editCaption', 'creator')
     add('whoCanComment', 'creator')
     add('allowDownloads', 'creator')
     add('allowRemix', 'creator')
@@ -107,7 +112,7 @@ export function reelMenuPlan(f: MenuFacts): MenuEntry[] {
     /* 'archive' is held back (2026-12-26): the server still shows an archived reel on the profile and the app has no
        archive list to bring one back from, so the menu would promise "only you can see it" and strand the reel. The
        handler stays; add the entry back with the archive screen. */
-    add('delete', 'danger', true)
+    if (mayEdit) add('delete', 'danger', true)
   }
   return out
 }

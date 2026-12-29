@@ -80,7 +80,7 @@ export interface ChatEvent {
 }
 
 export interface NotificationEvent {
-  type: 'notification' | 'unread-count' | 'read' | 'deleted' | 'connected' | 'feed-new-post'
+  type: 'notification' | 'unread-count' | 'read' | 'deleted' | 'connected' | 'feed-new-post' | 'post-event'
   [k: string]: any
 }
 
@@ -735,6 +735,8 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
          home feed turns it into a quiet "New posts" pill. Fanning it to
          onNotification as well would double-count every new post. */
       onFeedNewPost: (e: any) => fan(notifSubs, { type: 'feed-new-post', ...e }),
+      /* POST_UPDATED / POST_DELETED / POST_RESTORED (no text): features/posts PostLiveSync turns them into list changes. */
+      onPostEvent: (e: any) => fan(notifSubs, { type: 'post-event', ...e }),
     })
     return () => off?.()
   }, [signedIn, refreshBadges, resumeKey])

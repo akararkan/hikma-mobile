@@ -134,7 +134,9 @@ export function createPostsGateway(world: PostsWorld = createPostsWorld()): Post
         }
       })
 
-  return {
+  /* Recently deleted: soft-deleted posts wait here (the real server keeps them 30 days). */
+  const trash = new Map<string, { post: Post; comments: PostComment[] | undefined; saved: any; deletedAt: string }>()
+  const gateway: PostsGateway = {
     /* ---- home feed ---- */
     async feed({ cursor, limit, pageSize = 20 } = {}) {
       const rows = mixedStream(world)
@@ -169,16 +171,34 @@ export function createPostsGateway(world: PostsWorld = createPostsWorld()): Post
       })
       return insertPost(p)
     },
-    async edit(id, command) {
+    async edit(id, command, opts) {
       const p = world.needPost(id)
       canEdit(p)
+      const row = p as any
+      /* If-Match: a different version is the "changed on another device" conflict (post-actions DESIGN). */
+      if (opts?.version != null && row.version != null && String(opts.version) !== String(row.version)) {
+        throw apiError(409, 'VERSION_CONFLICT', 'This post changed on another device.')
+      }
       if (command.textContent != null) {
         requireText(command.textContent, 'A post')
         p.body = String(command.textContent).trim()
       }
       if (command.visibility) p.visibility = command.visibility
       if (command.locationName !== undefined) p.location = command.locationName || null
+      if (command.commentsOff !== undefined) row.commentsOff = !!command.commentsOff
+      if (command.removeMediaId) {
+        if ((p.media?.length || 0) <= 1) throw apiError(400, 'VALIDATION_FAILED', 'A post needs at least one photo.')
+        p.media = (p.media || []).filter((m: any, i: number) => String(m.id ?? m.assetId ?? i) !== String(command.removeMediaId))
+      }
+      row.version = (Number(row.version) || 1) + 1
+      row.editedAt = new Date().toISOString()
       return clone(p)
+    },
+    async removeMedia(id, mediaId, opts) {
+      return gateway.edit(id, { removeMediaId: mediaId }, opts)
+    },
+    async editSettings(id, patch, opts) {
+      return gateway.edit(id, patch, opts)
     },
     async editLayout(id, patch) {
       const p = world.needPost(id)
@@ -193,11 +213,36 @@ export function createPostsGateway(world: PostsWorld = createPostsWorld()): Post
       return clone(p)
     },
     async remove(id) {
+      /* Soft delete: idempotent (deleting a deleted post is fine), kept 30 days in Recently deleted. */
+      if (trash.has(String(id))) return
       const p = world.needPost(id)
       canEdit(p)
+      trash.set(p.id, { post: p, comments: comments.get(p.id), saved: saved.get(p.id), deletedAt: new Date().toISOString() })
       posts.delete(p.id)
       comments.delete(p.id)
       saved.delete(p.id)
+    },
+    async restore(id) {
+      const t = trash.get(String(id))
+      if (!t) {
+        if (posts.has(String(id))) return clone(world.needPost(id))
+        throw apiError(404, 'POST_NOT_FOUND', 'That post is no longer available.')
+      }
+      trash.delete(String(id))
+      posts.set(t.post.id, t.post)
+      if (t.comments) comments.set(t.post.id, t.comments)
+      if (t.saved !== undefined) saved.set(t.post.id, t.saved)
+      return clone(t.post)
+    },
+    deleted: {
+      async list() {
+        const items = [...trash.values()].map(t => ({
+          id: String(t.post.id), type: (t.post as any).type || 'TEXT', thumbnailUrl: (t.post as any).media?.[0]?.url ?? null,
+          deletedAt: t.deletedAt, purgeAfter: new Date(Date.parse(t.deletedAt) + 30 * 86_400_000).toISOString(),
+        }))
+        return { items, nextCursor: null }
+      },
+      async purge(id) { trash.delete(String(id)) },
     },
     media: mediaApi,
 
@@ -352,6 +397,7 @@ export function createPostsGateway(world: PostsWorld = createPostsWorld()): Post
     async dismissSuggestion(candidateId) { world.dismissedSuggestions.add(String(candidateId)) },
     async recomputeSuggestions() { /* 202: the recompute is async server-side */ },
   }
+  return gateway
 }
 
 export function createMockGateways(world: PostsWorld = createPostsWorld()): Partial<Gateways> {

@@ -13,7 +13,7 @@
 import React from 'react'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import { useFocusEffect, useRouter } from 'expo-router'
-import { isNetworkError } from '@/shared/api'
+import { api, isNetworkError } from '@/shared/api'
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { space } from '@/shared/theme/tokens'
 import {
@@ -23,6 +23,8 @@ import {
 import { useScreenInsets } from '@/shared/ui'
 import { countLabel } from '../lib/format'
 import { useActivityText } from '../lib/useActivityText'
+import { featureMissing } from '@/features/posts/lib/deleted'
+import { usePostText } from '@/features/posts/hooks/usePostText'
 import type { ActivityKey } from '../lib/strings'
 import { activityV2, type ActivityCategory, type ActivitySummary } from '../services/v2'
 import { readCachedSummary, removalQueue, writeCachedSummary } from '../hooks/useActivityList'
@@ -57,6 +59,7 @@ export default function ActivityHubScreen() {
   const router = useRouter()
   const insets = useScreenInsets()
   const { t: tr } = useActivityText()
+  const { t: pt } = usePostText()
 
   const [summary, setSummary] = React.useState<ActivitySummary | null>(() => readCachedSummary())
   const [refreshing, setRefreshing] = React.useState(false)
@@ -65,6 +68,13 @@ export default function ActivityHubScreen() {
   const [privacyOpen, setPrivacyOpen] = React.useState(false)
   const [autoOpen, setAutoOpen] = React.useState(false)
   const loadedAt = React.useRef(0)
+  /* Recently deleted: the row hides itself when the server has no such list (older backend). One tiny probe. */
+  const [deletedOk, setDeletedOk] = React.useState(true)
+  React.useEffect(() => {
+    let live = true
+    api.posts.deleted.list({ limit: 1 }).catch((e: unknown) => { if (live && featureMissing(e)) setDeletedOk(false) })
+    return () => { live = false }
+  }, [])
 
   const load = React.useCallback(async (quiet: boolean) => {
     if (!quiet) setRefreshing(true)
@@ -177,6 +187,17 @@ export default function ActivityHubScreen() {
 
         <GroupLabel>{tr('activity.group.manage')}</GroupLabel>
         <RowGroup>
+          {deletedOk ? (
+            <ListRow
+              icon="trash"
+              iconTone="neutral"
+              title={pt('post.recentlyDeleted')}
+              subtitle={pt('post.deletedHint')}
+              minHeight={56}
+              accessory={{ kind: 'chevron' }}
+              onPress={() => router.push('/activity/deleted' as never)}
+            />
+          ) : null}
           <ListRow
             icon="pause"
             iconTone="neutral"

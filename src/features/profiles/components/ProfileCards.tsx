@@ -34,15 +34,16 @@ export function bgUrl(css?: string | null): string | null {
    Reel tile — the 3-column grid.
    --------------------------------------------------------- */
 
-export const ReelTile = React.memo(function ReelTile({ reel, onPress }: { reel: any; onPress?: (reel: any) => void }) {
+export const ReelTile = React.memo(function ReelTile({ reel, onPress, onLongPress }: { reel: any; onPress?: (reel: any) => void; onLongPress?: (reel: any) => void }) {
   const t = useTheme()
   const { width } = useWindowDimensions()
   const size = Math.floor((width - 4) / 3)
   const poster = reel?.media?.[0]?.poster || reel?.media?.[0]?.url || null
   const press = React.useCallback(() => onPress?.(reel), [onPress, reel])
+  const hold = React.useCallback(() => onLongPress?.(reel), [onLongPress, reel])
 
   return (
-    <Touchable onPress={press} feedback="dim" noAutoHitSlop style={{ padding: space.xxs }}>
+    <Touchable onPress={press} onLongPress={onLongPress ? hold : undefined} feedback="dim" noAutoHitSlop style={{ padding: space.xxs }}>
       <View style={{ width: size - 2, height: Math.round((size - 2) * 1.6), backgroundColor: t.colors.surfaceSunken, overflow: 'hidden' }}>
         {poster ? (
           /* Grid tile: recyclingKey so a flick never shows the last reel's
