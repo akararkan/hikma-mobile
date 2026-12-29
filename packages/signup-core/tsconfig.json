@@ -1,0 +1,17 @@
+{
+  "//": "Strict build of the sign-up rules for their Node tests and golden.json (docs/signup/BRIEF.md Appendix A to F). The app imports the .ts source directly; hmac.ts is node-only and is never imported by the app.",
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "types": ["node"],
+    "resolveJsonModule": true,
+    "outDir": "out",
+    "rootDir": "src",
+    "skipLibCheck": true
+  },
+  "include": ["src/**/*.ts"]
+}

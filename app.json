@@ -84,14 +84,14 @@
       [
         "expo-contacts",
         {
-          "contactsPermission": "Nibras can find people you already know. Contacts are hashed on your device before they are sent, and the originals never leave your phone."
+          "contactsPermission": "Nibras can show you which of your contacts are already on Nibras. Only phone numbers are sent, over an encrypted connection, and they are kept only as one-way codes. Names, emails and photos never leave your phone."
         }
       ],
       [
         "expo-audio",
         {
           "microphonePermission": "Nibras needs the microphone for voice messages.",
-          "enableBackgroundPlayback": false,
+          "enableBackgroundPlayback": true,
           "enableBackgroundRecording": false
         }
       ],
@@ -117,8 +117,8 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Nibras uses your location only when you choose to attach it to a message. It is never collected in the background.",
-          "locationWhenInUsePermission": "Nibras uses your location only when you choose to attach it to a message.",
+          "locationAlwaysAndWhenInUsePermission": "Nibras uses your location only when you choose to share it in a chat, once or live while the app is open. It is never collected in the background.",
+          "locationWhenInUsePermission": "Nibras uses your location only when you choose to share it in a chat, once or live while the app is open.",
           "isIosBackgroundLocationEnabled": false,
           "isAndroidBackgroundLocationEnabled": false
         }

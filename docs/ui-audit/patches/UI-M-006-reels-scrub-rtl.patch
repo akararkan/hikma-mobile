@@ -1,0 +1,68 @@
+--- a/src/features/reels/components/ReelProgressBar.tsx
++++ b/src/features/reels/components/ReelProgressBar.tsx
+@@ -151,6 +151,12 @@
+   /* Captured in JS — t.ms cannot run inside a worklet. */
+   const showMs = t.ms(120)
+   const hideMs = t.ms(160)
++  /* UI-M-006: the fraction is measured from the START side. The fill already
++     grows from the start (physical origin below), but the pan read `e.x` from
++     the physical left in both directions — so in ar/ckb the knob tracked the
++     finger while the fill grew from the opposite edge. A plain boolean, so the
++     worklets capture a value rather than the theme. */
++  const rtl = t.isRTL
+   const pan = React.useMemo(() => Gesture.Pan()
+     .minDistance(0)
+     /* The bar is 2px tall; without a generous vertical slop it is unhittable,
+@@ -160,7 +166,8 @@
+     // eslint-disable-next-line react-hooks/refs -- RNGH gesture callbacks run on gesture events, not during render; the library builds them in render
+     .onBegin(e => {
+       active.set(withTiming(1, { duration: showMs }))
+-      progress.set(Math.min(1, Math.max(0, e.x / Math.max(1, width))))
++      const x0 = Math.min(1, Math.max(0, e.x / Math.max(1, width)))
++      progress.set(rtl ? 1 - x0 : x0)
+       /* -1 so the first onUpdate always reaches JS, whatever second beginScrub
+          put on screen. */
+       lastSecondSv.set(-1)
+@@ -179,7 +186,8 @@
+        landed. */
+     // eslint-disable-next-line react-hooks/refs -- RNGH gesture callbacks run on gesture events, not during render; the library builds them in render
+     .onUpdate(e => {
+-      const f = Math.min(1, Math.max(0, e.x / Math.max(1, width)))
++      const x = Math.min(1, Math.max(0, e.x / Math.max(1, width)))
++      const f = rtl ? 1 - x : x
+       progress.set(f)
+       const total = durationSv.value
+       if (total <= 0) return
+@@ -191,9 +199,9 @@
+     // eslint-disable-next-line react-hooks/refs -- RNGH gesture callbacks run on gesture events, not during render; the library builds them in render
+     .onFinalize(e => {
+       active.set(withTiming(0, { duration: hideMs }))
+-      const f = Math.min(1, Math.max(0, e.x / Math.max(1, width)))
+-      runOnJS(endScrub)(f)
+-    }), [active, progress, width, durationSv, lastSecondSv, beginScrub, moveScrub, endScrub, showMs, hideMs])
++      const x = Math.min(1, Math.max(0, e.x / Math.max(1, width)))
++      runOnJS(endScrub)(rtl ? 1 - x : x)
++    }), [active, progress, width, durationSv, lastSecondSv, beginScrub, moveScrub, endScrub, showMs, hideMs, rtl])
+ 
+   const track = useAnimatedStyle(() => ({ height: 2 + active.value * 4 }))
+   /* scaleX, not width: a transform is composited where an animated width
+@@ -208,15 +216,13 @@
+      already hands us the measured `width`, so nothing has to be guessed. The -6
+      that used to be its own transform is just half the knob, folded into the
+      one translate; scale still comes after, so it still grows about the knob's
+-     own centre. Physical travel, deliberately: it matches the `e.x` the pan
+-     reads, which is what keeps the knob under the finger.
+-     (In RTL that leaves the knob crossing the bar the opposite way to the fill,
+-     which mirrors — but that predates this change, and moving the knob to the
+-     fill's end would tear it off the finger. Worth a separate look.) */
++     own centre. Physical travel: the knob sits on the fill's leading edge —
++     `p·w` from the left in LTR, `(1−p)·w` in RTL — which is exactly where the
++     pan's start-side fraction puts the finger (UI-M-006). */
+   const knob = useAnimatedStyle(() => ({
+     opacity: active.value,
+     transform: [
+-      { translateX: progress.value * width - 6 },
++      { translateX: (rtl ? 1 - progress.value : progress.value) * width - 6 },
+       { scale: 0.4 + active.value * 0.6 },
+     ],
+   }))

@@ -1,0 +1,11 @@
+{
+  "note": "Known, open security-scan errors: exact counts per rule and file. Lower a number when a finding is fixed; never raise one without the owner. \"exclude\" lists paths that are not part of the product, each with its reason.",
+  "exclude": {
+    "mobile-kit": "Reference copy of the web-to-native porting kit: excluded in tsconfig.json, imported by nothing in src/, not bundled. Its files repeat the app's old patterns (token in stream URLs) on purpose, as the 'before' side of the port."
+  },
+  "errors": {
+    "TLS-2 android/app/src/main/res/xml/network_security_config.xml": 1,
+    "TLS-2 app.json": 1,
+    "STORE-1 src/shared/api/config.js": 1
+  }
+}

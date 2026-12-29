@@ -1,0 +1,42 @@
+--- a/src/features/reels/screens/ReelsComposePublishScreen.tsx
++++ b/src/features/reels/screens/ReelsComposePublishScreen.tsx
+@@ -616,7 +616,15 @@
+             ))
+           ) : frames.length ? (
+             frames.map((frame, i) => (
+-              <Touchable key={i} onPress={() => { void pickFrame(frame) }} feedback="scale" noAutoHitSlop style={[styles.frameTile, { backgroundColor: c.bgSunken, borderColor: c.borderFaint }]}>
++              <Touchable
++                key={i}
++                onPress={() => { void pickFrame(frame) }}
++                feedback="scale"
++                noAutoHitSlop
++                accessibilityRole="button"
++                accessibilityLabel={`Use frame ${i + 1} of ${frames.length} as the cover`}
++                style={[styles.frameTile, { backgroundColor: c.bgSunken, borderColor: c.borderFaint }]}
++              >
+                 <Image source={frame} style={styles.frameImg} contentFit="cover" />
+               </Touchable>
+             ))
+@@ -689,7 +697,7 @@
+   if (!visible) return null
+   return (
+     <Modal visible transparent={false} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+-      <View style={{ flex: 1, backgroundColor: STAGE.black }}>
++      <View style={{ flex: 1, backgroundColor: STAGE.black, direction: t.dir }}>
+         <Touchable
+           onPress={() => setPaused(v => !v)}
+           feedback="none"
+@@ -757,9 +765,12 @@
+      Determinate mode slides the same full-width fill so that only its
+      rightmost `fraction` remains clipped out — same transform, honest data. */
+   const frac = determinate ? Math.max(0, Math.min(1, progress!)) : 0
++  const rtl = t.isRTL
+   const anim = useAnimatedStyle(() => ({
+     opacity: w.value > 0 ? 1 : 0,
+-    transform: [{ translateX: determinate ? (frac - 1) * w.value : (p.value - 0.34) * w.value }],
++    /* UI-M-007: a determinate bar fills from the reading START — slid in from
++       the right edge in ar/ckb, not always from the physical left. */
++    transform: [{ translateX: determinate ? (rtl ? 1 - frac : frac - 1) * w.value : (p.value - 0.34) * w.value }],
+   }))
+   return (
+     <View

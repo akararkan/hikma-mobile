@@ -9,7 +9,7 @@
    ========================================================= */
 import React from 'react'
 import { Stack } from 'expo-router'
-import { useTheme } from '@/theme/ThemeProvider'
+import { useTheme } from '@/shared/theme/ThemeProvider'
 
 /* The voice-note player lives one level up in the signed-in layout — see
    chatVoicePlayer.tsx. */
@@ -20,6 +20,8 @@ export default function ChatLayout() {
      wins over the stack's reduced-motion branch, so the cut has to be carried
      here rather than inherited (DESIGN.md §7). */
   const modalIn = t.prefs.reducedMotion ? 'none' as const : 'slide_from_bottom' as const
+  /* Chat uses the app's normal corners: round avatars, rounded bubbles (owner, 2026-12-26, reversing the brief's
+     square rule; only full-width feed cards are square). */
   return (
     <Stack
       screenOptions={{

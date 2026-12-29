@@ -1,0 +1,136 @@
+--- a/src/app/_layout.tsx
++++ b/src/app/_layout.tsx
+@@ -23,7 +23,7 @@
+    ========================================================= */
+ import '@/composition'
+ import React from 'react'
+-import { StyleSheet, View } from 'react-native'
++import { Platform, StyleSheet, View } from 'react-native'
+ import { Stack } from 'expo-router'
+ import { StatusBar } from 'expo-status-bar'
+ import { GestureHandlerRootView } from 'react-native-gesture-handler'
+@@ -137,14 +137,18 @@
+      links — so the unknown-session frames show BootGate's brand surface, not
+      the sign-in screen. */
+   return (
+-    <View style={[styles.root, { backgroundColor: t.colors.bg }]}>
++    /* UI-M-001: the layout direction lives HERE. Logical props (start/end,
++       marginStart, paddingEnd, row order) only mirror when an ancestor declares
++       the direction; I18nManager needs an app restart, so the tree declares it
++       itself and an ar/ckb choice mirrors immediately. */
++    <View style={[styles.root, { backgroundColor: t.colors.bg, direction: t.dir }]} {...webDir(t.dir)}>
+       <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
+ 
+       <Stack
+         screenOptions={{
+           headerShown: false,               // every screen draws its own <Header>
+           contentStyle: { backgroundColor: t.colors.bg },
+-          animation: t.prefs.reducedMotion ? 'none' : 'slide_from_right',
++          animation: t.prefs.reducedMotion ? 'none' : t.isRTL ? 'slide_from_left' : 'slide_from_right',
+           /* Drawn from the motion scale — reduced motion already collapses
+              the sibling `animation` to 'none'. */
+           animationDuration: motion.normal,
+@@ -165,4 +169,9 @@
+   )
+ }
+ 
++/* react-native-web resolves start/end from a `dir` context, not from the CSS
++   direction, so the web build (and the visual tests that render through it)
++   needs the attribute as well. Native ignores it — hence web-only. */
++const webDir = (dir: 'ltr' | 'rtl'): object => (Platform.OS === 'web' ? { dir } : {})
++
+ const styles = StyleSheet.create({ root: { flex: 1 } })
+--- a/src/shared/ui/Sheet.tsx
++++ b/src/shared/ui/Sheet.tsx
+@@ -216,7 +216,8 @@
+ 
+   return (
+     <Modal transparent visible animationType="none" onRequestClose={onClose} statusBarTranslucent>
+-      <View style={StyleSheet.absoluteFill}>
++      {/* UI-M-001: a Modal is a separate root — it does not inherit the app's direction. */}
++      <View style={[StyleSheet.absoluteFill, { direction: t.dir }]}>
+         <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: c.scrim }, backdropStyle]}>
+           <Touchable
+             onPress={onClose}
+--- a/src/features/messaging/components/MessageActionSheet.tsx
++++ b/src/features/messaging/components/MessageActionSheet.tsx
+@@ -118,7 +118,7 @@
+       <Animated.View
+         entering={t.prefs.reducedMotion ? undefined : FadeIn.duration(t.ms(160))}
+         exiting={t.prefs.reducedMotion ? undefined : FadeOut.duration(t.ms(120))}
+-        style={[StyleSheet.absoluteFill, { backgroundColor: c.scrim }]}
++        style={[StyleSheet.absoluteFill, { backgroundColor: c.scrim, direction: t.dir }]}
+       >
+         <Touchable onPress={onClose} feedback="none" noAutoHitSlop style={StyleSheet.absoluteFill} accessibilityLabel="Close menu">
+           <View />
+--- a/src/features/qna/components/MediaLightbox.tsx
++++ b/src/features/qna/components/MediaLightbox.tsx
+@@ -31,7 +31,7 @@
+ 
+   return (
+     <Modal visible transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+-      <View style={[styles.fill, { backgroundColor: t.colors.overlayBg }]}>
++      <View style={[styles.fill, { backgroundColor: t.colors.overlayBg, direction: t.dir }]}>
+         <Touchable onPress={onClose} feedback="none" noAutoHitSlop style={styles.fill} accessibilityLabel="Close">
+           <View style={styles.center}>
+             {item.kind === 'VIDEO'
+--- a/src/features/messaging/components/ViewOnce.tsx
++++ b/src/features/messaging/components/ViewOnce.tsx
+@@ -93,7 +93,9 @@
+       </Touchable>
+ 
+       <Modal visible={!!photo} transparent={false} animationType="fade" onRequestClose={() => setPhoto(null)} statusBarTranslucent>
+-        <ViewOncePhoto photo={photo} onClose={() => setPhoto(null)} />
++        <View style={{ flex: 1, direction: t.dir }}>
++          <ViewOncePhoto photo={photo} onClose={() => setPhoto(null)} />
++        </View>
+       </Modal>
+     </>
+   )
+--- a/src/features/posts/components/CropSheet.tsx
++++ b/src/features/posts/components/CropSheet.tsx
+@@ -161,7 +161,7 @@
+ 
+   return (
+     <Modal visible transparent={false} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+-      <View style={[styles.root, { backgroundColor: stage, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12 }]}>
++      <View style={[styles.root, { backgroundColor: stage, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 12, direction: t.dir }]}>
+         <View style={styles.header}>
+           <Button label="Cancel" variant="ghost" size="sm" onPress={onClose} disabled={busy} />
+           <Text variant="headline" color={c.overlayText}>Crop</Text>
+--- a/src/features/research/screens/ResearchIdFiguresScreen.tsx
++++ b/src/features/research/screens/ResearchIdFiguresScreen.tsx
+@@ -235,7 +235,7 @@
+ 
+   return (
+     <Modal visible transparent={false} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+-      <View style={[styles.viewer, { backgroundColor: c.overlayBg }]}>
++      <View style={[styles.viewer, { backgroundColor: c.overlayBg, direction: t.dir }]}>
+         <FlatList
+           data={figures}
+           horizontal
+--- a/src/features/reels/components/ReelCard.tsx
++++ b/src/features/reels/components/ReelCard.tsx
+@@ -41,7 +41,7 @@
+ import { registerPipView } from '@/features/reels/components/pip'
+ import { toggleCaptionTranslation, useCaptionTranslation } from '@/features/reels/components/captionTranslations'
+ import React from 'react'
+-import { ActivityIndicator, I18nManager, ScrollView, StyleSheet, View } from 'react-native'
++import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
+ import { Gesture, GestureDetector } from 'react-native-gesture-handler'
+ import Animated, {
+     runOnJS, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming,
+@@ -389,9 +389,10 @@
+ 
+   /* The profile swipe follows the reading direction: toward the info block's
+      side is "back", away from it (where the creator line points) opens the
+-     profile — left in LTR, right in RTL. I18nManager is the LAID-OUT
+-     direction, which is what the finger sees. */
+-  const rtl = I18nManager.isRTL
++     profile — left in LTR, right in RTL. The laid-out direction is the
++     theme's: the app root declares it (UI-M-001), so I18nManager — which only
++     flips after a native restart — no longer describes what the finger sees. */
++  const rtl = t.isRTL
+ 
+   /* ONE composed gesture per (handler set), not one per render. GestureDetector
+      diffs by handler identity and re-registers the whole config with the native

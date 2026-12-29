@@ -1,0 +1,41 @@
+--- a/src/features/profiles/screens/ProfileEditScreen.tsx
++++ b/src/features/profiles/screens/ProfileEditScreen.tsx
+@@ -271,7 +271,7 @@
+           </Touchable>
+ 
+           <View style={[styles.avatarRow, { paddingHorizontal: t.layout.screenPadding }]}>
+-            <Touchable onPress={() => avatarSheet.open()} feedback="scale" noAutoHitSlop>
++            <Touchable onPress={() => avatarSheet.open()} feedback="scale" noAutoHitSlop accessibilityRole="button" accessibilityLabel="Change profile photo">
+               <View style={[styles.avatarRing, { backgroundColor: t.colors.bgSunken }]}>
+                 <Avatar uri={user?.profileImage} name={user?.full} seed={user?.id} size={84} />
+                 <View style={[styles.cameraFab, { backgroundColor: t.colors.accent, borderColor: t.colors.bgSunken }]}>
+--- a/src/features/profiles/components/ProfileHeader.tsx
++++ b/src/features/profiles/components/ProfileHeader.tsx
+@@ -85,7 +85,17 @@
+ 
+   return (
+     <View>
+-      <Touchable onPress={onCoverPress} disabled={!onCoverPress} feedback="none" noAutoHitSlop>
++      <Touchable
++        onPress={onCoverPress}
++        disabled={!onCoverPress}
++        feedback="none"
++        noAutoHitSlop
++        /* UI-M-009: the cover is a control only for its owner; name it then, and
++           keep it out of the reader for everyone else. */
++        accessible={!!onCoverPress}
++        accessibilityRole={onCoverPress ? 'button' : undefined}
++        accessibilityLabel={onCoverPress ? 'Change cover photo' : undefined}
++      >
+         <View style={{ height: COVER_HEIGHT, overflow: 'hidden', backgroundColor: c.surfaceSunken }}>
+           <Animated.View style={[StyleSheet.absoluteFill, coverAnim]}>
+             {cover ? (
+@@ -180,7 +190,7 @@
+                 noAutoHitSlop
+                 style={styles.fact}
+               >
+-                <Icon name="link" size={13} color={c.accent} />
++                <Icon name="link" size={13} color={c.accentInk} />
+                 <Text variant="subhead" tone="accent" numberOfLines={1}>{prettyUrl(user.website)}</Text>
+               </Touchable>
+             ) : null}

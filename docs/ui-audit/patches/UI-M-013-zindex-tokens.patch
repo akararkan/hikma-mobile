@@ -1,0 +1,28 @@
+--- a/src/features/research/screens/ResearchIdReadScreen.tsx
++++ b/src/features/research/screens/ResearchIdReadScreen.tsx
+@@ -21,7 +21,7 @@
+ import { storage } from '@/shared/storage/storage'
+ import { useTheme } from '@/shared/theme/ThemeProvider'
+ import { palettes, withAlpha, type Palette } from '@/shared/theme/colors'
+-import { motion, ramp, setback, space } from '@/shared/theme/tokens'
++import { motion, ramp, setback, space, zIndex } from '@/shared/theme/tokens'
+ import {
+   Button, Divider, Icon, IconButton, Screen, ScreenScroll, SealBand, SegmentedControl, Selvedge,
+   Sheet, Skeleton, Text, Touchable, formatCount, toast, useSheetState,
+@@ -599,14 +599,14 @@
+ 
+ const styles = StyleSheet.create({
+   fill: { flex: 1 },
+-  topBar: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: 20 },
++  topBar: { position: 'absolute', top: 0, left: 0, right: 0, zIndex: zIndex.header },
+   topRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xs2, height: 48 },
+   aa: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+   progressTrack: { height: 2, width: '100%' },
+   progressFill: { height: 2 },
+   /* `top` is supplied per-render from insets — see chromeTop. */
+   retracted: {
+-    position: 'absolute', left: 0, right: 0, zIndex: 10,
++    position: 'absolute', left: 0, right: 0, zIndex: zIndex.sticky,
+     flexDirection: 'row', alignItems: 'center', gap: space.xs2, paddingHorizontal: space.xl, paddingVertical: space.xs2,
+   },
+   body: { paddingHorizontal: space.xl, paddingBottom: 80 },

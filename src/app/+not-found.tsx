@@ -9,7 +9,7 @@
    ========================================================= */
 import React from 'react'
 import { useRouter } from 'expo-router'
-import { EmptyState, Header, Screen } from '@/ui'
+import { EmptyState, Header, Screen } from '@/shared/ui'
 
 export default function NotFound() {
   const router = useRouter()

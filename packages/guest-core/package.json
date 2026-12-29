@@ -1,0 +1,8 @@
+{
+  "name": "@nibras/guest-core",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Pure guest-mode rules (docs/guest/BRIEF.md Appendix A, B and C): gated actions, routes, return paths, intent, replay plan, soft nudge, guest id, topics from watching. Hermes-safe (no Buffer). The server's Java port must match golden.json.",
+  "type": "module",
+  "main": "src/guest.ts"
+}

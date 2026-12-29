@@ -11,15 +11,28 @@
    ========================================================= */
 import React from 'react'
 import { Redirect, Stack, usePathname, useRouter, type Href } from 'expo-router'
-import * as Notifications from 'expo-notifications'
-import { useTheme } from '@/theme/ThemeProvider'
-import { useAuth, useAuthGate } from '@/context/AuthContext'
-import { ChatProvider } from '@/context/ChatContext'
-import { ChatVoiceHost } from '@/components/chat/chatVoicePlayer'
-import { WelcomeCurtain } from '@/components/brand/WelcomeCurtain'
-import { takeBrandMoment, type BrandMoment } from '@/lib/brandMoment'
-import { ensureNotificationChannels, hrefFromPush, refreshPushRegistration } from '@/lib/pushNotify'
-import { clearPendingHref, setPendingHref, takePendingHref } from '@/lib/pendingRoute'
+import * as Notifications from '@/shared/device/notifications'
+import { SquareCorners, useTheme } from '@/shared/theme/ThemeProvider'
+import { useAuth, useAuthGate } from '@/shared/session/AuthContext'
+import { useGuestModeStatus } from '@/shared/session/guestMode'
+import { GuestGateHost } from '@/features/guest/components/GuestGateHost'
+import { GuestNoticeHost } from '@/features/guest/components/GuestNoticeHost'
+import { resetNotice } from '@/features/guest/lib/guestNotice'
+import { useGuestReplay } from '@/features/guest/hooks/useGuestReplay'
+import { guestAccess } from '@/features/guest/lib/routeMap'
+import { openRouteGate } from '@/features/guest/lib/gateActions'
+import { ChatProvider } from '@/features/messaging/hooks/ChatContext'
+import { ChatVoiceHost } from '@/features/messaging/components/chatVoicePlayer'
+import { LiveShareHost } from '@/features/messaging/components/LiveShareBanner'
+import { CreateHubHost, PublishQueueHost } from '@/features/create'
+import { PushPromptHost } from '@/features/notifications/components/PushPromptHost'
+import { ShareSheetHost } from '@/features/share/components/ShareSheetHost'
+import { MediaViewerHost } from '@/features/media/viewer/MediaViewerHost'
+import { DocumentViewerHost } from '@/features/media/document/DocumentViewerHost'
+import { WelcomeCurtain } from '@/shared/ui/brand/WelcomeCurtain'
+import { takeBrandMoment, type BrandMoment } from '@/shared/lib/brandMoment'
+import { push } from '@/shared/push'
+import { clearPendingHref, setPendingHref, takePendingHref } from '@/shared/lib/pendingRoute'
 
 /* A cold deep link (push tap, URL) otherwise builds this stack with ONLY the
    target route — Android back then exits the app instead of falling home. The
@@ -31,12 +44,20 @@ export default function AppLayout() {
   const { user } = useAuth()
   const router = useRouter()
   const pathname = usePathname()
+  /* GUEST MODE (docs/guest): with no session and the server switch on, this stack is shown to a person without an
+     account instead of the sign-in redirect. A session that ENDS while this layout is mounted (sign-out, expiry) still
+     goes to sign-in: `hadSession` below keeps that exactly as it was. */
+  const guestMode = useGuestModeStatus()
+  useGuestReplay()
+
+  /* The one-time guest-mode notice belongs to the person who is signed in: it is forgotten when the session ends. */
+  React.useEffect(() => { if (gate === 'deny') resetNotice() }, [gate])
 
   /* Channels before any notification can carry its sound; the tap router
      lives HERE because a deep link only means something once signed in.
      useLastNotificationResponse covers both a running-app tap and a cold
      start FROM a tap (the OS parks the response until JS is up). */
-  React.useEffect(() => { void ensureNotificationChannels() }, [])
+  React.useEffect(() => { void push.ensureChannels() }, [])
 
   /* Re-send the push token if the OS rotated it since last launch. Silent and
      opt-in-only — it never prompts and never enables push for someone who has
@@ -47,7 +68,7 @@ export default function AppLayout() {
   React.useEffect(() => {
     if (gate !== 'allow' || pushRefreshed.current) return
     pushRefreshed.current = true
-    void refreshPushRegistration()
+    void push.refreshRegistration()
   }, [gate])
   const lastTap = Notifications.useLastNotificationResponse()
   const routedTap = React.useRef<string | null>(null)
@@ -56,7 +77,7 @@ export default function AppLayout() {
     const id = lastTap.notification.request.identifier
     if (routedTap.current === id) return
     routedTap.current = id
-    const href = hrefFromPush(lastTap.notification.request.content.data)
+    const href = push.hrefFromPayload(lastTap.notification.request.content.data)
     if (href) router.push(href as any)
     /* Consume the tap: useLastNotificationResponse re-reads the STORED
        response, and this layout remounts on sign-out → sign-in — without the
@@ -78,6 +99,8 @@ export default function AppLayout() {
   React.useEffect(() => {
     if (gate === 'allow') { hadSession.current = true; return }
     if (gate !== 'deny' || parked.current) return
+    /* A guest is not parked: they are not leaving for sign-in, and their own return path is the intent store's. */
+    if (!hadSession.current && (!guestMode.settled || guestMode.on)) return
     /* Latch on the FIRST deny only: the redirect below moves `pathname` on to
        /sign-in while this layout is still mounted, and parking that would send
        the user straight back to the door they just came through. */
@@ -85,7 +108,7 @@ export default function AppLayout() {
     if (hadSession.current) { clearPendingHref(); return }
     /* '/' is the tab root — parking it would replay a push onto itself. */
     if (pathname && pathname !== '/') setPendingHref(pathname)
-  }, [gate, pathname])
+  }, [gate, pathname, guestMode.settled, guestMode.on])
 
   /* THE HAND-OVER. A session that begins while this layout is mounted is a
      sign-in or the end of sign-up — the two moments the brand should carry.
@@ -125,7 +148,12 @@ export default function AppLayout() {
     router.push(href as Href)
   }, [gate, router])
 
-  if (gate === 'deny') return <Redirect href="/(auth)/sign-in" />
+  if (gate === 'deny') {
+    /* The answer to "may guests browse?" is in memory within 1.5 s at most; until then a blank frame, as for `loading`. */
+    if (!hadSession.current && !guestMode.settled) return null
+    if (guestMode.on && !hadSession.current) return <GuestShell pathname={pathname} />
+    return <Redirect href="/(auth)/sign-in" />
+  }
   if (gate === 'loading') return null
 
   /* The inbox lives here rather than at the root: it seeds three requests on
@@ -136,12 +164,51 @@ export default function AppLayout() {
           voice media: playback survives row recycling and screen hops. See chatVoicePlayer.tsx. */}
       <ChatVoiceHost />
       <AppStack />
+      {/* The "sharing your location" banner + the foreground watch behind live shares. Above the stack so it
+          follows the user to every screen. */}
+      <LiveShareHost />
+      {/* The upload queue (binds to this account, persists, notifies) and the ONE Create hub sheet. */}
+      <PublishQueueHost />
+      <CreateHubHost />
+      <PushPromptHost />
+      {/* The one-time "people who aren't signed in can now see your public profile" sheet (guest mode, brief 5.2). */}
+      <GuestNoticeHost />
+      <ShareSheetHost />
+      {/* THE full-screen media viewer (docs/media/BRIEF.md): avatars, covers, post media, comment images. */}
+      <MediaViewerHost />
+      {/* THE in-app document reader: PDFs and other files from papers, sources, answers, profiles, chats and posts. */}
+      <DocumentViewerHost />
       {/* Over the stack, not instead of it: the app mounts and fetches behind
           the curtain, which is the whole point of having one. */}
       {welcoming && moment ? (
         <WelcomeCurtain kind={moment.kind} name={firstName} onDone={() => setGreeted(true)} />
       ) : null}
     </ChatProvider>
+  )
+}
+
+/* The stack a guest sees: no chats, no calls, no uploads, no push, no create hub. Square everywhere (owner, 2026-12-29).
+   The route guard is fail-closed: a route the guest table does not name never renders; the gate opens over Reels instead
+   (never a blank screen), and a shop/store route is the "not available" screen. */
+function GuestShell({ pathname }: { pathname: string }) {
+  const verdict = guestAccess(pathname)
+  const gated = verdict.verdict === 'gate'
+  const shown = React.useRef<string | null>(null)
+  React.useEffect(() => {
+    if (!gated || shown.current === pathname) return
+    shown.current = pathname
+    openRouteGate(verdict.returnTo)
+  }, [gated, verdict.returnTo, pathname])
+  return (
+    <SquareCorners>
+      {gated ? <Redirect href="/(app)/(tabs)/reels" /> : (
+        <>
+          <AppStack />
+          <MediaViewerHost />
+        </>
+      )}
+      <GuestGateHost />
+    </SquareCorners>
   )
 }
 

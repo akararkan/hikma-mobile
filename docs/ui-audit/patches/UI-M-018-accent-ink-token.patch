@@ -1,0 +1,759 @@
+--- a/src/features/activity/screens/ActivityFilterScreen.tsx
++++ b/src/features/activity/screens/ActivityFilterScreen.tsx
+@@ -198,7 +198,7 @@
+                           {activityTypeLabel(type)}
+                         </Text>
+                         {on
+-                          ? <Icon name="checkCircle" size={22} filled color={c.accent} />
++                          ? <Icon name="checkCircle" size={22} filled color={c.accentInk} />
+                           : <View style={[styles.emptyCheck, { borderColor: c.borderStrong }]} />}
+                       </Touchable>
+                     </View>
+--- a/src/features/auth/screens/OnboardingVerifyEmailScreen.tsx
++++ b/src/features/auth/screens/OnboardingVerifyEmailScreen.tsx
+@@ -127,7 +127,7 @@
+         ) : (
+           <View style={styles.column}>
+             <View style={[styles.glyph, { backgroundColor: t.colors.accentSoft }]}>
+-              <Icon name="mail" size={30} color={t.colors.accent} />
++              <Icon name="mail" size={30} color={t.colors.accentInk} />
+             </View>
+ 
+             <Text variant="title2" align="center" style={{ marginTop: space.lg2 }}>Check your inbox</Text>
+--- a/src/features/auth/screens/SignInHelpScreen.tsx
++++ b/src/features/auth/screens/SignInHelpScreen.tsx
+@@ -144,7 +144,7 @@
+       <View style={{ padding: space.lg, gap: space.sm }}>
+         <View style={styles.titleRow}>
+           <View style={[styles.glyph, { backgroundColor: t.colors.accentSoft }]}>
+-            <Icon name={icon} size={18} color={t.colors.accent} />
++            <Icon name={icon} size={18} color={t.colors.accentInk} />
+           </View>
+           <Text variant="title3" align="ui" style={{ flex: 1 }}>{title}</Text>
+         </View>
+--- a/src/features/auth/screens/TwoFactorScreen.tsx
++++ b/src/features/auth/screens/TwoFactorScreen.tsx
+@@ -127,7 +127,7 @@
+       >
+         <View style={styles.column}>
+           <View style={[styles.glyph, { backgroundColor: t.colors.accentSoft }]}>
+-            <Icon name="shield" size={30} color={t.colors.accent} />
++            <Icon name="shield" size={30} color={t.colors.accentInk} />
+           </View>
+ 
+           <Text variant="title2" align="center" style={{ marginTop: space.lg2 }}>
+--- a/src/features/feeds/components/ComposerRow.tsx
++++ b/src/features/feeds/components/ComposerRow.tsx
+@@ -92,7 +92,7 @@
+       accessibilityLabel={label}
+       style={[styles.quickCell, { borderRadius: t.radius.xs }]}
+     >
+-      <Icon name={icon} size={18} color={c.accent} />
++      <Icon name={icon} size={18} color={c.accentInk} />
+       <Text variant="footnote" weight="600" tone="secondary" numberOfLines={1}>{label}</Text>
+     </Touchable>
+   )
+--- a/src/features/feeds/components/DiscoveryBands.tsx
++++ b/src/features/feeds/components/DiscoveryBands.tsx
+@@ -227,7 +227,7 @@
+ 
+   return (
+     <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.separator }]}>
+-      <Selvedge color={c.accent} />
++      <Selvedge color={c.accentInk} />
+       <BandHead icon="trending" label="TRENDING IN SCHOLARSHIP" onSeeAll={onSeeAll} />
+       <WeftDash style={styles.dash} />
+       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+--- a/src/features/messaging/components/AttachPreviewSheet.tsx
++++ b/src/features/messaging/components/AttachPreviewSheet.tsx
+@@ -143,7 +143,7 @@
+         })}
+         {onAddMore && items.length < CHAT_LIMITS.maxAttachments ? (
+           <Touchable onPress={onAddMore} feedback="dim" noAutoHitSlop accessibilityLabel="Add more" style={[styles.tile, styles.add, { borderColor: c.border }]}>
+-            <Icon name="add" size={26} color={c.accent} />
++            <Icon name="add" size={26} color={c.accentInk} />
+           </Touchable>
+         ) : null}
+       </ScrollView>
+--- a/src/features/messaging/components/AttachTray.tsx
++++ b/src/features/messaging/components/AttachTray.tsx
+@@ -123,7 +123,7 @@
+ 
+         {options.length < MAX_OPTIONS ? (
+           <Touchable onPress={() => setOptions(prev => [...prev, ''])} feedback="dim" noAutoHitSlop style={styles.addRow}>
+-            <Icon name="add" size={18} color={t.colors.accent} />
++            <Icon name="add" size={18} color={t.colors.accentInk} />
+             <Text variant="footnote" tone="accent" align="ui">Add option</Text>
+           </Touchable>
+         ) : null}
+--- a/src/features/messaging/components/LiveLocationCard.tsx
++++ b/src/features/messaging/components/LiveLocationCard.tsx
+@@ -106,10 +106,10 @@
+         {pos && !ended && fresh !== 'UNAVAILABLE' ? (
+           <>
+             <Touchable onPress={open} feedback="dim" noAutoHitSlop accessibilityLabel="Open in maps">
+-              <Text variant="footnote" color={t.colors.accent} align="ui">Open in maps</Text>
++              <Text variant="footnote" color={t.colors.accentInk} align="ui">Open in maps</Text>
+             </Touchable>
+             <Touchable onPress={() => void copy()} feedback="dim" noAutoHitSlop accessibilityLabel="Copy coordinates">
+-              <Text variant="footnote" color={t.colors.accent} align="ui">Copy coordinates</Text>
++              <Text variant="footnote" color={t.colors.accentInk} align="ui">Copy coordinates</Text>
+             </Touchable>
+           </>
+         ) : null}
+--- a/src/features/messaging/components/LocationShareSheet.tsx
++++ b/src/features/messaging/components/LocationShareSheet.tsx
+@@ -193,7 +193,7 @@
+     <>
+       {fix ? (
+         <View style={[styles.readout, { backgroundColor: c.surfaceSunken, borderColor: poor ? c.danger : c.border }]}>
+-          <Icon name="location" size={22} color={c.accent} filled />
++          <Icon name="location" size={22} color={c.accentInk} filled />
+           <View style={styles.flex}>
+             <Text variant="headline" align="ui" selectable>{formatCoords(shown!.latitude, shown!.longitude, approx ? 3 : 5)}</Text>
+             <Text variant="footnote" tone={poor ? 'danger' : 'muted'} align="ui">{accuracyLabel(fix.accuracy, approx || fix.approximate)}</Text>
+@@ -272,7 +272,7 @@
+       {searching ? <Text variant="footnote" tone="muted" align="ui">Searching…</Text> : null}
+       {results.map((r, i) => (
+         <Touchable key={i} onPress={() => void sendFix(r, false)} feedback="dim" noAutoHitSlop style={styles.place} accessibilityLabel={`Send ${r.name}`}>
+-          <Icon name="location" size={18} color={c.accent} />
++          <Icon name="location" size={18} color={c.accentInk} />
+           <View style={styles.flex}>
+             <Text variant="body" align="auto" numberOfLines={1}>{r.name}</Text>
+             {r.address ? <Text variant="footnote" tone="muted" align="auto" numberOfLines={1}>{r.address}</Text> : null}
+--- a/src/features/messaging/components/Payloads.tsx
++++ b/src/features/messaging/components/Payloads.tsx
+@@ -105,7 +105,7 @@
+   return (
+     <View style={{ width }}>
+       <View style={[styles.mapPlate, { backgroundColor: t.colors.surfaceSunken, borderColor: t.colors.border }]}>
+-        <Icon name="location" size={30} color={t.colors.accent} filled />
++        <Icon name="location" size={30} color={t.colors.accentInk} filled />
+         {location.live ? <LiveTag style={styles.liveTag} /> : null}
+       </View>
+       <Text variant="subhead" color={fg} align="auto" numberOfLines={1} style={{ marginTop: space.sm }}>
+@@ -126,10 +126,10 @@
+       {hasPoint ? (
+         <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.xs2 }}>
+           <Touchable onPress={open} feedback="dim" noAutoHitSlop accessibilityLabel="Open in maps">
+-            <Text variant="footnote" color={t.colors.accent} align="ui">Open in maps</Text>
++            <Text variant="footnote" color={t.colors.accentInk} align="ui">Open in maps</Text>
+           </Touchable>
+           <Touchable onPress={() => void copy()} feedback="dim" noAutoHitSlop accessibilityLabel="Copy coordinates">
+-            <Text variant="footnote" color={t.colors.accent} align="ui">Copy coordinates</Text>
++            <Text variant="footnote" color={t.colors.accentInk} align="ui">Copy coordinates</Text>
+           </Touchable>
+         </View>
+       ) : null}
+@@ -151,7 +151,7 @@
+     <View style={{ minWidth: 220 }}>
+       <View style={styles.contactRow}>
+         <View style={[styles.contactAvatar, { backgroundColor: t.colors.accentSoft }]}>
+-          <Icon name="person" size={20} color={t.colors.accent} filled />
++          <Icon name="person" size={20} color={t.colors.accentInk} filled />
+         </View>
+         <View style={styles.flex}>
+           <Text variant="subhead" color={fg} numberOfLines={1}>{contact.fullName}</Text>
+@@ -166,12 +166,12 @@
+         <View style={[styles.contactActions, { borderTopColor: fgMuted }]}>
+           {contact.userId && onMessage ? (
+             <Touchable onPress={() => onMessage(contact.userId)} feedback="dim" noAutoHitSlop style={styles.contactBtn}>
+-              <Text variant="footnote" color={t.colors.accent} align="center">Message</Text>
++              <Text variant="footnote" color={t.colors.accentInk} align="center">Message</Text>
+             </Touchable>
+           ) : null}
+           {onSave ? (
+             <Touchable onPress={onSave} feedback="dim" noAutoHitSlop style={styles.contactBtn}>
+-              <Text variant="footnote" color={t.colors.accent} align="center">Save</Text>
++              <Text variant="footnote" color={t.colors.accentInk} align="center">Save</Text>
+             </Touchable>
+           ) : null}
+         </View>
+--- a/src/features/messaging/components/ReactionChips.tsx
++++ b/src/features/messaging/components/ReactionChips.tsx
+@@ -129,7 +129,7 @@
+       >
+         {/* Mounted only while the reaction is mine, so the shared
+             ornament's default `selected` plays the 45°→0 entrance. */}
+-        {isMine ? <SelectionDiamond color={c.accent} size={4} /> : null}
++        {isMine ? <SelectionDiamond color={c.accentInk} size={4} /> : null}
+         <Text variant="caption" style={styles.emoji}>{emoji}</Text>
+         {count > 1 ? (
+           <NumericText variant="micro" tone={isMine ? 'accent' : 'muted'}>{count}</NumericText>
+--- a/src/features/messaging/components/VoiceDraftBar.tsx
++++ b/src/features/messaging/components/VoiceDraftBar.tsx
+@@ -104,7 +104,7 @@
+         </Text>
+ 
+         <Touchable onPress={onRerecord} feedback="dim" noAutoHitSlop accessibilityLabel="Record again" style={styles.btn}>
+-          <Icon name="refresh" size={20} color={c.accent} />
++          <Icon name="refresh" size={20} color={c.accentInk} />
+         </Touchable>
+         {allowViewOnce ? (
+           <Touchable
+--- a/src/features/messaging/components/VoiceRecorder.tsx
++++ b/src/features/messaging/components/VoiceRecorder.tsx
+@@ -356,12 +356,12 @@
+               accessibilityLabel={paused ? 'Resume recording' : 'Pause recording'}
+               style={styles.btn}
+             >
+-              <Icon name={paused ? 'mic' : 'pause'} size={20} color={c.accent} />
++              <Icon name={paused ? 'mic' : 'pause'} size={20} color={c.accentInk} />
+             </Touchable>
+           ) : null}
+           {onStop ? (
+             <Touchable onPress={onStop} feedback="dim" noAutoHitSlop accessibilityLabel="Stop and review" style={styles.btn}>
+-              <Icon name="check" size={20} color={c.accent} />
++              <Icon name="check" size={20} color={c.accentInk} />
+             </Touchable>
+           ) : null}
+           <Touchable
+--- a/src/features/messaging/screens/ChatIdEventsScreen.tsx
++++ b/src/features/messaging/screens/ChatIdEventsScreen.tsx
+@@ -142,7 +142,7 @@
+   return (
+     <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.borderFaint }]}>
+       <View style={styles.cardTop}>
+-        <Icon name={ev.kind === 'MEETING_POINT' ? 'location' : 'calendar'} size={18} color={c.accent} />
++        <Icon name={ev.kind === 'MEETING_POINT' ? 'location' : 'calendar'} size={18} color={c.accentInk} />
+         <Text variant="headline" align="auto" style={styles.flex} numberOfLines={2}>{ev.title}</Text>
+         {ev.cancelled ? <Chip label="Cancelled" size="sm" tone="danger" /> : ev.ended ? <Chip label="Ended" size="sm" tone="neutral" /> : null}
+       </View>
+--- a/src/features/messaging/screens/ChatIdMediaScreen.tsx
++++ b/src/features/messaging/screens/ChatIdMediaScreen.tsx
+@@ -232,7 +232,7 @@
+           accessibilityLabel={`${live ? 'Live location' : loc.name || 'Shared location'}. ${live ? 'Open the message' : 'Open in maps'}`}
+           style={[styles.voiceRow, { borderBottomColor: c.separator }]}
+         >
+-          <Icon name="location" size={22} color={c.accent} filled />
++          <Icon name="location" size={22} color={c.accentInk} filled />
+           <View style={styles.flex}>
+             <Text variant="subhead" align="auto" numberOfLines={1}>{live ? 'Live location' : loc.name || 'Shared location'}</Text>
+             <Text variant="micro" tone="muted" align="ui" numberOfLines={1}>
+--- a/src/features/messaging/screens/ChatIdScreen.tsx
++++ b/src/features/messaging/screens/ChatIdScreen.tsx
+@@ -1380,8 +1380,8 @@
+               accessibilityLabel="Copy selected messages"
+               style={styles.selectAction}
+             >
+-              <Icon name="copy" size={22} color={c.accent} />
+-              <Text variant="caption" caps={false} weight="600" color={c.accent}>Copy</Text>
++              <Icon name="copy" size={22} color={c.accentInk} />
++              <Text variant="caption" caps={false} weight="600" color={c.accentInk}>Copy</Text>
+             </Touchable>
+             <Touchable
+               onPress={() => { if (selected.length) router.push(`/chat/forward?messageIds=${selected.join(',')}`) }}
+@@ -1390,8 +1390,8 @@
+               accessibilityLabel="Forward selected messages"
+               style={styles.selectAction}
+             >
+-              <Icon name="forwardMsg" size={22} color={c.accent} />
+-              <Text variant="caption" caps={false} weight="600" color={c.accent}>Forward</Text>
++              <Icon name="forwardMsg" size={22} color={c.accentInk} />
++              <Text variant="caption" caps={false} weight="600" color={c.accentInk}>Forward</Text>
+             </Touchable>
+             <Touchable
+               onPress={() => deleteSheet.open(selected)}
+@@ -1419,12 +1419,12 @@
+           )}
+           {attachDraft && !preview ? (
+             <View style={[styles.upRow, { borderTopColor: c.separator, backgroundColor: c.surface }]}>
+-              <Icon name="attachment" size={16} color={c.accent} />
++              <Icon name="attachment" size={16} color={c.accentInk} />
+               <Text variant="caption" caps={false} color={c.textSecondary} style={{ flex: 1 }} numberOfLines={1}>
+                 {attachDraft.assets.length === 1 ? '1 attachment not sent' : `${attachDraft.assets.length} attachments not sent`}
+               </Text>
+               <Touchable onPress={resumeAttachDraft} feedback="dim" accessibilityRole="button" accessibilityLabel="Review the attachments you did not send" hitSlop={8}>
+-                <Text variant="caption" caps={false} weight="600" color={c.accent}>Review</Text>
++                <Text variant="caption" caps={false} weight="600" color={c.accentInk}>Review</Text>
+               </Touchable>
+               <Touchable onPress={discardAttachDraft} feedback="dim" accessibilityRole="button" accessibilityLabel="Discard the attachments you did not send" hitSlop={8}>
+                 <Text variant="caption" caps={false} weight="600" color={c.danger}>Discard</Text>
+--- a/src/features/messaging/screens/ChatSettingsScreen.tsx
++++ b/src/features/messaging/screens/ChatSettingsScreen.tsx
+@@ -250,7 +250,7 @@
+           { backgroundColor: color, borderColor: selected ? t.colors.accent : t.colors.border, borderWidth: selected ? 2.5 : StyleSheet.hairlineWidth },
+         ]}
+       >
+-        {selected ? <Icon name="check" size={14} color={t.colors.accent} /> : null}
++        {selected ? <Icon name="check" size={14} color={t.colors.accentInk} /> : null}
+       </View>
+       <Text variant="micro" tone="muted" align="center" numberOfLines={1} style={styles.swatchCaption}>{label}</Text>
+     </Touchable>
+--- a/src/features/moderation/screens/AdminModerationInboxScreen.tsx
++++ b/src/features/moderation/screens/AdminModerationInboxScreen.tsx
+@@ -455,7 +455,7 @@
+       {selecting ? (
+         <View style={styles.check}>
+           {selected
+-            ? <Icon name="checkCircle" size={22} color={c.accent} filled />
++            ? <Icon name="checkCircle" size={22} color={c.accentInk} filled />
+             : <View style={[styles.hollow, { borderColor: c.borderStrong }]} />}
+         </View>
+       ) : (
+--- a/src/features/moderation/screens/AdminModerationScreen.tsx
++++ b/src/features/moderation/screens/AdminModerationScreen.tsx
+@@ -611,7 +611,7 @@
+       {selecting ? (
+         <View style={styles.check}>
+           {selected
+-            ? <Icon name="checkCircle" size={22} color={c.accent} filled />
++            ? <Icon name="checkCircle" size={22} color={c.accentInk} filled />
+             : <View style={[styles.hollow, { borderColor: c.borderStrong }]} />}
+         </View>
+       ) : (
+--- a/src/features/notifications/components/NotificationRow.tsx
++++ b/src/features/notifications/components/NotificationRow.tsx
+@@ -70,7 +70,7 @@
+         {selectionMode ? (
+           <View style={styles.checkbox}>
+             {selected
+-              ? <Icon name="checkCircle" size={22} filled color={c.accent} />
++              ? <Icon name="checkCircle" size={22} filled color={c.accentInk} />
+               : <View style={[styles.emptyCheck, { borderColor: c.borderStrong }]} />}
+           </View>
+         ) : null}
+--- a/src/features/notifications/components/TypeFilterSheet.tsx
++++ b/src/features/notifications/components/TypeFilterSheet.tsx
+@@ -133,7 +133,7 @@
+                   </View>
+                   <Text variant="body" align="ui" numberOfLines={1} style={styles.flex}>{typeLabel(type)}</Text>
+                   {on
+-                    ? <Icon name="checkCircle" size={22} filled color={c.accent} />
++                    ? <Icon name="checkCircle" size={22} filled color={c.accentInk} />
+                     : <View style={[styles.emptyCheck, { borderColor: c.borderStrong }]} />}
+                 </Touchable>
+               )
+--- a/src/features/posts/components/CommentRow.tsx
++++ b/src/features/posts/components/CommentRow.tsx
+@@ -267,7 +267,7 @@
+       style={[styles.wrap, comment.pending ? styles.pending : null]}
+     >
+       <Animated.View style={[styles.swipeHint, hint]}>
+-        <Icon name="reply" size={16} color={c.accent} />
++        <Icon name="reply" size={16} color={c.accentInk} />
+       </Animated.View>
+       <GestureDetector gesture={swipe}>{body}</GestureDetector>
+     </Touchable>
+--- a/src/features/posts/screens/ComposeScreen.tsx
++++ b/src/features/posts/screens/ComposeScreen.tsx
+@@ -982,7 +982,7 @@
+               <Text variant="bodyStrong">{opt.label}</Text>
+               <Text variant="footnote" tone="muted" style={{ marginTop: space.xxs }}>{opt.note}</Text>
+             </View>
+-            {value === opt.value ? <Icon name="checkCircle" size={20} color={c.accent} filled /> : null}
++            {value === opt.value ? <Icon name="checkCircle" size={20} color={c.accentInk} filled /> : null}
+           </Touchable>
+         ))}
+       </View>
+--- a/src/features/posts/screens/PostIdEditScreen.tsx
++++ b/src/features/posts/screens/PostIdEditScreen.tsx
+@@ -338,7 +338,7 @@
+                 <Text variant="bodyStrong">{opt.label}</Text>
+                 <Text variant="footnote" tone="muted" style={{ marginTop: space.xxs }}>{opt.note}</Text>
+               </View>
+-              {visibility === opt.value ? <Icon name="checkCircle" size={20} color={c.accent} filled /> : null}
++              {visibility === opt.value ? <Icon name="checkCircle" size={20} color={c.accentInk} filled /> : null}
+             </Touchable>
+           ))}
+         </View>
+--- a/src/features/profiles/components/ProfileCards.tsx
++++ b/src/features/profiles/components/ProfileCards.tsx
+@@ -200,7 +200,7 @@
+         <Card variant="outlined">
+           <View style={{ padding: space.md2, gap: space.xs2 }}>
+             <View style={styles.metaRow}>
+-              <Icon name="qna" size={13} color={t.colors.accent} />
++              <Icon name="qna" size={13} color={t.colors.accentInk} />
+               <Text variant="micro" tone="accent">Question</Text>
+               {item?.hasAcceptedAnswer ? (
+                 <>
+--- a/src/features/profiles/components/ReportSheet.tsx
++++ b/src/features/profiles/components/ReportSheet.tsx
+@@ -105,7 +105,7 @@
+                 ]}
+               >
+                 <Text variant="body" align="ui" style={{ flex: 1 }}>{label}</Text>
+-                {selected ? <Icon name="checkCircle" size={20} color={t.colors.accent} filled /> : null}
++                {selected ? <Icon name="checkCircle" size={20} color={t.colors.accentInk} filled /> : null}
+               </Touchable>
+             )
+           })}
+--- a/src/features/profiles/screens/FollowRequestsScreen.tsx
++++ b/src/features/profiles/screens/FollowRequestsScreen.tsx
+@@ -48,7 +48,7 @@
+       <View style={{ flex: 1 }}>
+         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
+           <Text variant="bodyStrong" align="ui" numberOfLines={1} style={{ flexShrink: 1 }}>{item.displayName || item.username}</Text>
+-          {item.verified ? <Icon name="verified" size={14} color={t.colors.accent} filled /> : null}
++          {item.verified ? <Icon name="verified" size={14} color={t.colors.accentInk} filled /> : null}
+         </View>
+         <Text variant="footnote" tone="muted" align="ui" numberOfLines={1}>
+           {`⁦@${item.username}⁩`}{tab === 'incoming' && item.followState === 'FOLLOWS_YOU' ? ' · follows you' : ''}
+--- a/src/features/qna/components/AnswerCard.tsx
++++ b/src/features/qna/components/AnswerCard.tsx
+@@ -158,7 +158,7 @@
+         <View style={{ marginTop: space.xs }}>
+           {!p.expandedReplies ? (
+             <Touchable onPress={p.onExpandReplies} feedback="dim" noAutoHitSlop style={styles.expander}>
+-              <Icon name="down" size={15} color={c.accent} />
++              <Icon name="down" size={15} color={c.accentInk} />
+               <Text variant="footnote" weight="600" tone="accent" align="ui">
+                 View {answer.replyCount} {answer.replyCount === 1 ? 'reply' : 'replies'}
+               </Text>
+--- a/src/features/qna/components/AnswerMedia.tsx
++++ b/src/features/qna/components/AnswerMedia.tsx
+@@ -184,7 +184,7 @@
+           feedback="scale"
+           style={[styles.linkChip, { backgroundColor: t.colors.surfaceSunken, borderColor: t.colors.borderFaint }]}
+         >
+-          <Icon name="globe" size={12} color={t.colors.accent} />
++          <Icon name="globe" size={12} color={t.colors.accentInk} />
+           <Text variant="caption" tone="accent" numberOfLines={1}>{hostOf(url)}</Text>
+         </Touchable>
+       ))}
+--- a/src/features/qna/components/QnaState.tsx
++++ b/src/features/qna/components/QnaState.tsx
+@@ -217,7 +217,7 @@
+           },
+         ]}
+       >
+-        <Icon name={glyph} size={compact ? 24 : 30} color={t.colors.accent} />
++        <Icon name={glyph} size={compact ? 24 : 30} color={t.colors.accentInk} />
+       </View>
+       <Text variant={compact ? 'headline' : 'title3'} align="center">{title}</Text>
+       {body ? (
+--- a/src/features/qna/components/QuestionCard.tsx
++++ b/src/features/qna/components/QuestionCard.tsx
+@@ -117,7 +117,7 @@
+ 
+       {showSavedAt && question.savedAt ? (
+         <View style={[styles.savedRow, { borderTopColor: c.separator }]}>
+-          <Icon name="bookmark" size={12} color={c.accent} filled />
++          <Icon name="bookmark" size={12} color={c.accentInk} filled />
+           <Text variant="footnote" tone="faint" align="ui">Saved {relative(question.savedAt)}</Text>
+         </View>
+       ) : null}
+--- a/src/features/research/components/CommentComposer.tsx
++++ b/src/features/research/components/CommentComposer.tsx
+@@ -248,7 +248,7 @@
+ 
+       {voice ? (
+         <View style={styles.attachRow}>
+-          <Icon name="mic" size={16} color={c.accent} />
++          <Icon name="mic" size={16} color={c.accentInk} />
+           <Text variant="caption" tone="muted" style={styles.flex}>Voice note ready</Text>
+           <Touchable onPress={() => setVoice(null)} feedback="dim" accessibilityLabel="Remove voice note">
+             <Icon name="close" size={15} color={c.textMuted} />
+--- a/src/features/research/components/ResearchActionBar.tsx
++++ b/src/features/research/components/ResearchActionBar.tsx
+@@ -151,11 +151,11 @@
+           feedback="dim"
+           style={styles.publishRow}
+         >
+-          <Icon name="upload" size={18} color={c.accent} />
++          <Icon name="upload" size={18} color={c.accentInk} />
+           <Text variant="subhead" weight="600" tone="accent" align="ui" style={styles.flex}>
+             Publish to enable reactions, comments and downloads
+           </Text>
+-          <Icon name="forward" size={16} color={c.accent} />
++          <Icon name="forward" size={16} color={c.accentInk} />
+         </Touchable>
+       )
+     }
+--- a/src/features/research/components/states.tsx
++++ b/src/features/research/components/states.tsx
+@@ -162,7 +162,7 @@
+   return (
+     <View style={[styles.center, { padding: space.xxxl, paddingVertical: 44, gap: space.xs2 }]}>
+       <View style={[styles.plate, { backgroundColor: t.colors.accentSoft }]}>
+-        <Icon name="person" size={26} color={t.colors.accent} />
++        <Icon name="person" size={26} color={t.colors.accentInk} />
+       </View>
+       <Text variant="title3" align="center">Sign in first</Text>
+       <Text variant="callout" tone="muted" align="center" style={{ maxWidth: 300, marginTop: space.xxs }}>{message}</Text>
+--- a/src/features/research/screens/ResearchComposeScreen.tsx
++++ b/src/features/research/screens/ResearchComposeScreen.tsx
+@@ -338,7 +338,7 @@
+               onChange={v => set('bodyFormat', v as BodyFormat)}
+             />
+             <Touchable onPress={() => setPreview(v => !v)} feedback="dim" style={styles.previewToggle}>
+-              <Icon name={preview ? 'edit' : 'eye'} size={15} color={c.accent} />
++              <Icon name={preview ? 'edit' : 'eye'} size={15} color={c.accentInk} />
+               <Text variant="subhead" tone="accent">{preview ? 'Back to editing' : 'Preview'}</Text>
+             </Touchable>
+ 
+--- a/src/features/research/screens/ResearchIdShareScreen.tsx
++++ b/src/features/research/screens/ResearchIdShareScreen.tsx
+@@ -231,7 +231,7 @@
+                 accessibilityLabel="Copy citation"
+                 style={[styles.copyPin, { backgroundColor: c.surface }]}
+               >
+-                <Icon name="copy" size={14} color={c.accent} />
++                <Icon name="copy" size={14} color={c.accentInk} />
+               </Touchable>
+             </View>
+ 
+--- a/src/features/search/components/EngineRows.tsx
++++ b/src/features/search/components/EngineRows.tsx
+@@ -132,7 +132,7 @@
+         <View style={styles.body}>
+           <View style={styles.metaLine}>
+             <Text variant="bodyStrong" numberOfLines={1} style={styles.shrink}>{person.displayName}</Text>
+-            {person.verified ? <Icon name="verified" size={14} color={t.colors.accent} filled /> : null}
++            {person.verified ? <Icon name="verified" size={14} color={t.colors.accentInk} filled /> : null}
+           </View>
+           <Text variant="footnote" tone="muted" numberOfLines={1}>@{person.handle}</Text>
+         </View>
+@@ -152,7 +152,7 @@
+   return (
+     <TouchableRow onPress={() => onOpen(tag.key)} accessibilityLabel={`Tag ${tag.key}, ${sc('tag.page.posts', tag.postCount)}`}>
+       <View style={[styles.row, styles.center, { paddingHorizontal: t.layout.screenPadding }]}>
+-        <View style={[styles.disc, { backgroundColor: t.colors.accentSoft }]}><Icon name="hash" size={18} color={t.colors.accent} /></View>
++        <View style={[styles.disc, { backgroundColor: t.colors.accentSoft }]}><Icon name="hash" size={18} color={t.colors.accentInk} /></View>
+         <View style={styles.body}>
+           <Text variant="bodyStrong" numberOfLines={1}>{tag.displayName}</Text>
+           <Text variant="footnote" tone="muted">{sc('tag.page.posts', tag.postCount)}</Text>
+@@ -178,7 +178,7 @@
+     <View style={{ paddingHorizontal: t.layout.screenPadding, paddingVertical: space.md }}>
+       <TouchableRow onPress={() => onOpen(tag.key)} accessibilityLabel={`Tag ${tag.key}`}>
+         <View style={[styles.tagCard, { backgroundColor: t.colors.accentSoft, ...setback(t.shape.card) }]}>
+-          <View style={[styles.disc, { backgroundColor: t.colors.surface }]}><Icon name="hash" size={20} color={t.colors.accent} /></View>
++          <View style={[styles.disc, { backgroundColor: t.colors.surface }]}><Icon name="hash" size={20} color={t.colors.accentInk} /></View>
+           <View style={styles.body}>
+             <Text variant="headline" numberOfLines={1}>{tag.displayName}</Text>
+             <Text variant="footnote" tone="muted">
+@@ -237,7 +237,7 @@
+       accessibilityRole="summary"
+       style={[styles.support, { marginHorizontal: t.layout.screenPadding, backgroundColor: t.colors.accentSoft, ...setback(t.shape.card) }]}
+     >
+-      <Icon name="info" size={18} color={t.colors.accent} />
++      <Icon name="info" size={18} color={t.colors.accentInk} />
+       <View style={styles.body}>
+         {title ? <Text variant="subhead" weight="700" align="auto">{title}</Text> : null}
+         {text ? <Text variant="subhead" align="auto">{text}</Text> : null}
+--- a/src/features/search/components/TagChipInput.tsx
++++ b/src/features/search/components/TagChipInput.tsx
+@@ -177,7 +177,7 @@
+           {!exact ? (
+             <TouchableRow onPress={() => commit(typed)}>
+               <View style={styles.row}>
+-                <Icon name="add" size={18} color={c.accent} />
++                <Icon name="add" size={18} color={c.accentInk} />
+                 <Text variant="callout" tone="accent" align="ui" numberOfLines={1} style={styles.flex}>
+                   Create #{typed}
+                 </Text>
+--- a/src/features/search/screens/SearchHistoryScreen.tsx
++++ b/src/features/search/screens/SearchHistoryScreen.tsx
+@@ -445,7 +445,7 @@
+           <Icon
+             name={row.type === 'HASHTAG_SEARCH' ? 'hash' : row.type === 'MENTION_LOOKUP' ? 'at' : 'search'}
+             size={16}
+-            color={c.accent}
++            color={c.accentInk}
+           />
+         </View>
+         <View style={styles.flex}>
+--- a/src/features/settings/screens/SettingsMessagingScreen.tsx
++++ b/src/features/settings/screens/SettingsMessagingScreen.tsx
+@@ -311,7 +311,7 @@
+           justifyContent: 'center',
+         }}
+       >
+-        {active ? <Icon name="check" size={18} color={c.accent} /> : null}
++        {active ? <Icon name="check" size={18} color={c.accentInk} /> : null}
+       </View>
+       <Text variant="micro" tone={active ? 'default' : 'muted'} align="center" numberOfLines={1}>
+         {label}
+--- a/src/features/settings/screens/SettingsNotificationsDndScreen.tsx
++++ b/src/features/settings/screens/SettingsNotificationsDndScreen.tsx
+@@ -472,7 +472,7 @@
+             <Text variant="body" align="ui">{id.replace(/_/g, ' ')}</Text>
+             <Text variant="caption" tone="faint" align="ui">{nowIn(id)}</Text>
+           </View>
+-          {id === selected ? <Icon name="check" size={18} color={t.colors.accent} /> : null}
++          {id === selected ? <Icon name="check" size={18} color={t.colors.accentInk} /> : null}
+         </Touchable>
+       ))}
+       {!rows.length ? (
+--- a/src/features/settings/screens/SettingsSafetyModerationScreen.tsx
++++ b/src/features/settings/screens/SettingsSafetyModerationScreen.tsx
+@@ -139,7 +139,7 @@
+       <ScreenScroll>
+         <View style={styles.hero}>
+           <View style={[styles.heroGlyph, { backgroundColor: c.accentSoft }]}>
+-            <Icon name="shield" size={30} color={c.accent} />
++            <Icon name="shield" size={30} color={c.accentInk} />
+           </View>
+           <Text variant="body" tone="secondary" align="ui" style={{ marginTop: space.lg }}>
+             {noun
+--- a/src/features/settings/screens/SettingsSafetyScreen.tsx
++++ b/src/features/settings/screens/SettingsSafetyScreen.tsx
+@@ -135,7 +135,7 @@
+             ]}
+           />
+           <View style={styles.cardHead}>
+-            <Icon name="shield" size={24} color={c.accent} />
++            <Icon name="shield" size={24} color={c.accentInk} />
+             <Text variant="headline" align="ui" style={styles.flex}>Automatic content checks</Text>
+           </View>
+           <Text variant="callout" tone="secondary" align="ui" style={{ marginTop: space.xs2 }}>
+--- a/src/features/settings/screens/SettingsSecurityPhoneScreen.tsx
++++ b/src/features/settings/screens/SettingsSecurityPhoneScreen.tsx
+@@ -424,7 +424,7 @@
+           <Text variant="body">{flagOf(row.iso2)}</Text>
+           <Text variant="body" align="ui" style={{ flex: 1 }} numberOfLines={1}>{row.name}</Text>
+           <Text variant="callout" tone="muted">+{row.dial}</Text>
+-          {row.iso2 === selected ? <Icon name="check" size={18} color={t.colors.accent} /> : null}
++          {row.iso2 === selected ? <Icon name="check" size={18} color={t.colors.accentInk} /> : null}
+         </Touchable>
+       ))}
+     </Sheet>
+--- a/src/features/topics/screens/TagsScreen.tsx
++++ b/src/features/topics/screens/TagsScreen.tsx
+@@ -317,7 +317,7 @@
+               knows tags that exist, and a brand-new one is still a valid feed. */}
+           <TouchableRow onPress={() => onOpen(norm)}>
+             <View style={[styles.row, { paddingHorizontal: t.layout.screenPadding, height: 52, gap: space.md }]}>
+-              <Icon name="hash" size={19} color={t.colors.accent} />
++              <Icon name="hash" size={19} color={t.colors.accentInk} />
+               <Text variant="body" numberOfLines={1} style={styles.flex}>Go to #{norm}</Text>
+               <Icon name={t.isRTL ? 'back' : 'forward'} size={16} color={t.colors.textFaint} />
+             </View>
+--- a/src/shared/navigation/TabBar.tsx
++++ b/src/shared/navigation/TabBar.tsx
+@@ -214,7 +214,7 @@
+             <Avatar uri={user?.profileImage} name={user?.displayName || user?.full} seed={user?.id} size={25} />
+           </View>
+         ) : (
+-          <Icon name={meta.icon} size={25} filled={focused} color={focused ? c.accent : c.textMuted} />
++          <Icon name={meta.icon} size={25} filled={focused} color={focused ? c.accentInk : c.textMuted} />
+         )}
+ 
+         <TabBadge count={badge} />
+@@ -225,7 +225,7 @@
+           Text primitive leaves Arabic script untransformed. */}
+       <View style={{ height: t.type.micro.lineHeight, marginTop: space.xxs }}>
+         {focused ? (
+-          <Text variant="micro" color={c.accent} align="center" numberOfLines={1}>
++          <Text variant="micro" color={c.accentInk} align="center" numberOfLines={1}>
+             {meta.label}
+           </Text>
+         ) : null}
+--- a/src/shared/theme/colors.ts
++++ b/src/shared/theme/colors.ts
+@@ -89,6 +89,10 @@
+   /** Search-match marker. A soft tint of the Oxford Blue family — NEVER the usual yellow highlighter (brand rule). */
+   searchHighlight: string
+   accentText: string
++  /** The accent used as INK (icons, labels, checks, spinners). `accent` is a
++   *  PLATE colour — fine as ink on white, near-invisible on the dark grounds.
++   *  Same as `accent` in light; `accentText` in dark (UI-M-018). Derived. */
++  accentInk: string
+   /** Links, interactive icons, focus rings, the STANDARD verify seal. */
+   link: string
+   /** Oxford Sky — accents that sit on a dark/navy plate (rings, quotes,
+@@ -205,6 +209,7 @@
+   accentSofter: 'rgba(31,78,126,0.07)',
+   searchHighlight: 'rgba(0,33,71,0.14)',      // Oxford Blue #002147 at 14% — spec §9 / backend doc §7
+   accentText: '#1F4E7E',               // 7.2:1 on white
++  accentInk: '#002147',                // = accent (ink on white)
+   link: '#1F4E7E',
+   sky: '#B9D6F2',                      // fixed, both schemes
+ 
+@@ -306,6 +311,7 @@
+   accentSofter: 'rgba(143,184,224,0.10)',
+   searchHighlight: 'rgba(120,170,230,0.28)',  // lifted blue tint on dark
+   accentText: '#8FB8E0',               // 7:1 on body
++  accentInk: '#8FB8E0',                // = accentText (accent is a plate here)
+   link: '#8FB8E0',
+   sky: '#B9D6F2',                      // fixed, both schemes
+ 
+--- a/src/shared/theme/ThemeProvider.tsx
++++ b/src/shared/theme/ThemeProvider.tsx
+@@ -237,6 +237,8 @@
+     let colors = palettes[scheme]
+     if (prefs.highContrast) colors = harden(colors)
+     colors = recolor(colors, prefs.accentColor)
++    /* UI-M-018: ink follows whatever accent/accentText the steps above chose. */
++    colors = { ...colors, accentInk: scheme === 'dark' ? colors.accentText : colors.accent }
+ 
+     const isRTL = prefs.language === 'AR' || prefs.language === 'KU'
+     const densityScale = prefs.density === 'COMPACT' ? 0.82 : 1
+--- a/src/shared/ui/ListRow.tsx
++++ b/src/shared/ui/ListRow.tsx
+@@ -148,7 +148,7 @@
+         style,
+       ]}
+     >
+-      {selected ? <Selvedge color={c.accent} /> : null}
++      {selected ? <Selvedge color={c.accentInk} /> : null}
+       {leading ?? (icon ? (
+         <View
+           style={[
+@@ -241,7 +241,7 @@
+       )
+     }
+     case 'check':
+-      return accessory.checked ? <Icon name="check" size={20} color={c.accent} /> : <View style={{ width: 20 }} />
++      return accessory.checked ? <Icon name="check" size={20} color={c.accentInk} /> : <View style={{ width: 20 }} />
+     case 'radio':
+       return <RadioMark checked={accessory.checked} />
+     case 'badge':
+--- /dev/null
++++ b/src/shared/theme/__tests__/palette.test.mjs
+@@ -0,0 +1,54 @@
++// UI-integrity audit regression tests for the palettes (docs/ui-audit/DEFECTS.md UI-M-018, brand rule).
++// colors.ts imports React Native through tokens.ts, so the two palette blocks are read as SOURCE.
++// Run: node --test src/shared/theme/__tests__/palette.test.mjs
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { readFileSync } from 'node:fs'
++import { fileURLToPath } from 'node:url'
++
++const src = readFileSync(fileURLToPath(new URL('../colors.ts', import.meta.url)), 'utf8')
++const block = (name) => {
++  const start = src.indexOf(`export const ${name}: Palette = {`)
++  assert.ok(start >= 0, name)
++  const end = src.indexOf('\n}\n', start)
++  const out = {}
++  for (const m of src.slice(start, end).matchAll(/^\s+(\w+):\s*'(#[0-9A-Fa-f]{6})'/gm)) out[m[1]] = m[2]
++  return out
++}
++const light = block('lightPalette')
++const dark = block('darkPalette')
++const lum = (hex) => {
++  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
++    .map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
++  return 0.2126 * r + 0.7152 * g + 0.0722 * b
++}
++const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05) }
++
++test('accent used as INK is legible on both grounds (UI-M-018)', () => {
++  assert.ok(contrast(dark.accentInk, dark.bg) >= 4.5, `dark accentInk ${contrast(dark.accentInk, dark.bg).toFixed(2)}:1`)
++  assert.ok(contrast(dark.accentInk, dark.surface) >= 4.5)
++  assert.ok(contrast(light.accentInk, light.bg) >= 4.5)
++})
++
++test('light mode keeps the brand ink: accentInk === accent', () => {
++  assert.equal(light.accentInk, light.accent)
++})
++
++test('the dark accent is a PLATE, not ink — the reason the token exists', () => {
++  assert.ok(contrast(dark.accent, dark.bg) < 3, 'if this ever passes, accentInk could fall back to accent')
++})
++
++test('brand rule: no yellow / amber hue anywhere in the palettes', () => {
++  for (const [name, p] of [['light', light], ['dark', dark]]) {
++    for (const [k, hex] of Object.entries(p)) {
++      const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
++      const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2
++      const s = max === min ? 0 : (l > 0.5 ? (max - min) / (2 - max - min) : (max - min) / (max + min))
++      let h = 0
++      if (max !== min) h = max === r ? ((g - b) / (max - min)) % 6 : max === g ? (b - r) / (max - min) + 2 : (r - g) / (max - min) + 4
++      h = ((h * 60) + 360) % 360
++      const yellowish = h >= 29 && h <= 68 && s > 0.35 && l > 0.15 && l < 0.95
++      assert.ok(!yellowish, `${name}.${k} ${hex} is yellow/amber`)
++    }
++  }
++})

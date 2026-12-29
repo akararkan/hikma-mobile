@@ -1,0 +1,8 @@
+{
+  "name": "@nibras/signup-core",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Pure sign-up, interests and contact-discovery rules (docs/signup/BRIEF.md Appendix A and C) plus the built-in phone parser. The server's Java port must match golden.json and phone-vectors.json.",
+  "type": "module",
+  "main": "src/index.ts"
+}

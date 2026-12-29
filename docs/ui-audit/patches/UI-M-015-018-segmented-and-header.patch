@@ -1,0 +1,47 @@
+--- a/src/shared/ui/Screen.tsx
++++ b/src/shared/ui/Screen.tsx
+@@ -243,7 +243,7 @@
+               /* 'accent' = the full Oxford navy — the ACTIVE half of a toggle
+                  pair (Saved's grid/list); default stays the link-blue
+                  interactive ink, so the two states finally read apart. */
+-              color={a.tone === 'danger' ? c.danger : a.tone === 'accent' ? c.accent : undefined}
++              color={a.tone === 'danger' ? c.danger : a.tone === 'accent' ? c.accentInk : undefined}
+             />
+           ))}
+           {!list.length ? <View style={{ width: 8 }} /> : null}
+@@ -452,7 +452,7 @@
+     )
+   }
+ 
+-  return (
++  const track = (
+     <View
+       style={[
+         styles.track,
+@@ -461,7 +461,7 @@
+           ...setback(t.shape.buttonMd),
+           borderCurve: 'continuous' as const,
+         },
+-        style,
++        scrollable ? null : style,
+       ]}
+     >
+       <Animated.View
+@@ -485,6 +485,17 @@
+       {segments}
+     </View>
+   )
++  /* UI-M-015: a `scrollable` pill used to lay its natural-width cells in a plain
++     row — four labels on a 320pt phone (or at large text) ran off the screen
++     with no way to reach them (Tags, invite options). It scrolls now, like the
++     underline variant always did. The thumb still positions from each cell's
++     onLayout x, which is relative to the track inside the scroll content. */
++  if (!scrollable) return track
++  return (
++    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={style} contentContainerStyle={{ minWidth: '100%' }}>
++      {track}
++    </ScrollView>
++  )
+ }
+ 
+ /* ---------------------------------------------------------

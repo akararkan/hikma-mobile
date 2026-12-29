@@ -1,0 +1,8 @@
+{
+  "name": "@nibras/suggestions-core",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Pure suggestion ranking, eligibility and notification rules (docs/suggestions/BRIEF.md Appendix A). The server's Java port must match golden.json.",
+  "type": "module",
+  "main": "src/suggestions.ts"
+}

@@ -1,0 +1,8 @@
+/* HTTP driver for this feature's gateways — the real implementation behind
+   the contracts declared in ../types. Registered by src/composition. */
+import { media } from './media.js'
+import type { Gateways } from '@/shared/api/registry'
+
+export const httpGateways = {
+  media,
+} satisfies Pick<Gateways, 'media'>

@@ -1,0 +1,544 @@
+--- a/package.json
++++ b/package.json
+@@ -97,9 +97,10 @@
+     "check:a11y": "node scripts/check-a11y-scale.mjs",
+     "check:splash": "node scripts/check-splash.mjs",
+     "check:insets": "node scripts/check-insets.mjs",
++    "check:l10n": "node scripts/check-l10n.mjs",
+     "test:insets": "node --test src/shared/ui/__tests__/screenInsets.test.mjs",
+     "test:segmented": "node --test src/shared/ui/__tests__/segmentedGeometry.test.mjs",
+-    "check": "npm run typecheck && npm run check:routes && npm run check:arch && npm run check:a11y && npm run check:insets && npm run check:splash",
++    "check": "npm run typecheck && npm run check:routes && npm run check:arch && npm run check:a11y && npm run check:insets && npm run check:l10n && npm run check:splash",
+     "api:types": "npx --yes openapi-typescript \"${OPENAPI_URL:-$EXPO_PUBLIC_API_BASE_URL/v3/api-docs}\" -o src/shared/api/schema.ts",
+     "gen:routes": "node scripts/gen-routes.mjs",
+     "check:arch": "node scripts/check-architecture.mjs",
+@@ -108,7 +109,7 @@
+     "test:visual:smoke": "node tests/visual/run.mjs --tier smoke",
+     "test:qna": "node --test src/features/qna/lib/__tests__/",
+     "test:rbac": "node --test src/shared/lib/__tests__/roles.test.mjs",
+-    "test:style": "node --test src/shared/lib/__tests__/textScript.test.mjs src/shared/theme/__tests__/palette.test.mjs",
++    "test:style": "node --test src/shared/lib/__tests__/textScript.test.mjs src/shared/theme/__tests__/palette.test.mjs src/shared/theme/__tests__/contrast.test.mjs",
+     "test:media-layout": "node --test src/shared/lib/__tests__/mediaLayout.test.mjs src/shared/lib/__tests__/zoomMath.test.mjs src/features/media/lib/__tests__/layoutItems.test.mjs",
+     "test:sheet": "node --test src/shared/ui/__tests__/appSheetLogic.test.mjs",
+     "test:create": "node --test src/features/create/lib/",
+--- a/src/app/(auth)/_layout.tsx
++++ b/src/app/(auth)/_layout.tsx
+@@ -13,11 +13,14 @@
+ import { useAuthGate } from '@/shared/session/AuthContext'
+ import { WelcomeCurtain } from '@/shared/ui/brand/WelcomeCurtain'
+ import { takeBrandMoment } from '@/shared/lib/brandMoment'
++import { useLanguageChoice } from '@/shared/i18n/languageChoice'
++import LanguageChooserScreen from '@/features/auth/screens/LanguageChooserScreen'
+ 
+ export default function AuthLayout() {
+   const t = useTheme()
+   const gate = useAuthGate()
+   const pathname = usePathname()
++  const language = useLanguageChoice()
+ 
+   /* THE FAREWELL. A deliberate sign-out queues its moment (lib/brandMoment)
+      and the signed-in layout is gone by the time it could be shown, so it is
+@@ -42,13 +45,21 @@
+      to go but back to the door, because every step writes to the account. */
+   if (gate === 'deny' && pathname.startsWith('/onboarding')) return <Redirect href="/(auth)/sign-in" />
+ 
++  /* THE LANGUAGE COMES FIRST. Until the user has pressed Continue on the chooser once on this device, it stands in
++     for the whole signed-out stack — before sign-in, before sign-up — so the first words the app says are in a
++     language the user picked (localization brief §3.2). First-run setup is exempt: someone already inside
++     onboarding is past the door. Rendered instead of the Stack, not as a route, so there is nothing to navigate
++     back to and a deep link into this group still lands where it pointed once the choice is made. */
++  if (gate !== 'allow' && !language.confirmed && !pathname.startsWith('/onboarding')) return <LanguageChooserScreen />
++
+   return (
+     <>
+       <Stack
+         screenOptions={{
+           headerShown: false,
+           contentStyle: { backgroundColor: t.colors.bg },
+-          animation: t.prefs.reducedMotion ? 'none' : 'slide_from_right',
++          /* Screens enter from the END side: the right in English, the left in Arabic and Sorani. */
++          animation: t.prefs.reducedMotion ? 'none' : t.isRTL ? 'slide_from_left' : 'slide_from_right',
+         }}
+       >
+         <Stack.Screen name="sign-in" options={{ animation: 'fade' }} />
+--- a/src/features/settings/screens/SettingsLanguageScreen.tsx
++++ b/src/features/settings/screens/SettingsLanguageScreen.tsx
+@@ -1,10 +1,17 @@
+ /* =========================================================
+    Language.
+ 
+-   One field — `appearance.language` — with a consequence the
+-   label does not carry: choosing Arabic or Kurdish flips the
+-   app's reading direction.
++   One choice with two homes and a consequence the label does
++   not carry:
+ 
++   · it is saved ON THIS DEVICE (i18n/languageChoice.ts), which
++     is what the app follows first — so the signed-out screens
++     speak it too, and another device's choice cannot flip this
++     one;
++   · it is saved to the ACCOUNT (`appearance.language`), which is
++     what a device with no choice of its own follows;
++   · choosing Arabic or Kurdish flips the reading direction.
++
+    The design system handles that without a reload. Every
+    component uses logical properties and reads `dir` off the
+    theme, so the layout mirrors the moment this is written.
+@@ -15,35 +22,35 @@
+    explicit, separate action that says a restart is needed,
+    rather than being bundled into the language tap.
+ 
+-   What this does NOT do is translate the interface. The
+-   trilingual vocabularies (topics, madhhabs, policy documents)
+-   answer in the chosen language; the app's own strings are
+-   still English. Saying so here is better than letting people
+-   discover it by switching.
++   The languages come from the registry (i18n/core/locales.ts)
++   and are named in their OWN script, with the name in the
++   interface language under it. This screen's own words are in
++   the `language` namespace; the Arabic and Sorani there are
++   drafts for a native proofreader.
+    ========================================================= */
+ import React from 'react'
+ import { View } from 'react-native'
++import { useTranslation } from 'react-i18next'
+ import { api, errorText } from '@/shared/api'
+ import { useQueryClient } from '@tanstack/react-query'
+ import { useApiQuery } from '@/shared/query/hooks'
+ import { notifyPrefsChanged } from '@/shared/theme/prefs'
+ import { nativeRTL, useTheme } from '@/shared/theme/ThemeProvider'
+ import { space } from '@/shared/theme/tokens'
++import { appNameFor } from '@/shared/lib/brand'
++import { LOCALES, SUPPORTED, localeFromWire } from '@/shared/i18n/core/locales'
++import type { LocaleCode } from '@/shared/i18n/core/locales'
++import { getLanguageChoice, setLanguageChoice } from '@/shared/i18n/languageChoice'
+ import {
+   Callout, ConfirmSheet, GroupFooter, GroupLabel, Header, ListRow, RowGroup,
+   Screen, ScreenScroll, SkeletonList, useSheetState, toast,
+ } from '@/shared/ui'
+ 
+-/** [wire value, English name, endonym, RTL] */
+-const LANGUAGES: [string, string, string, boolean][] = [
+-  ['EN', 'English', 'English', false],
+-  ['AR', 'Arabic', 'العربية', true],
+-  ['KU', 'Kurdish (Sorani)', 'کوردیی ناوەندی', true],
+-]
+-
+ export default function LanguageSettings() {
+   const t = useTheme()
++  const { t: tr } = useTranslation()
+   const mirror = useSheetState<boolean>()
++  const app = appNameFor(t.language)
+ 
+   const qc = useQueryClient()
+   const APPEARANCE_KEY = ['settings', 'appearance'] as const
+@@ -52,12 +59,17 @@
+      hand-rolled `setData` the old useAsync version used. */
+   const patchCache = (fn: (prev: any) => any) =>
+     qc.setQueryData(APPEARANCE_KEY, (prev: any) => fn(prev ?? null))
+-  const [saving, setSaving] = React.useState<string | null>(null)
++  const [saving, setSaving] = React.useState<LocaleCode | null>(null)
+ 
+-  const write = async (value: string) => {
+-    setSaving(value)
++  const write = async (code: LocaleCode) => {
++    const value = LOCALES[code].wire
++    setSaving(code)
+     const previous = block.data
++    const previousChoice = getLanguageChoice()
++    const previousLocale = localeFromWire(t.language) ?? 'en'
+     patchCache(prev => ({ ...(prev || {}), language: value }))
++    /* The device follows its own choice first, so the tap applies now — strings and direction together. */
++    setLanguageChoice(code, { confirm: true })
+     try {
+       /* Merge patch — the appearance block carries theme, accent and density
+          too, and a whole-block write here would stamp this screen's idea of
+@@ -66,7 +78,9 @@
+       notifyPrefsChanged()
+     } catch (e) {
+       patchCache(() => previous ?? null)
+-      toast.error(errorText(e, 'Could not change the language.'))
++      /* The account kept its old value, so this device goes back to what it was showing. */
++      setLanguageChoice(previousChoice ?? previousLocale)
++      toast.error(errorText(e, tr('language.settings.saveFailed')))
+     } finally {
+       setSaving(null)
+     }
+@@ -75,71 +89,72 @@
+   if (block.loading) {
+     return (
+       <Screen background="sunken">
+-        <Header back title="Language" />
++        <Header back title={tr('language.settings.title')} />
+         <SkeletonList count={4} />
+       </Screen>
+     )
+   }
+ 
+-  /* The theme is the applied truth; the block is what is stored. They agree
+-     except in the moment between a failed write and its revert. */
+-  const current = String(block.data?.language || t.language || 'EN').toUpperCase()
+-  const rtlChosen = current === 'AR' || current === 'KU'
++  /* The theme is the applied truth — the device's choice, else the account's. */
++  const current: LocaleCode = localeFromWire(t.language) ?? 'en'
++  const rtlChosen = LOCALES[current].dir === 'rtl'
+   const nativeForced = nativeRTL.isForced()
+ 
+   return (
+     <Screen background="sunken">
+-      <Header back title="Language" />
++      <Header back title={tr('language.settings.title')} />
+       <ScreenScroll refreshing={block.refreshing} onRefresh={block.refresh}>
+-        <GroupLabel>Content language</GroupLabel>
+-        <RowGroup>
+-          {LANGUAGES.map(([value, name, endonym, rtl]) => (
+-            <ListRow
+-              key={value}
+-              title={name}
+-              subtitle={`${endonym}${rtl ? ' · right-to-left' : ''}`}
+-              disabled={!!saving}
+-              accessory={{ kind: 'radio', checked: current === value }}
+-              onPress={() => { if (current !== value) void write(value) }}
+-            />
+-          ))}
+-        </RowGroup>
+-        <GroupFooter>
+-          Topics, schools of thought and the policy documents are served in this
+-          language where a translation exists, and fall back to English where one
+-          doesn&apos;t. The sign-in screen is translated; the rest of the app&apos;s own
+-          buttons and labels are still English while translation rolls out.
+-        </GroupFooter>
++        <GroupLabel>{tr('language.settings.group')}</GroupLabel>
++        <View accessibilityRole="radiogroup" accessibilityLabel={tr('language.settings.group')}>
++          <RowGroup>
++            {SUPPORTED.map(code => {
++              const info = LOCALES[code]
++              const translated = tr(`language.name.${code}`)
++              const parts = [
++                translated === info.nativeName ? null : translated,
++                info.dir === 'rtl' ? tr('language.settings.rtl') : null,
++              ].filter(Boolean)
++              return (
++                <ListRow
++                  key={code}
++                  title={info.nativeName}
++                  subtitle={parts.length ? parts.join(' · ') : undefined}
++                  disabled={!!saving}
++                  accessory={{ kind: 'radio', checked: current === code }}
++                  accessibilityLanguage={info.bcp47}
++                  onPress={() => { if (current !== code) void write(code) }}
++                />
++              )
++            })}
++          </RowGroup>
++        </View>
++        <GroupFooter>{tr('language.settings.footer')}</GroupFooter>
+ 
+         {rtlChosen ? (
+           <View style={{ padding: t.layout.screenPadding, gap: space.md }}>
+-            <Callout tone="info" icon="language" title="The layout now reads right to left">
+-              Rows, chevrons and swipes have mirrored. Your own posts and messages
+-              keep their own direction — an English sentence stays left-aligned
+-              inside an Arabic interface, and the other way round.
++            <Callout tone="info" icon="language" title={tr('language.settings.rtlTitle')}>
++              {tr('language.settings.rtlBody')}
+             </Callout>
+ 
+             {!nativeForced ? (
+               <Callout
+                 tone="neutral"
+                 icon="devices"
+-                title="Deeper mirroring needs a restart"
+-                actionLabel="Mirror everything and restart"
++                title={tr('language.settings.nativeOffTitle')}
++                actionLabel={tr('language.settings.nativeOffAction')}
+                 onAction={() => mirror.open(true)}
+               >
+-                A few native pieces — the keyboard&apos;s return key, some system
+-                dialogs — only mirror after the app is fully restarted. Everything
+-                Nibras draws is already mirrored.
++                {tr('language.settings.nativeOffBody', { app })}
+               </Callout>
+             ) : (
+               <Callout
+                 tone="success"
+                 icon="check"
+-                title="Native mirroring is on"
+-                actionLabel="Turn it off"
++                title={tr('language.settings.nativeOnTitle')}
++                actionLabel={tr('language.settings.nativeOnAction')}
+                 onAction={() => mirror.open(false)}
+               >
+-                System components mirror along with the app.
++                {tr('language.settings.nativeOnBody')}
+               </Callout>
+             )}
+           </View>
+@@ -148,21 +163,19 @@
+             <Callout
+               tone="warning"
+               icon="warning"
+-              title="Native mirroring is still on"
+-              actionLabel="Turn it off"
++              title={tr('language.settings.nativeStaleTitle')}
++              actionLabel={tr('language.settings.nativeOnAction')}
+               onAction={() => mirror.open(false)}
+             >
+-              You&apos;re on a left-to-right language but the system is still mirrored
+-              from an earlier choice. Turning it off needs a restart.
++              {tr('language.settings.nativeStaleBody')}
+             </Callout>
+           </View>
+         ) : null}
+ 
+         {block.error ? (
+           <View style={{ padding: t.layout.screenPadding }}>
+-            <Callout tone="warning" actionLabel="Retry" onAction={block.reload}>
+-              Your saved language could not be loaded, so this screen is showing a
+-              default. Choosing one now would overwrite what is stored.
++            <Callout tone="warning" actionLabel={tr('common.retry')} onAction={block.reload}>
++              {tr('language.settings.loadFailed')}
+             </Callout>
+           </View>
+         ) : null}
+@@ -171,17 +184,15 @@
+       <ConfirmSheet
+         visible={mirror.visible}
+         onClose={mirror.close}
+-        title={mirror.payload ? 'Mirror the whole app?' : 'Stop mirroring the system?'}
+-        message="This changes how React Native itself lays out, so it only takes effect after you close and reopen Nibras. Nothing you have saved is affected."
+-        confirmLabel="Apply"
++        title={mirror.payload ? tr('language.settings.mirrorOnTitle') : tr('language.settings.mirrorOffTitle')}
++        message={tr('language.settings.mirrorMessage', { app })}
++        confirmLabel={tr('language.settings.apply')}
+         icon="refresh"
+         onConfirm={() => {
+           const wanted = !!mirror.payload
+           mirror.close()
+           const needsReload = nativeRTL.force(wanted)
+-          toast.info(needsReload
+-            ? 'Close and reopen Nibras for the change to take effect.'
+-            : 'Already set that way.')
++          toast.info(needsReload ? tr('language.settings.reopen', { app }) : tr('language.settings.alreadySet'))
+         }}
+       />
+     </Screen>
+--- a/src/shared/i18n/index.ts
++++ b/src/shared/i18n/index.ts
+@@ -14,37 +14,36 @@
+    is exported for the few places that need to know without a
+    theme in scope.
+ 
+-   First paint: the device locale picks the starting language
+-   until the account's preference loads (`expo-localization`).
++   First paint: the language chosen in the app on this device,
++   else the device locale (i18n/languageChoice.ts), until the
++   account's preference loads.
+    ========================================================= */
+ import i18n from 'i18next'
+ import { initReactI18next } from 'react-i18next'
+-import { getLocales } from '@/shared/device/localization'
+ import en from '@/shared/i18n/locales/en'
+ import ar from '@/shared/i18n/locales/ar'
+ import ckb from '@/shared/i18n/locales/ckb'
++import { LOCALES, isLocaleCode, localeFromWire } from './core/locales.ts'
++import type { LocaleCode } from './core/locales.ts'
++import { effectiveLocale } from './languageChoice.ts'
+ 
+-export type AppLanguage = 'en' | 'ar' | 'ckb'
++/** The languages the app speaks — the registry's list (core/locales.ts), not a second copy. */
++export type AppLanguage = LocaleCode
+ 
+ /** Wire value (`appearance.language`) → i18next code. */
+-const FROM_WIRE: Record<string, AppLanguage> = { EN: 'en', AR: 'ar', KU: 'ckb' }
+-const RTL = new Set<AppLanguage>(['ar', 'ckb'])
+-
+ export function languageFromWire(wire: string | null | undefined): AppLanguage {
+-  return FROM_WIRE[String(wire || '').toUpperCase()] ?? 'en'
++  return localeFromWire(wire) ?? 'en'
+ }
+ 
+ export function isRtl(lang: AppLanguage = i18n.language as AppLanguage): boolean {
+-  return RTL.has(lang)
++  return isLocaleCode(lang) && LOCALES[lang].dir === 'rtl'
+ }
+ 
++/* First paint, before any account block is known: the language chosen in the app on this device, else the device
++   language, else English. A device set to plain `ku` is NOT assumed to be Sorani (it is Kurmanji as often); the
++   first-run chooser asks. */
+ function deviceLanguage(): AppLanguage {
+-  try {
+-    const code = getLocales()[0]?.languageCode?.toLowerCase()
+-    if (code === 'ar') return 'ar'
+-    if (code === 'ckb' || code === 'ku') return 'ckb'
+-  } catch { /* no locale module — fall through to English */ }
+-  return 'en'
++  return effectiveLocale(null)
+ }
+ 
+ void i18n.use(initReactI18next).init({
+--- a/src/shared/i18n/locales/ar.ts
++++ b/src/shared/i18n/locales/ar.ts
+@@ -2,6 +2,7 @@
+ import { notifAr } from './ns/notif.ts'
+ import { shareAr } from './ns/share.ts'
+ import { chatAr } from './ns/chat.ts'
++import { languageAr } from './ns/language.ts'
+ 
+ const ar: Resources = {
+   common: {
+@@ -594,6 +595,8 @@
+   caption: { expand: 'عرض التعليق كاملًا', collapse: 'طيّ التعليق' },
+   shareui: shareAr,
+   chatui: chatAr,
++  /* First-run language chooser and Settings → Language. ⚠ ar/ckb are DRAFTS for native proofreading. */
++  language: languageAr,
+ }
+ 
+ export default ar
+--- a/src/shared/i18n/locales/ckb.ts
++++ b/src/shared/i18n/locales/ckb.ts
+@@ -2,6 +2,7 @@
+ import { notifCkb } from './ns/notif.ts'
+ import { shareCkb } from './ns/share.ts'
+ import { chatCkb } from './ns/chat.ts'
++import { languageCkb } from './ns/language.ts'
+ 
+ /* Sorani Kurdish. */
+ const ckb: Resources = {
+@@ -595,6 +596,8 @@
+   caption: { expand: 'نووسراوەکە بە تەواوی پیشان بدە', collapse: 'نووسراوەکە کۆبکەرەوە' },
+   shareui: shareCkb,
+   chatui: chatCkb,
++  /* First-run language chooser and Settings → Language. ⚠ ar/ckb are DRAFTS for native proofreading. */
++  language: languageCkb,
+ }
+ 
+ export default ckb
+--- a/src/shared/i18n/locales/en.ts
++++ b/src/shared/i18n/locales/en.ts
+@@ -1,6 +1,7 @@
+ import { notifEn } from './ns/notif.ts'
+ import { shareEn } from './ns/share.ts'
+ import { chatEn } from './ns/chat.ts'
++import { languageEn } from './ns/language.ts'
+ /* English is the source of truth — the other locales are typed against it,
+    so a key missing in ar/ckb is a compile error, not a blank label. */
+ const en = {
+@@ -595,6 +596,8 @@
+   caption: { expand: 'Expand caption', collapse: 'Collapse caption' },
+   shareui: shareEn,
+   chatui: chatEn,
++  /* First-run language chooser and Settings → Language. ⚠ ar/ckb are DRAFTS for native proofreading. */
++  language: languageEn,
+ } as const
+ 
+ export default en
+--- a/src/shared/theme/ThemeProvider.tsx
++++ b/src/shared/theme/ThemeProvider.tsx
+@@ -34,6 +34,7 @@
+   type ResolvedPrefs, type ThemeChoice,
+ } from '@/shared/theme/prefs'
+ import { useOsA11y, type OsA11y } from '@/shared/theme/osA11y'
++import { effectiveWireLanguage, useLanguageChoice } from '@/shared/i18n/languageChoice'
+ 
+ export type Direction = 'ltr' | 'rtl'
+ 
+@@ -204,11 +205,23 @@
+   const osA11y = useOsA11y()
+   /* Boot from the cache so the first frame is already correct. */
+   const [stored, setStored] = React.useState<ResolvedPrefs>(() => readCachedPrefs() ?? DEFAULT_PREFS)
++  /* Whether `stored` is a real account block or only the defaults: the defaults say English, and "nobody has
++     said anything yet" must not outrank the device language. */
++  const [hasAccountBlock, setHasAccountBlock] = React.useState<boolean>(() => readCachedPrefs() != null)
++  const languageChoice = useLanguageChoice()
+ 
+   /* What the rest of the app means by "the user's preferences": their account
+-     block with the phone's own settings already folded in. */
+-  const prefs = React.useMemo(() => foldOsA11y(stored, osA11y), [stored, osA11y])
++     block with the phone's own settings already folded in.
+ 
++     LANGUAGE has its own precedence (i18n/languageChoice.ts): the language chosen in the app on this device,
++     then the account's, then the device's, then English. Deciding it here — the one place `language` enters the
++     theme — is what keeps strings, direction, fonts and the API language header from ever disagreeing. */
++  const prefs = React.useMemo(() => {
++    const folded = foldOsA11y(stored, osA11y)
++    const language = effectiveWireLanguage(hasAccountBlock ? stored.language : null, languageChoice.choice)
++    return language === folded.language ? folded : { ...folded, language }
++  }, [stored, osA11y, hasAccountBlock, languageChoice.choice])
++
+   /* The synchronous readers (prefersReducedMotion, prefersHaptics) answer
+      from this — so they see the folded value too, not just the account one. */
+   React.useEffect(() => { adoptPrefs(prefs) }, [prefs])
+@@ -216,7 +229,7 @@
+   const refreshPrefs = React.useCallback(async () => {
+     const next = await loadPrefs()
+     /* A failed refresh must never revert the user to defaults. */
+-    if (next) setStored(next)
++    if (next) { setStored(next); setHasAccountBlock(true) }
+   }, [])
+ 
+   /* Re-read whenever a cosmetic write announces itself. */
+--- a/src/shared/ui/ListRow.tsx
++++ b/src/shared/ui/ListRow.tsx
+@@ -58,12 +58,16 @@
+   flush?: boolean
+   style?: StyleProp<ViewStyle>
+   minHeight?: number
++  /** BCP 47 tag of the row's OWN text when it is not in the interface language — a language's name in its own
++   *  script on the language list. The screen reader then reads it with that language's voice (iOS; Android
++   *  ignores the hint). */
++  accessibilityLanguage?: string
+ }
+ 
+ export function ListRow({
+   title, subtitle, description, icon, iconTone = 'neutral', leading,
+   accessory = { kind: 'none' }, onPress, onLongPress, destructive, disabled,
+-  flush, style, minHeight,
++  flush, style, minHeight, accessibilityLanguage,
+ }: ListRowProps) {
+   const t = useTheme()
+   const c = t.colors
+@@ -195,6 +199,7 @@
+       accessibilityRole={a11yRole}
+       accessibilityState={a11yState}
+       accessibilityLabel={a11yLabel}
++      accessibilityLanguage={accessibilityLanguage}
+     >
+       {body}
+     </TouchableRow>
+--- a/src/shared/ui/Wordmark.tsx
++++ b/src/shared/ui/Wordmark.tsx
+@@ -37,7 +37,7 @@
+    same rule every other animation in this app obeys.
+    ========================================================= */
+ import React from 'react'
+-import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native'
++import { StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle, Platform } from 'react-native'
+ import Animated, {
+   Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming,
+ } from 'react-native-reanimated'
+@@ -342,7 +342,7 @@
+   const markInk = ink ?? t.colors.text
+ 
+   const lockup = (
+-    <View style={[styles.row, style]}>
++    <View style={[styles.row, LTR, style]} {...LTR_ON_WEB}>
+       {/* THE SEAT — plain, untransformed, and the only thing that carries the
+           mark's layout. It exists so `measureInWindow` can be trusted: the
+           animation lives on the child, so this rect is where the letter is
+@@ -456,6 +456,14 @@
+     </Touchable>
+   )
+ }
++
++/* A BRAND MARK IS NEVER MIRRORED. The lockup is the Latin name, N first; without a direction of its own the row
++   follows the interface and an Arabic or Sorani screen draws it back to front ("brasN"). Kept out of
++   StyleSheet.create because react-native-web's validator does not know `direction` there. The web renderer also
++   needs the `dir` attribute: it resolves start/end from that, not from the CSS direction (the same reason
++   src/app/_layout.tsx sets it on the root). */
++const LTR = { direction: 'ltr' } as const
++const LTR_ON_WEB: object = Platform.OS === 'web' ? { dir: 'ltr' } : {}
+ 
+ const styles = StyleSheet.create({
+   /* flex-end, so the mark's cropped bottom meets the type's box bottom; the

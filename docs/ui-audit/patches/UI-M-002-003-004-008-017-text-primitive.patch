@@ -1,0 +1,216 @@
+--- a/src/shared/ui/Text.tsx
++++ b/src/shared/ui/Text.tsx
+@@ -21,6 +21,7 @@
+    Latin-only transforms.
+    ========================================================= */
+ import React from 'react'
++import { ARABIC, contentDirection, isArabicScript, plainTextOf } from '@/shared/lib/textScript'
+ import { Text as RNText, type TextProps as RNTextProps, type TextStyle, StyleSheet } from 'react-native'
+ import { useTheme, autoAlign } from '@/shared/theme/ThemeProvider'
+ import type { TypeKey } from '@/shared/theme/tokens'
+@@ -31,15 +32,9 @@
+ let fontsReady = false
+ export function setFontsReady(ok: boolean) { fontsReady = ok }
+ 
+-/* First strong character decides the script of a run — the same contract as
+-   autoAlign / the web's dir="auto". */
+-const STRONG = /[\p{L}]/u
+-const ARABIC = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/
+-export function isArabicScript(s: string | null | undefined): boolean {
+-  if (!s) return false
+-  const m = STRONG.exec(s)
+-  return !!m && ARABIC.test(m[0])
+-}
++/* Script detection lives in a pure module so it is unit-tested; re-exported
++   here because callers import `isArabicScript` from the UI barrel. */
++export { isArabicScript, plainTextOf, contentDirection } from '@/shared/lib/textScript'
+ 
+ type Fam =
+   | { fontFamily: string }
+@@ -159,8 +154,13 @@
+                         : tone === 'overlay' ? c.overlayText
+                           : c.text)
+ 
+-  const content = typeof children === 'string' ? children : null
++  const content = plainTextOf(children)
+   const arabic = isArabicScript(content) || (align === 'auto' && !content && t.isRTL)
++  /* UI-M-008: a run that merely CONTAINS Arabic script ("right-to-left ·
++     کوردی") was set in Plex/Lora, which have no Arabic glyphs, so the Kurdish
++     part fell back to the platform font — and was tracked. Vazirmatn and Amiri
++     carry full Latin (incl. Kurmanji ç ê î û ş), so such runs use them. */
++  const mixedArabic = !arabic && content !== null && ARABIC.test(content)
+   /* The UI locale forces the Arabic display path even for Latin snippets in
+      an ar/ckb interface — headlines must not zebra between two families. */
+   const arabicUI = t.language === 'AR' || t.language === 'KU'
+@@ -204,23 +204,40 @@
+     /* The serif voice: Lora for Latin; Arabic/Kurdish runs (and Latin
+        snippets in an ar/ckb UI) wear Amiri so headlines never zebra
+        between two families mid-line. */
+-    fam = (arabic || arabicUI)
++    fam = (arabic || arabicUI || mixedArabic)
+       ? { fontFamily: amiriFace(w) }
+       : { fontFamily: loraFace(w, italic) }
+   } else {
+     /* UI text: IBM Plex Sans for Latin, Vazirmatn for Arabic script —
+        small-size UI strings need a sans, exactly like the web stack. */
+-    fam = (arabic || arabicUI)
++    fam = (arabic || arabicUI || mixedArabic)
+       ? { fontFamily: vazirmatnFace(w) }
+       : { fontFamily: plexFace(w) }
+   }
+ 
+-  const caps = (capsProp ?? (spec as { caps?: boolean }).caps === true) && !arabic && !arabicUI
++  const caps = (capsProp ?? (spec as { caps?: boolean }).caps === true) && !arabic && !arabicUI && !mixedArabic
+   /* A de-capsed caption/micro is running text again — the eyebrow tracking
+      would read as gappy lowercase, so it stands down with the transform. */
+-  const letterSpacing = arabic ? 0 : caps === false && (spec as { caps?: boolean }).caps ? 0.2 : spec.letterSpacing
+-  /* Static italic faces carry their own slant; only synthesize on the rest. */
+-  const synthItalic = italic && !('fontFamily' in fam && fam.fontFamily.includes('Italic'))
++  /* Arabic script is never tracked. In an ar/ckb UI a run whose text cannot be
++     read here (nested elements) is overwhelmingly Arabic script, so it is not
++     tracked either (UI-M-003). */
++  const untracked = arabic || mixedArabic || (arabicUI && content === null)
++  const letterSpacing = untracked ? 0 : caps === false && (spec as { caps?: boolean }).caps ? 0.2 : spec.letterSpacing
++  /* Static italic faces carry their own slant; only synthesize on the rest —
++     and NEVER on Arabic script, where a synthesized slant breaks the joins
++     (UI-M-004). Amiri/Vazirmatn ship no italic. */
++  const synthItalic = italic && !arabic && !arabicUI && !mixedArabic && !('fontFamily' in fam && fam.fontFamily.includes('Italic'))
++  const baseDir = contentDirection(content, t.dir)
++  /* UI-M-017: a caller's fixed `lineHeight` override was written for the 1.0
++     scale, but the variant's size is multiplied by the user's text scale — at
++     the largest settings the line ended up SHORTER than the glyphs (measured
++     0.68–0.81 of the font size) and clipped Arabic-script marks. Scale such an
++     override in step, unless the caller also set its own fontSize (then both
++     numbers are theirs). */
++  const flat = style ? StyleSheet.flatten(style) : null
++  const scaledLineHeight = flat && typeof flat.lineHeight === 'number' && flat.fontSize === undefined && t.fontScale !== 1
++    ? { lineHeight: Math.round(flat.lineHeight * t.fontScale * 10) / 10 }
++    : null
+ 
+   return (
+     <RNText
+@@ -242,20 +259,25 @@
+           color: toneColor,
+           textAlign,
+           ...(caps ? { textTransform: 'uppercase' as const } : null),
+-          ...(t.isRTL ? { writingDirection: 'rtl' as const } : null),
++          /* UI-M-002: content-led base direction (was the UI direction for
++             every run, which moved an English sentence's full stop to the
++             start of the line in ar/ckb). */
++          ...(baseDir === 'rtl' || t.isRTL ? { writingDirection: baseDir } : null),
+           ...(synthItalic ? { fontStyle: 'italic' as const } : null),
+           ...(decoration !== 'none' ? { textDecorationLine: decoration as TextStyle['textDecorationLine'] } : null),
+         },
+         style,
++        scaledLineHeight,
+         /* HARD RULE clamp (§4, DON'T #5) — appended AFTER the caller style so
+            it cannot be overridden: Arabic-script runs are never tracked, and
+            no run is uppercased in an ar/ckb locale. Without this the
+            guarantee above is advisory the moment a call site passes
+            letterSpacing or textTransform through `style`. */
+-        (arabic || arabicUI)
++        (arabic || arabicUI || mixedArabic)
+           ? {
+-            ...(arabic ? { letterSpacing: 0 } : null),
++            ...(untracked ? { letterSpacing: 0 } : null),
+             textTransform: 'none' as const,
++            ...(synthItalic ? null : { fontStyle: 'normal' as const }),
+           }
+           : null,
+       ]}
+--- /dev/null
++++ b/src/shared/lib/textScript.ts
+@@ -0,0 +1,52 @@
++/* =========================================================
++   Script and direction of a text run — pure, import-free, so
++   the rules are unit-tested (src/shared/lib/__tests__/textScript.test.mjs)
++   and shared by the Text primitive and anything that picks a
++   face for user text. UI-integrity audit: UI-M-002/003/008.
++   ========================================================= */
++
++/* First strong character decides the script of a run — the same contract as
++   autoAlign / the web's dir="auto". */
++const STRONG = /[\p{L}]/u
++export const ARABIC = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/
++const RTL_STRONG = /[֐-ࣿיִ-﷿ﹰ-﻿]/
++
++/** True when the run's FIRST strong character is Arabic script. */
++export function isArabicScript(s: string | null | undefined): boolean {
++  if (!s) return false
++  const m = STRONG.exec(s)
++  return !!m && ARABIC.test(m[0])
++}
++
++/** True when the run contains Arabic script ANYWHERE (mixed runs included). */
++export function containsArabicScript(s: string | null | undefined): boolean {
++  return !!s && ARABIC.test(s)
++}
++
++/** The plain text of a run when it is knowable without rendering: a string, a
++ *  number, or an array of those (`{count} {label}` compiles to an array).
++ *  Anything with a nested element is unknowable → null. Children are typed as
++ *  `unknown` so this file needs no React import. */
++export function plainTextOf(children: unknown): string | null {
++  if (typeof children === 'string') return children
++  if (typeof children === 'number') return String(children)
++  if (Array.isArray(children)) {
++    let out = ''
++    for (const c of children) {
++      if (c === null || c === undefined || typeof c === 'boolean') continue
++      if (typeof c === 'string' || typeof c === 'number') { out += String(c); continue }
++      return null
++    }
++    return out
++  }
++  return null
++}
++
++/** Base direction of a run from its CONTENT (first strong character); neutral
++ *  or unknowable content follows the interface direction. */
++export function contentDirection(text: string | null, uiDir: 'ltr' | 'rtl'): 'ltr' | 'rtl' {
++  if (text === null) return uiDir
++  const m = STRONG.exec(text)
++  if (!m) return uiDir
++  return RTL_STRONG.test(m[0]) ? 'rtl' : 'ltr'
++}
+--- /dev/null
++++ b/src/shared/lib/__tests__/textScript.test.mjs
+@@ -0,0 +1,38 @@
++// UI-integrity audit regression tests (docs/ui-audit/DEFECTS.md UI-M-002/003/008).
++// Run: node --test src/shared/lib/__tests__/textScript.test.mjs
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import { isArabicScript, containsArabicScript, plainTextOf, contentDirection } from '../textScript.ts'
++
++test('first strong character decides the script', () => {
++  assert.equal(isArabicScript('کوردی ناوەندی'), true)          // Sorani
++  assert.equal(isArabicScript('العربية'), true)
++  assert.equal(isArabicScript('Kurmancî: çêîûş'), false)       // Kurmanji is Latin
++  assert.equal(isArabicScript('12 · ڕێ'), true)                // digits are not strong
++  assert.equal(isArabicScript('right-to-left · کوردی'), false) // Latin first
++  assert.equal(isArabicScript(''), false)
++  assert.equal(isArabicScript(null), false)
++})
++
++test('mixed runs are detected anywhere (UI-M-008)', () => {
++  assert.equal(containsArabicScript('right-to-left · کوردی'), true)
++  assert.equal(containsArabicScript('English only'), false)
++  for (const ch of 'ڕڵێۆەڤژگپچکی') assert.equal(containsArabicScript(ch), true, ch)
++})
++
++test('plain text of composite children (UI-M-003)', () => {
++  assert.equal(plainTextOf('a'), 'a')
++  assert.equal(plainTextOf(12), '12')
++  assert.equal(plainTextOf([3, ' ', 'وەڵام']), '3 وەڵام')
++  assert.equal(plainTextOf(['x', null, false, undefined, 'y']), 'xy')
++  assert.equal(plainTextOf(['x', { type: 'span' }]), null)   // nested element → unknowable
++  assert.equal(plainTextOf({ type: 'span' }), null)
++})
++
++test('base direction follows content, not the interface (UI-M-002)', () => {
++  assert.equal(contentDirection('translation rolls out.', 'rtl'), 'ltr')  // English sentence in a ckb UI
++  assert.equal(contentDirection('سڵاو.', 'ltr'), 'rtl')                   // Kurdish quote in an English UI
++  assert.equal(contentDirection('שלום', 'ltr'), 'rtl')                    // Hebrew is RTL too
++  assert.equal(contentDirection('123 · 45', 'rtl'), 'rtl')               // neutral → UI direction
++  assert.equal(contentDirection(null, 'rtl'), 'rtl')                     // unknowable → UI direction
++})

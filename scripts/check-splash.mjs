@@ -1,4 +1,4 @@
-/* Splash handoff gate (src/lib/splash.ts).
+/* Splash handoff gate (src/shared/lib/splash.ts).
 
    The launch has two splash screens — the OS one and BootGate's — and they
    read as one surface only because the second draws its mark at exactly the
@@ -9,7 +9,7 @@
      scripts/brand-assets.py   the ink box is 0.74 of splash-icon.png's canvas
      app.json                  that canvas renders at imageWidth 120
 
-   and the ground is a third, in src/theme/tokens.ts. Change any one of them
+   and the ground is a third, in src/shared/theme/tokens.ts. Change any one of them
    and nothing fails to compile, nothing fails to run, and the app quietly
    goes back to shrinking its own logo by two and a half times in front of the
    user on every cold start. This re-derives all of it from the real files.
@@ -45,10 +45,10 @@ const gen = read('scripts/brand-assets.py')
 const drawn = gen.match(/coverage\(d,\s*ink,\s*(\d+),\s*([\d.]+)\),\s*\w+,\s*A\('assets\/images\/splash-icon\.png'\)/)
 if (!drawn) fail.push('scripts/brand-assets.py no longer draws assets/images/splash-icon.png in the shape this gate reads')
 
-/* ---- 3. what src/lib/splash.ts believes ---- */
-const lib = read('src/lib/splash.ts')
+/* ---- 3. what src/shared/lib/splash.ts believes ---- */
+const lib = read('src/shared/lib/splash.ts')
 const claim = lib.match(/NATIVE_MARK_HEIGHT\s*=\s*(\d+)\s*\*\s*([\d.]+)\s*\*\s*\((\d+)\s*\/\s*(\d+)\)/)
-if (!claim) fail.push('src/lib/splash.ts no longer derives NATIVE_MARK_HEIGHT as canvas × fraction × (imageWidth / canvas)')
+if (!claim) fail.push('src/shared/lib/splash.ts no longer derives NATIVE_MARK_HEIGHT as canvas × fraction × (imageWidth / canvas)')
 
 if (drawn && claim) {
   const [, canvas, fraction] = drawn
@@ -59,10 +59,10 @@ if (drawn && claim) {
 }
 
 /* ---- 4. one ground, three files ---- */
-const tokens = read('src/theme/tokens.ts')
+const tokens = read('src/shared/theme/tokens.ts')
 const brandBlock = tokens.slice(tokens.indexOf('brand: {'), tokens.indexOf('}', tokens.indexOf('950:', tokens.indexOf('brand: {'))))
 const brand900 = brandBlock.match(/900:\s*'(#[0-9A-Fa-f]{6})'/)?.[1]
-if (!brand900) fail.push('could not read ramp.brand[900] out of src/theme/tokens.ts')
+if (!brand900) fail.push('could not read ramp.brand[900] out of src/shared/theme/tokens.ts')
 else {
   const eq = (a, b) => String(a).toUpperCase() === String(b).toUpperCase()
   if (!eq(splash.backgroundColor, brand900)) {

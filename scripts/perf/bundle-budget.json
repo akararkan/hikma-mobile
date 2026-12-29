@@ -1,0 +1,11 @@
+{
+  "note": "Ceilings for `npm run perf:bundle`: today's measurement + 3%. Raise only deliberately, with a reason in the PR.",
+  "measuredAt": "2026-12-20",
+  "measured": {
+    "hbcBytes": 11139256,
+    "assetsBytes": 5916086,
+    "modules": 3526
+  },
+  "hbcBytes": 11473434,
+  "assetsBytes": 6093569
+}

@@ -1,0 +1,23 @@
+--- a/src/shared/ui/Field.tsx
++++ b/src/shared/ui/Field.tsx
+@@ -218,6 +218,11 @@
+           styles.box,
+           {
+             flex: 1,
++            /* UI-M-016: let the box (and the input below) shrink below the
++               input's intrinsic width — on the web renderer an input's
++               automatic min-width pushed the field past a 320pt screen at
++               large text. Yoga's default is already 0; this makes it explicit. */
++            minWidth: 0,
+             backgroundColor: c.bgSunken,
+             borderRadius: t.radius.field,
+             borderCurve: 'continuous',
+@@ -277,7 +282,7 @@
+ const styles = StyleSheet.create({
+   labelRow: { flexDirection: 'row', alignItems: 'center', marginBottom: space.xs2 },
+   box: { flexDirection: 'row', gap: space.sm2, paddingHorizontal: space.md2 },
+-  input: { flex: 1, padding: 0, margin: 0 },
++  input: { flex: 1, minWidth: 0, padding: 0, margin: 0 },
+   flex: { flex: 1 },
+   footRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs2, marginTop: space.xs2, paddingHorizontal: space.xxs },
+ })

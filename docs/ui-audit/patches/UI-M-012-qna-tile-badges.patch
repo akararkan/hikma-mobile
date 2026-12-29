@@ -1,0 +1,15 @@
+--- a/src/features/qna/components/AttachmentViews.tsx
++++ b/src/features/qna/components/AttachmentViews.tsx
+@@ -218,9 +218,9 @@
+     width: 26, height: 26, borderRadius: 999,
+     alignItems: 'center', justifyContent: 'center',
+   },
+-  durationPill: { position: 'absolute', bottom: 5, right: 5, paddingHorizontal: space.xs2, paddingVertical: space.xxs, borderRadius: 5 },
+-  ordinalPill: { position: 'absolute', top: 5, left: 5, minWidth: 17, paddingHorizontal: space.xs, paddingVertical: space.xxs, borderRadius: 5, alignItems: 'center' },
+-  tileOverflow: { position: 'absolute', top: 0, right: 0 },
++  durationPill: { position: 'absolute', bottom: 5, end: 5, paddingHorizontal: space.xs2, paddingVertical: space.xxs, borderRadius: 5 },
++  ordinalPill: { position: 'absolute', top: 5, start: 5, minWidth: 17, paddingHorizontal: space.xs, paddingVertical: space.xxs, borderRadius: 5, alignItems: 'center' },
++  tileOverflow: { position: 'absolute', top: 0, end: 0 },
+   progressTrack: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 3 },
+   inlineTrack: { height: 3, borderRadius: 2, marginTop: space.sm, overflow: 'hidden' },
+   fileRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, minHeight: 72 },

@@ -1,0 +1,645 @@
+--- a/metro.config.js
++++ b/metro.config.js
+@@ -28,8 +28,27 @@
+ 
+ const upstreamResolve = config.resolver.resolveRequest
+ 
++/* VISUAL-TEST WEB RENDERER (tests/visual, docs/ui-audit/REPORT.md).
++   The app is native-only; the UI-integrity audit renders it through
++   react-native-web to measure layout in a real browser. A handful of
++   packages have no web build, so — ONLY when NIBRAS_VISUAL_WEB=1 and ONLY for
++   the web platform — they resolve to inert stubs in tests/visual/web-stubs.
++   Native bundles and normal dev servers never take this branch. */
++const VISUAL_WEB = process.env.NIBRAS_VISUAL_WEB === '1'
++const WEB_STUBS = path.resolve(__dirname, 'tests/visual/web-stubs')
++const webStubFor = (moduleName) => {
++  if (!VISUAL_WEB) return null
++  const map = require(path.join(WEB_STUBS, 'map.js'))
++  for (const [pattern, file] of map) if (pattern.test(moduleName)) return path.join(WEB_STUBS, file)
++  return null
++}
++
+ config.resolver.resolveRequest = (context, moduleName, platform) => {
+   const resolve = upstreamResolve ?? context.resolveRequest
++  if (platform === 'web') {
++    const stub = webStubFor(moduleName)
++    if (stub) return { type: 'sourceFile', filePath: stub }
++  }
+   const resolved = resolve(context, moduleName, platform)
+   if (
+     context.dev === false
+--- a/src/mocks/http/index.js
++++ b/src/mocks/http/index.js
+@@ -40,6 +40,7 @@
+    ========================================================= */
+ import { localize } from '@/mocks/http/util.js'
+ import { mockEnabled, mockLang, MOCK_DELAY as DELAY } from '@/shared/api/mockFlag.js'
++import { storage } from '@/shared/storage/storage.js'
+ /* The REAL notification stream fans notifFrom-ADAPTED rows (unread/_actor/
+    deepLink/time) — the mock must speak the same shape or consumers reading
+    adapted fields see undefined. No cycle: notifications.js → http.js → flag.js
+@@ -67,11 +68,33 @@
+   /* Collapse the multilingual fixture ONCE per session. Re-localising on every
+      request would be pure waste — the language cannot change without a reload. */
+   const db = localize(raw, mockLang())
++  seedCosmeticSettings(db)
+   loaded = { db, routes: handlers.routes }
+   if (typeof window !== 'undefined') window.__ikaMockDb = db      // demo escape hatch
+   return loaded
+ }
+ 
++/* SEEDED SETTINGS (dev / visual tests only)
++     storage  ika_mock_settings = '{"appearance":{"language":"KU","theme":"DARK"}}'
++              (on web: localStorage key 'ika\\ika_mock_settings', like every MMKV key)
++   The fixture's cosmetic settings live in memory and reset on every reload, so
++   a visual run could never boot straight into Kurdish or dark — the prefs
++   refresh would put it back to the fixture's English. This merges a stored
++   override into the appearance / accessibility blocks once, at load. Same
++   dev-only graph as everything else in this file. */
++function seedCosmeticSettings(db) {
++  let raw = null
++  try { raw = storage.getItem('ika_mock_settings') } catch { raw = null }
++  if (!raw) return
++  try {
++    const seed = JSON.parse(raw)
++    const s = (db.settings ||= {})
++    for (const k of ['appearance', 'accessibility']) {
++      if (seed && typeof seed[k] === 'object') s[k] = { ...(s[k] || {}), ...seed[k] }
++    }
++  } catch { /* a malformed seed is ignored, never fatal */ }
++}
++
+ const wait = (ms) => (ms > 0 ? new Promise(r => setTimeout(r, ms)) : Promise.resolve())
+ 
+ /** Resolve one request against the fixture.
+--- a/package.json
++++ b/package.json
+@@ -99,7 +99,11 @@
+     "check": "npm run typecheck && npm run check:routes && npm run check:arch && npm run check:a11y && npm run check:splash",
+     "api:types": "npx --yes openapi-typescript \"${OPENAPI_URL:-$EXPO_PUBLIC_API_BASE_URL/v3/api-docs}\" -o src/shared/api/schema.ts",
+     "gen:routes": "node scripts/gen-routes.mjs",
+-    "check:arch": "node scripts/check-architecture.mjs"
++    "check:arch": "node scripts/check-architecture.mjs",
++    "test:visual:serve": "NIBRAS_VISUAL_WEB=1 EXPO_PUBLIC_USE_MOCK=true expo start --web --port 8090",
++    "test:visual": "node tests/visual/run.mjs --tier 1",
++    "test:visual:smoke": "node tests/visual/run.mjs --tier smoke",
++    "test:style": "node --test src/shared/lib/__tests__/textScript.test.mjs src/shared/theme/__tests__/palette.test.mjs"
+   },
+   "private": true,
+   "expo": {
+--- /dev/null
++++ b/tests/visual/cdp.mjs
+@@ -0,0 +1,100 @@
++/* =========================================================
++   Minimal Chrome DevTools Protocol driver — TEST ONLY.
++
++   The UI-integrity audit (docs/ui-audit/REPORT.md) needed a
++   browser driver and no package could be installed, so this
++   talks to an installed Chrome directly over the DevTools
++   Protocol with Node's built-in WebSocket (Node ≥ 22). It is
++   never imported by the app and is not part of any bundle.
++   ========================================================= */
++import { spawn } from 'node:child_process'
++import { mkdtempSync, rmSync } from 'node:fs'
++import { tmpdir } from 'node:os'
++import { join } from 'node:path'
++
++const CHROME = process.env.CHROME_BIN || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
++const sleep = ms => new Promise(r => setTimeout(r, ms))
++
++export async function launch({ port = 9303, headless = true, noCors = false } = {}) {
++  const profile = mkdtempSync(join(tmpdir(), 'nibras-cdp-'))
++  const args = [
++    `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
++    '--no-first-run', '--no-default-browser-check', '--hide-scrollbars',
++    '--disable-background-networking', '--disable-extensions', '--mute-audio',
++    '--font-render-hinting=none', '--force-color-profile=srgb', '--lang=en-US',
++    /* Test browser only: CORS preflights never reach the Fetch interceptor, so
++       the runner (which answers unmocked API calls itself) turns CORS off. */
++    ...(noCors ? ['--disable-web-security'] : []),
++    ...(headless ? ['--headless=new'] : []), 'about:blank',
++  ]
++  const proc = spawn(CHROME, args, { stdio: 'ignore' })
++  let wsUrl = null
++  for (let i = 0; i < 100 && !wsUrl; i++) {
++    try { wsUrl = (await (await fetch(`http://127.0.0.1:${port}/json/version`)).json()).webSocketDebuggerUrl }
++    catch { await sleep(100) }
++  }
++  if (!wsUrl) { proc.kill('SIGKILL'); throw new Error('Chrome did not expose a DevTools endpoint') }
++  const browser = await connect(wsUrl)
++  return {
++    browser,
++    async close() {
++      try { await browser.send('Browser.close') } catch { /* already gone */ }
++      browser.ws.close(); proc.kill('SIGKILL')
++      try { rmSync(profile, { recursive: true, force: true }) } catch { /* best effort */ }
++    },
++  }
++}
++
++function connect(url) {
++  return new Promise((resolve, reject) => {
++    const ws = new WebSocket(url)
++    let id = 0
++    const pending = new Map()
++    const listeners = new Set()
++    ws.onmessage = ev => {
++      const msg = JSON.parse(ev.data)
++      if (msg.id && pending.has(msg.id)) {
++        const { res, rej } = pending.get(msg.id); pending.delete(msg.id)
++        msg.error ? rej(new Error(msg.error.message)) : res(msg.result)
++      } else if (msg.method) for (const l of listeners) l(msg)
++    }
++    ws.onerror = reject
++    ws.onopen = () => resolve({
++      ws,
++      send(method, params = {}, sessionId) {
++        const msgId = ++id
++        ws.send(JSON.stringify({ id: msgId, method, params, ...(sessionId ? { sessionId } : {}) }))
++        return new Promise((res, rej) => pending.set(msgId, { res, rej }))
++      },
++      on(fn) { listeners.add(fn); return () => listeners.delete(fn) },
++    })
++  })
++}
++
++/** One isolated page (its own browser context, so storage never leaks between runs). */
++export async function newPage(browser) {
++  const { browserContextId } = await browser.send('Target.createBrowserContext', { disposeOnDetach: true })
++  const { targetId } = await browser.send('Target.createTarget', { url: 'about:blank', browserContextId })
++  const { sessionId } = await browser.send('Target.attachToTarget', { targetId, flatten: true })
++  const send = (m, p) => browser.send(m, p, sessionId)
++  const events = []
++  const handlers = new Set()
++  const off = browser.on(msg => {
++    if (msg.sessionId !== sessionId) return
++    events.push(msg)
++    for (const h of handlers) { try { h(msg) } catch { /* a handler must not kill the run */ } }
++  })
++  await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable'); await send('Log.enable')
++  return {
++    send, events,
++    on(fn) { handlers.add(fn); return () => handlers.delete(fn) },
++    async evaluate(expression) {
++      const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })
++      if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text)
++      return r.result.value
++    },
++    async close() { off(); try { await browser.send('Target.closeTarget', { targetId }) } catch { /* gone */ } },
++  }
++}
++
++export { sleep }
+--- /dev/null
++++ b/tests/visual/run.mjs
+@@ -0,0 +1,174 @@
++/* =========================================================
++   Visual-integrity runner — TEST ONLY (docs/ui-audit/REPORT.md).
++
++   Renders the app through react-native-web in mock mode and,
++   for every route × viewport × theme × language × text-scale
++   combination, captures a screenshot and the probe results
++   (overflow, clipping, contrast, names, target size, covered
++   controls, Arabic-script typography, fonts, layout shift,
++   console + network errors).
++
++   Start the renderer first (web stubs + fixtures):
++     NIBRAS_VISUAL_WEB=1 EXPO_PUBLIC_USE_MOCK=true npx expo start --web --port 8090
++   Then:
++     node tests/visual/run.mjs --tag before --out <dir> [--tier 1|2|smoke] [--only /path]
++   Exit code 1 when a gate fails (see GATES), so it can run in CI.
++   ========================================================= */
++import { readFileSync, mkdirSync, writeFileSync } from 'node:fs'
++import { join, dirname } from 'node:path'
++import { fileURLToPath } from 'node:url'
++import { launch, newPage, sleep } from './cdp.mjs'
++import { ROUTES, VIEWPORTS, MATRIX } from './matrix.mjs'
++
++const here = dirname(fileURLToPath(import.meta.url))
++const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d }
++const BASE = arg('base', 'http://localhost:8090')
++const API_ORIGIN = arg('api', 'http://localhost:8080')
++const TAG = arg('tag', 'run')
++const OUT = arg('out', join(here, '.out'))
++const TIER = arg('tier', '1')
++const ONLY = arg('only', null)
++const NOSHOT = process.argv.includes('--no-shots')
++const COLD = process.argv.includes('--cold')
++const PROBES = readFileSync(join(here, 'probes.js'), 'utf8')
++const ME = JSON.parse(readFileSync(join(here, '../../src/mocks/http/data.json'), 'utf8')).me
++
++const LANG = { en: 'EN', ar: 'AR', ckb: 'KU', kmr: 'EN' }       // kmr renders Latin UI; fixtures in ku
++const FIXTURE_LANG = { en: 'en', ar: 'ar', ckb: 'ku', kmr: 'ku' }
++
++function preload({ lang, theme, scale }) {
++  const seed = { appearance: { language: LANG[lang], theme: 'SYSTEM', fontSize: scale === 'max' ? 'XLARGE' : 'MEDIUM', interfaceScale: scale === 'max' ? 1.4 : 1, reducedMotion: true }, accessibility: { largeText: scale === 'max' } }
++  return `(() => {
++    try {
++      const k = n => 'ika' + String.fromCharCode(92) + n;   /* MMKV web keys are <id> + backslash + <key> */
++      localStorage.setItem(k('ika_mock'), 'on');
++      localStorage.setItem(k('ika_mock_lang'), ${JSON.stringify(FIXTURE_LANG[lang])});
++      localStorage.setItem(k('ika_mock_settings'), ${JSON.stringify(JSON.stringify(seed))});
++      /* A returning user: the account block is already cached, so the first
++         frame is the steady state (pass --cold to measure a first launch). */
++      ${COLD ? '' : `localStorage.setItem(k('ika_prefs_cache'), ${JSON.stringify(JSON.stringify(seed))});`}
++      localStorage.setItem(k('ika_token'), 'visual-test-token');
++      localStorage.setItem(k('ika_user'), ${JSON.stringify(JSON.stringify(ME))});
++    } catch (e) {}
++    window.__clsEntries = [];
++    window.__clsSources = [];
++    try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (!e.hadRecentInput) { window.__clsEntries.push(e.value); for (const s of (e.sources || [])) { const n = s.node; if (n && n.nodeType === 1) window.__clsSources.push({ v: Math.round(e.value * 1e4) / 1e4, at: Math.round(e.startTime), node: (n.getAttribute('data-testid') || n.getAttribute('aria-label') || (n.textContent || '').trim().slice(0, 40)) + ' <' + n.tagName.toLowerCase() + '>', from: s.previousRect && [Math.round(s.previousRect.y), Math.round(s.previousRect.height)], to: s.currentRect && [Math.round(s.currentRect.y), Math.round(s.currentRect.height)] }) } } }).observe({ type: 'layout-shift', buffered: true }) } catch (e) {}
++  })()`
++}
++
++async function settle(page, { quietMs = 900, maxMs = 15000 } = {}) {
++  const start = Date.now()
++  let lastActivity = Date.now()
++  let inflight = 0
++  const seen = new Set()
++  const tick = () => {
++    for (const ev of page.events) {
++      if (seen.has(ev)) continue
++      seen.add(ev)
++      if (ev.method === 'Network.requestWillBeSent') { inflight++; lastActivity = Date.now() }
++      if (ev.method === 'Network.loadingFinished' || ev.method === 'Network.loadingFailed') { inflight = Math.max(0, inflight - 1); lastActivity = Date.now() }
++    }
++  }
++  while (Date.now() - start < maxMs) {
++    tick()
++    if (inflight === 0 && Date.now() - lastActivity > quietMs) break
++    await sleep(100)
++  }
++  await page.evaluate('document.fonts.ready.then(() => true)')
++  await sleep(400)
++}
++
++function problemsFrom(events) {
++  const out = []
++  const urls = new Map()
++  for (const ev of events) if (ev.method === 'Network.requestWillBeSent') urls.set(ev.params.requestId, ev.params.request.url)
++  for (const ev of events) {
++    const p = ev.params || {}
++    if (ev.method === 'Runtime.exceptionThrown') out.push('pageerror: ' + (p.exceptionDetails?.exception?.description || p.exceptionDetails?.text || '').split('\n')[0])
++    if (ev.method === 'Runtime.consoleAPICalled' && p.type === 'error') out.push('console: ' + (p.args || []).map(a => a.value ?? a.description ?? '').join(' ').slice(0, 300))
++    if (ev.method === 'Network.loadingFailed' && !p.canceled) out.push('requestfailed: ' + (p.errorText || '') + ' ' + (urls.get(p.requestId) || p.requestId || ''))
++    if (ev.method === 'Network.responseReceived' && p.response?.status >= 400) out.push(p.response.status + ' ' + p.response.url)
++  }
++  return out
++}
++
++async function runOne(browser, route, vp, combo) {
++  const page = await newPage(browser)
++  try {
++    await page.send('Emulation.setDeviceMetricsOverride', { width: vp.w, height: vp.h, deviceScaleFactor: 2, mobile: vp.w < 900 })
++    await page.send('Emulation.setTouchEmulationEnabled', { enabled: vp.w < 900 })
++    await page.send('Emulation.setEmulatedMedia', { features: [
++      { name: 'prefers-color-scheme', value: combo.theme },
++      { name: 'prefers-reduced-motion', value: 'reduce' },
++    ] })
++    await page.send('Page.addScriptToEvaluateOnNewDocument', { source: preload(combo) })
++    /* Anything the fixture does not cover would fall through to the real API.
++       Answer it with a clean 404 instead (the app's own fallback/empty path),
++       and record it as a fixture gap — never as a UI defect. */
++    const misses = []
++    await page.send('Fetch.enable', { patterns: [{ urlPattern: API_ORIGIN + '/*' }] })
++    page.on(ev => {
++      if (ev.method !== 'Fetch.requestPaused') return
++      const u = ev.params.request.url
++      /* `Access-Control-Allow-Headers: *` does NOT cover Authorization, so echo
++         back exactly what the preflight asked for. */
++      const asked = Object.entries(ev.params.request.headers || {}).find(([k]) => k.toLowerCase() === 'access-control-request-headers')?.[1]
++      const cors = [{ name: 'Access-Control-Allow-Origin', value: '*' }, { name: 'Access-Control-Allow-Headers', value: asked || 'authorization,content-type' }, { name: 'Access-Control-Allow-Methods', value: 'GET,POST,PUT,PATCH,DELETE,OPTIONS' }]
++      if (ev.params.request.method === 'OPTIONS') {
++        page.send('Fetch.fulfillRequest', { requestId: ev.params.requestId, responseCode: 204, responseHeaders: cors }).catch(() => {})
++        return
++      }
++      misses.push(ev.params.request.method + ' ' + u.replace(API_ORIGIN, ''))
++      const body = Buffer.from(JSON.stringify({ error: { code: 'NOT_FOUND', message: 'Not mocked (visual test)' } })).toString('base64')
++      page.send('Fetch.fulfillRequest', { requestId: ev.params.requestId, responseCode: 404, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }, ...cors], body }).catch(() => {})
++    })
++    await page.send('Page.navigate', { url: BASE + route.path })
++    await settle(page)
++    const probe = await page.evaluate(PROBES)
++    const problems = problemsFrom(page.events)
++    let shot = null
++    if (!NOSHOT) {
++      const { data } = await page.send('Page.captureScreenshot', { format: 'png' })
++      const dir = join(OUT, TAG, route.name)
++      mkdirSync(dir, { recursive: true })
++      shot = join(dir, `${vp.name}-${combo.theme}-${combo.lang}${combo.scale === 'max' ? '-maxtext' : ''}.png`)
++      writeFileSync(shot, Buffer.from(data, 'base64'))
++    }
++    return { route: route.path, name: route.name, vp: vp.name, ...combo, probe, problems: problems.filter(p => !p.startsWith('404 ' + API_ORIGIN)), misses: [...new Set(misses)], shot }
++  } finally { await page.close() }
++}
++
++/* Gates that fail the run (CI). Everything else is reported for review. */
++const GATES = r => [
++  r.probe.pageHScroll && 'page scrolls horizontally',
++  r.probe.offscreenCount > 0 && `${r.probe.offscreenCount} element(s) escape the viewport`,
++  r.probe.arabicTypeCount > 0 && `${r.probe.arabicTypeCount} Arabic-script typography violation(s)`,
++  r.probe.unnamedCount > 0 && `${r.probe.unnamedCount} unnamed control(s)`,
++  r.problems.some(p => p.startsWith('pageerror')) && 'uncaught page error',
++].filter(Boolean)
++
++const routes = ROUTES.filter(r => (ONLY ? r.path === ONLY : r.tier <= (/^\d+$/.test(TIER) ? Number(TIER) : 2)))
++const combos = MATRIX[TIER] || MATRIX['1']
++const { browser, close } = await launch({ port: Number(arg('port', '9303')), noCors: true })
++const results = []
++try {
++  for (const route of routes) {
++    for (const c of combos(route)) {
++      const vp = VIEWPORTS[c.vp]
++      try {
++        const r = await runOne(browser, route, { name: c.vp, ...vp }, c)
++        r.gates = GATES(r)
++        results.push(r)
++        process.stdout.write(`${r.gates.length ? '✗' : '✓'} ${route.path} ${c.vp} ${c.theme} ${c.lang}${c.scale === 'max' ? ' max' : ''}${r.gates.length ? '  ← ' + r.gates.join('; ') : ''}\n`)
++      } catch (e) {
++        results.push({ route: route.path, vp: c.vp, ...c, error: String(e.message || e) })
++        process.stdout.write(`! ${route.path} ${c.vp} ${c.theme} ${c.lang}: ${e.message}\n`)
++      }
++    }
++  }
++} finally { await close() }
++mkdirSync(join(OUT, TAG), { recursive: true })
++writeFileSync(join(OUT, TAG, 'results.json'), JSON.stringify(results, null, 1))
++const failed = results.filter(r => r.error || (r.gates && r.gates.length))
++console.log(`\n${results.length} runs, ${failed.length} failing → ${join(OUT, TAG, 'results.json')}`)
++process.exitCode = failed.length ? 1 : 0
+--- /dev/null
++++ b/tests/visual/probes.js
+@@ -0,0 +1,146 @@
++/* In-page integrity probes — TEST ONLY (docs/ui-audit/REPORT.md §5).
++   Evaluated inside the page by run.mjs; returns plain JSON.
++   Adapted from the audit brief §5.1–5.4 for react-native-web output. */
++(() => {
++  const vw = document.documentElement.clientWidth
++  const vh = document.documentElement.clientHeight
++  const ARABIC = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/
++  const visible = el => {
++    const s = getComputedStyle(el)
++    if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) === 0) return false
++    const r = el.getBoundingClientRect()
++    return r.width > 0 && r.height > 0
++  }
++  const hiddenByAncestor = el => {
++    for (let n = el; n && n !== document.body; n = n.parentElement) {
++      const s = getComputedStyle(n)
++      if (s.display === 'none' || s.visibility === 'hidden' || parseFloat(s.opacity) === 0) return true
++      if (n.getAttribute('aria-hidden') === 'true') return true
++    }
++    return false
++  }
++  const clippedX = el => {
++    for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
++      const s = getComputedStyle(n)
++      if (/hidden|clip|auto|scroll/.test(s.overflowX)) return true
++    }
++    return false
++  }
++  const label = el => {
++    const t = (el.getAttribute('aria-label') || el.getAttribute('data-testid') || el.textContent || '').trim().replace(/\s+/g, ' ')
++    return `${el.tagName.toLowerCase()}${el.getAttribute('role') ? '[' + el.getAttribute('role') + ']' : ''} "${t.slice(0, 40)}"`
++  }
++  const directText = el => [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.nodeValue).join('').trim()
++
++  /* §5.1 horizontal overflow: page-level and unclipped off-viewport elements */
++  const root = document.documentElement
++  const pageHScroll = root.scrollWidth > root.clientWidth + 1 || document.body.scrollWidth > root.clientWidth + 1
++  const offscreen = []
++  for (const el of document.querySelectorAll('body *')) {
++    if (!visible(el) || hiddenByAncestor(el)) continue
++    const r = el.getBoundingClientRect()
++    if ((r.right > vw + 1 || r.left < -1) && !clippedX(el)) {
++      const s = getComputedStyle(el)
++      if (s.position === 'fixed' && (r.right <= 0 || r.left >= vw)) continue // parked off-canvas drawer
++      offscreen.push({ el: label(el), left: Math.round(r.left), right: Math.round(r.right) })
++    }
++  }
++
++  /* Clipped text: content wider than its box, clipped, with no ellipsis/line-clamp */
++  const clippedText = []
++  for (const el of document.querySelectorAll('div, span')) {
++    if (!directText(el) || !visible(el) || hiddenByAncestor(el)) continue
++    const s = getComputedStyle(el)
++    const over = el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 2
++    if (!over) continue
++    const clips = /hidden|clip/.test(s.overflowX + s.overflowY)
++    const intended = s.textOverflow === 'ellipsis' || s.webkitLineClamp !== 'none' && s.webkitLineClamp !== ''
++    if (clips && !intended) clippedText.push({ el: label(el), sw: el.scrollWidth, cw: el.clientWidth, sh: el.scrollHeight, ch: el.clientHeight })
++  }
++
++  /* §9 contrast for text on solid backgrounds (skips text over media) */
++  const parseRGB = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(',').map(Number); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 } }
++  const lum = ({ r, g, b }) => { const f = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4 }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b) }
++  const blend = (fg, bg) => ({ r: fg.r * fg.a + bg.r * (1 - fg.a), g: fg.g * fg.a + bg.g * (1 - fg.a), b: fg.b * fg.a + bg.b * (1 - fg.a), a: 1 })
++  const bgOf = el => {
++    let acc = null
++    for (let n = el; n; n = n.parentElement) {
++      const s = getComputedStyle(n)
++      if (s.backgroundImage !== 'none') return null
++      const c = parseRGB(s.backgroundColor)
++      if (c && c.a > 0) { acc = acc ? blend(acc, c) : c; if (acc.a >= 0.999 || c.a >= 0.999) return acc.a >= 0.999 ? acc : blend(acc, { r: 255, g: 255, b: 255, a: 1 }) }
++    }
++    return acc ? blend(acc, { r: 255, g: 255, b: 255, a: 1 }) : { r: 255, g: 255, b: 255, a: 1 }
++  }
++  const overMedia = el => {
++    const r = el.getBoundingClientRect()
++    const x = r.left + r.width / 2, y = r.top + r.height / 2
++    if (x < 0 || y < 0 || x > vw || y > vh) return true
++    return document.elementsFromPoint(x, y).some(n => /^(IMG|VIDEO|CANVAS|PICTURE|svg)$/i.test(n.tagName) || getComputedStyle(n).backgroundImage !== 'none')
++  }
++  const contrast = []
++  for (const el of document.querySelectorAll('div, span, a')) {
++    const txt = directText(el)
++    if (!txt || !visible(el) || hiddenByAncestor(el) || overMedia(el)) continue
++    const s = getComputedStyle(el)
++    const fg = parseRGB(s.color); if (!fg) continue
++    const bg = bgOf(el); if (!bg) continue
++    const f = fg.a < 1 ? blend(fg, bg) : fg
++    const L1 = lum(f), L2 = lum(bg)
++    const ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05)
++    const size = parseFloat(s.fontSize), bold = parseInt(s.fontWeight, 10) >= 700
++    const large = size >= 24 || (bold && size >= 18.66)
++    const need = large ? 3 : 4.5
++    if (ratio + 1e-6 < need) contrast.push({ el: label(el), ratio: Math.round(ratio * 100) / 100, need, color: s.color, size })
++  }
++
++  /* §3.7 interactive: accessible name, target size, hit-target (covered?) */
++  const interactive = [...document.querySelectorAll('[role=button],[role=link],[role=tab],[role=switch],[role=checkbox],[role=radio],[role=menuitem],button,a[href],input,textarea,[tabindex="0"]')]
++    .filter(el => visible(el) && !hiddenByAncestor(el))
++  const unnamed = [], small = [], covered = []
++  for (const el of interactive) {
++    const name = (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.getAttribute('title') || el.textContent || el.getAttribute('placeholder') || '').trim()
++    if (!name && !/^(INPUT|TEXTAREA)$/.test(el.tagName)) unnamed.push(label(el) + ' @' + Math.round(el.getBoundingClientRect().left) + ',' + Math.round(el.getBoundingClientRect().top))
++    const r = el.getBoundingClientRect()
++    if (r.width < 24 || r.height < 24) small.push({ el: label(el), w: Math.round(r.width), h: Math.round(r.height) })
++    const x = r.left + r.width / 2, y = r.top + r.height / 2
++    if (x > 0 && y > 0 && x < vw && y < vh) {
++      const top = document.elementFromPoint(x, y)
++      if (top && top !== el && !el.contains(top) && !top.contains(el)) covered.push({ el: label(el), by: label(top) })
++    }
++  }
++
++  /* §4.3 Arabic-script typography */
++  const arabicType = []
++  let arabicFaces = new Set()
++  for (const el of document.querySelectorAll('div, span')) {
++    const txt = directText(el)
++    if (!txt || !ARABIC.test(txt) || !visible(el)) continue
++    const s = getComputedStyle(el)
++    const ls = s.letterSpacing
++    arabicFaces.add(s.fontFamily.split(',')[0].trim())
++    const problems = []
++    if (ls !== 'normal' && Math.abs(parseFloat(ls)) > 0.01) problems.push('letter-spacing ' + ls)
++    if (s.fontStyle === 'italic') problems.push('synthetic italic')
++    if (s.textTransform === 'uppercase') problems.push('uppercase')
++    const lh = parseFloat(s.lineHeight), fs = parseFloat(s.fontSize)
++    if (lh && fs && lh / fs < 1.2) problems.push('line-height ' + (lh / fs).toFixed(2))
++    if (problems.length) arabicType.push({ el: label(el), problems })
++  }
++
++  /* §5.6 fonts */
++  const fonts = { status: document.fonts.status, faces: [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family) }
++
++  const cls = (window.__clsEntries || []).reduce((a, e) => a + e, 0)
++  return {
++    url: location.pathname, dir: document.documentElement.dir || getComputedStyle(document.body).direction,
++    pageHScroll, offscreen: offscreen.slice(0, 30), offscreenCount: offscreen.length,
++    clippedText: clippedText.slice(0, 30), clippedTextCount: clippedText.length,
++    contrast: contrast.slice(0, 40), contrastCount: contrast.length,
++    unnamed: unnamed.slice(0, 40), unnamedCount: unnamed.length,
++    small: small.slice(0, 40), smallCount: small.length,
++    covered: covered.slice(0, 20), coveredCount: covered.length,
++    arabicType: arabicType.slice(0, 30), arabicTypeCount: arabicType.length, arabicFaces: [...arabicFaces],
++    fonts, cls: Math.round(cls * 10000) / 10000, clsSources: (window.__clsSources || []).slice(0, 12), interactiveCount: interactive.length,
++  }
++})()
+--- /dev/null
++++ b/tests/visual/matrix.mjs
+@@ -0,0 +1,64 @@
++/* Route inventory + state matrix for the visual runner (docs/ui-audit/REPORT.md §2).
++   Tier 1: every phone viewport group, light+dark, en + ckb(RTL) + ar(RTL), max text on two.
++   Tier 2: small phone / large phone / tablet, light+dark, en + ckb.
++   Dynamic ids come from the mock fixture (src/mocks/http/data.json). */
++
++export const VIEWPORTS = {
++  p320: { w: 320, h: 568 }, p360: { w: 360, h: 640 }, p375: { w: 375, h: 667 },
++  p390: { w: 390, h: 844 }, p412: { w: 412, h: 915 }, p430: { w: 430, h: 932 },
++  l667: { w: 667, h: 375 }, l844: { w: 844, h: 390 }, t768: { w: 768, h: 1024 },
++}
++
++export const ROUTES = [
++  { tier: 1, name: 'home', path: '/' },
++  { tier: 1, name: 'explore', path: '/explore' },
++  { tier: 1, name: 'reels', path: '/reels' },
++  { tier: 1, name: 'chat', path: '/chat' },
++  { tier: 1, name: 'notifications', path: '/notifications' },
++  { tier: 1, name: 'profile', path: '/profile' },
++  { tier: 1, name: 'settings', path: '/settings' },
++  { tier: 1, name: 'compose', path: '/compose' },
++  { tier: 1, name: 'research', path: '/research' },
++  { tier: 1, name: 'qna', path: '/qna' },
++  { tier: 1, name: 'sign-in', path: '/sign-in' },
++  { tier: 2, name: 'settings-privacy', path: '/settings/privacy' },
++  { tier: 2, name: 'settings-appearance', path: '/settings/appearance' },
++  { tier: 2, name: 'settings-language', path: '/settings/language' },
++  { tier: 2, name: 'settings-account', path: '/settings/account' },
++  { tier: 2, name: 'settings-reels', path: '/settings/reels' },
++  { tier: 2, name: 'follow-requests', path: '/settings/privacy/follow-requests' },
++  { tier: 2, name: 'saved', path: '/saved' },
++  { tier: 2, name: 'tags', path: '/tags' },
++  { tier: 2, name: 'search-people', path: '/search/people' },
++  { tier: 2, name: 'chat-new-group', path: '/chat/new-group' },
++  { tier: 2, name: 'chat-scheduled', path: '/chat/scheduled' },
++  { tier: 2, name: 'chat-live-locations', path: '/chat/live-locations' },
++  { tier: 2, name: 'chat-preferences', path: '/chat/preferences' },
++  { tier: 2, name: 'mentions', path: '/mentions' },
++  { tier: 2, name: 'liked', path: '/liked' },
++  { tier: 2, name: 'suggestions', path: '/suggestions' },
++  { tier: 2, name: 'profile-edit', path: '/profile/edit' },
++  { tier: 2, name: 'qna-ask', path: '/qna/ask' },
++  { tier: 2, name: 'research-compose', path: '/research/compose' },
++  { tier: 2, name: 'not-found', path: '/no-such-page' },
++]
++
++const phones = ['p320', 'p360', 'p375', 'p390', 'p412', 'p430', 'l667', 'l844', 't768']
++const cross = (vps, themes, langs, extra = {}) => vps.flatMap(vp => themes.flatMap(theme => langs.map(lang => ({ vp, theme, lang, scale: 'base', ...extra }))))
++
++export const MATRIX = {
++  1: () => [
++    ...cross(phones, ['light'], ['en']),
++    ...cross(['p320', 'p390', 'l844', 't768'], ['dark'], ['en']),
++    ...cross(['p320', 'p390', 't768'], ['light', 'dark'], ['ckb', 'ar']),
++    ...cross(['p390'], ['light'], ['kmr']),
++    ...cross(['p320', 'p390'], ['light'], ['en', 'ckb'], { scale: 'max' }),
++  ],
++  2: () => [
++    ...cross(['p320', 'p430', 't768'], ['light'], ['en', 'ckb']),
++    ...cross(['p390'], ['dark'], ['en', 'ckb']),
++  ],
++  smoke: () => cross(['p390'], ['light'], ['en', 'ckb']),
++  /* Worst case for overflow / clipping: smallest phone, largest in-app text. */
++  stress: () => [...cross(['p320'], ['light'], ['en', 'ckb'], { scale: 'max' }), ...cross(['p320'], ['dark'], ['ar'])],
++}
+--- /dev/null
++++ b/tests/visual/web-stubs/map.js
+@@ -0,0 +1,5 @@
++/* moduleName pattern → stub file. Web + NIBRAS_VISUAL_WEB=1 only (metro.config.js). */
++module.exports = [
++  [/^react-native-pager-view$/, 'pager-view.js'],
++  [/^expo-notifications$/, 'expo-notifications.js'],
++]
+--- /dev/null
++++ b/tests/visual/web-stubs/pager-view.js
+@@ -0,0 +1,23 @@
++/* Web stand-in for react-native-pager-view: a paging horizontal ScrollView.
++   Layout-faithful enough for visual measurement; not a feature port. */
++import React from 'react'
++import { ScrollView, View, useWindowDimensions } from 'react-native'
++
++const PagerView = React.forwardRef(function PagerView({ children, style, initialPage = 0, onPageSelected }, ref) {
++  const { width } = useWindowDimensions()
++  const sv = React.useRef(null)
++  React.useImperativeHandle(ref, () => ({
++    setPage: i => sv.current?.scrollTo({ x: i * width, animated: true }),
++    setPageWithoutAnimation: i => sv.current?.scrollTo({ x: i * width, animated: false }),
++    setScrollEnabled: () => {},
++  }))
++  return (
++    <ScrollView ref={sv} horizontal pagingEnabled style={style} showsHorizontalScrollIndicator={false}
++      contentOffset={{ x: initialPage * width, y: 0 }}
++      onMomentumScrollEnd={e => onPageSelected?.({ nativeEvent: { position: Math.round(e.nativeEvent.contentOffset.x / width) } })}>
++      {React.Children.map(children, c => <View style={{ width }}>{c}</View>)}
++    </ScrollView>
++  )
++})
++export default PagerView
++export { PagerView }
+--- /dev/null
++++ b/tests/visual/web-stubs/expo-notifications.js
+@@ -0,0 +1,23 @@
++/* Web stand-in for expo-notifications (visual tests only): every call resolves
++   to "nothing happened" so screens render as they would with notifications
++   off. Not a feature port. */
++const denied = { status: 'denied', granted: false, canAskAgain: false, expires: 'never' }
++export const AndroidImportance = { DEFAULT: 3, HIGH: 4, LOW: 2, MAX: 5, MIN: 1, NONE: 0 }
++export const AndroidNotificationVisibility = { PRIVATE: 0, PUBLIC: 1, SECRET: -1 }
++export const getPermissionsAsync = async () => denied
++export const requestPermissionsAsync = async () => denied
++export const setNotificationChannelAsync = async () => null
++export const deleteNotificationChannelAsync = async () => {}
++export const setNotificationHandler = () => {}
++export const scheduleNotificationAsync = async () => 'visual-test'
++export const getLastNotificationResponse = () => null
++export const getLastNotificationResponseAsync = async () => null
++export const clearLastNotificationResponse = () => {}
++export const clearLastNotificationResponseAsync = async () => {}
++export const useLastNotificationResponse = () => null
++export const getExpoPushTokenAsync = async () => ({ type: 'expo', data: '' })
++export const getDevicePushTokenAsync = async () => ({ type: 'web', data: '' })
++export const addNotificationReceivedListener = () => ({ remove() {} })
++export const addNotificationResponseReceivedListener = () => ({ remove() {} })
++export const setBadgeCountAsync = async () => true
++export const dismissAllNotificationsAsync = async () => {}

@@ -1,5 +1,5 @@
 /* OXFORD contrast gate (DESIGN.md §2 "Verified contrast").
-   Parses the palette literals out of src/theme/colors.ts and re-computes
+   Parses the palette literals out of src/shared/theme/colors.ts and re-computes
    every load-bearing pair. Body text ≥4.5:1, status dots ≥3:1. Stone
    borders are decorative by spec (state is carried by fills, text and the
    link-blue focus border — never by a resting border), so they carry no
@@ -9,9 +9,9 @@ import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)))
-const src = readFileSync(join(root, 'src/theme/colors.ts'), 'utf8')
-const accentsSrc = readFileSync(join(root, 'src/theme/accents.ts'), 'utf8')
-const tokensSrc = readFileSync(join(root, 'src/theme/tokens.ts'), 'utf8')
+const src = readFileSync(join(root, 'src/shared/theme/colors.ts'), 'utf8')
+const accentsSrc = readFileSync(join(root, 'src/shared/theme/accents.ts'), 'utf8')
+const tokensSrc = readFileSync(join(root, 'src/shared/theme/tokens.ts'), 'utf8')
 
 function palette(name) {
   const start = src.indexOf(`export const ${name}`)
@@ -104,7 +104,7 @@ for (const scheme of ['lightPalette', 'darkPalette']) {
 }
 
 /* ---------------------------------------------------------------------------
-   The user-accent swatches (src/theme/accents.ts).
+   The user-accent swatches (src/shared/theme/accents.ts).
 
    The two Palette maps above are only half the surface: recolor() takes a
    swatch the USER picked and derives `accent` + `textOnAccent: inkOn(accent)`
@@ -150,7 +150,7 @@ const swatches = [...swatchBlock.slice(0, swatchBlock.indexOf('] as const')).mat
 )]
 if (swatches.length < 2) {
   failed++
-  console.error('FAIL accents: could not parse ACCENT_SWATCHES out of src/theme/accents.ts')
+  console.error('FAIL accents: could not parse ACCENT_SWATCHES out of src/shared/theme/accents.ts')
 }
 for (const [, token, label] of swatches) {
   const plate = swatchHex(token)

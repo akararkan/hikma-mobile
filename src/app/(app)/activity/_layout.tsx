@@ -3,7 +3,7 @@
    not (and should not) enumerate another domain's leaves. */
 import React from 'react'
 import { Stack } from 'expo-router'
-import { useTheme } from '@/theme/ThemeProvider'
+import { useTheme } from '@/shared/theme/ThemeProvider'
 
 export default function ActivityLayout() {
   const t = useTheme()
@@ -24,6 +24,8 @@ export default function ActivityLayout() {
     >
       <Stack.Screen name="index" />
       <Stack.Screen name="reels" />
+      <Stack.Screen name="[category]" />
+      <Stack.Screen name="log" />
       <Stack.Screen name="filter" options={{ presentation: 'modal', animation: modalIn }} />
     </Stack>
   )

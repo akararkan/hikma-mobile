@@ -13,8 +13,8 @@
    ========================================================= */
 import React from 'react'
 import { Stack } from 'expo-router'
-import { STAGE } from '@/components/reels/skin'
-import { useTheme } from '@/theme/ThemeProvider'
+import { STAGE } from '@/features/reels/components/skin'
+import { useTheme } from '@/shared/theme/ThemeProvider'
 
 export default function ReelsLayout() {
   const t = useTheme()
@@ -36,6 +36,10 @@ export default function ReelsLayout() {
       />
       <Stack.Screen
         name="compose"
+        options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
+      />
+      <Stack.Screen
+        name="remix/[id]"
         options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
       />
     </Stack>

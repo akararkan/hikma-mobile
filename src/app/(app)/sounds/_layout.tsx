@@ -1,7 +1,7 @@
 import React from 'react'
 import { Stack } from 'expo-router'
-import { STAGE } from '@/components/reels/skin'
-import { useTheme } from '@/theme/ThemeProvider'
+import { STAGE } from '@/features/reels/components/skin'
+import { useTheme } from '@/shared/theme/ThemeProvider'
 
 export default function SoundsLayout() {
   const t = useTheme()

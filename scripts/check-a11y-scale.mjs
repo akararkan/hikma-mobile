@@ -29,10 +29,10 @@ const code = rel => readFileSync(join(root, rel), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, ' ')
   .replace(/(^|[^:])\/\/.*$/gm, '$1')
 
-const prefsSrc = code('src/theme/prefs.ts')
-const themeSrc = code('src/theme/ThemeProvider.tsx')
-const textSrc = code('src/ui/Text.tsx')
-const osSrc = code('src/theme/osA11y.ts')
+const prefsSrc = code('src/shared/theme/prefs.ts')
+const themeSrc = code('src/shared/theme/ThemeProvider.tsx')
+const textSrc = code('src/shared/ui/Text.tsx')
+const osSrc = code('src/shared/theme/osA11y.ts')
 
 const fail = []
 const round4 = n => Math.round(n * 1e4) / 1e4
@@ -44,7 +44,7 @@ const ifaceMin = +(prefsSrc.match(/INTERFACE_SCALE_MIN\s*=\s*([\d.]+)/) || [])[1
 const ifaceMax = +(prefsSrc.match(/INTERFACE_SCALE_MAX\s*=\s*([\d.]+)/) || [])[1]
 
 if (!steps.length || !boost || !ifaceMin || !ifaceMax) {
-  console.error('check-a11y-scale: could not parse the font-scale constants out of src/theme/prefs.ts')
+  console.error('check-a11y-scale: could not parse the font-scale constants out of src/shared/theme/prefs.ts')
   process.exit(1)
 }
 

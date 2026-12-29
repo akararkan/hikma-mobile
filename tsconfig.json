@@ -4,12 +4,25 @@
     "module": "esnext",
     "moduleResolution": "bundler",
     "strict": true,
+    "allowImportingTsExtensions": true,
     "paths": {
       "@/*": [
         "./src/*"
       ],
       "@/assets/*": [
         "./assets/*"
+      ],
+      "@nibras/chat-core": [
+        "./packages/chat-core/src/chatCore.ts"
+      ],
+      "@nibras/suggestions-core": [
+        "./packages/suggestions-core/src/suggestions.ts"
+      ],
+      "@nibras/signup-core": [
+        "./packages/signup-core/src/index.ts"
+      ],
+      "@nibras/guest-core": [
+        "./packages/guest-core/src/guest.ts"
       ]
     }
   },

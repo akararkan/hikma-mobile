@@ -1,0 +1,1228 @@
+--- a/eslint.config.js
++++ b/eslint.config.js
+@@ -29,4 +29,43 @@
+       }],
+     },
+   },
++  {
++    /* ONE transport (docs/NET_SECURITY.md, networking brief §3.1). Every request goes through
++       src/shared/api/http.js: that is where the Authorization header is limited to our own host, the
++       refresh is single-flight, every request gets a deadline and an X-Request-Id, and errors are logged
++       without their path. A bare fetch / XHR / WebSocket elsewhere has none of that. Event streams go
++       through shared/realtime/sse.js with shared/net/guard.ts streamAuth() — never a token in the URL.
++       (A local variable that happens to be called `fetch` is not the global and is not flagged.) */
++    files: ["src/**/*.{js,jsx,ts,tsx}"],
++    ignores: ["src/shared/api/http.js", "src/**/__tests__/**"],
++    rules: {
++      "no-restricted-globals": ["error",
++        { name: "fetch", message: "Use `http` from '@/shared/api/http.js' — the one transport (auth host check, refresh, deadline, request id)." },
++        { name: "XMLHttpRequest", message: "Use `http.uploadX` from '@/shared/api/http.js' — the one transport." },
++        { name: "WebSocket", message: "Open realtime connections through '@/shared/realtime' so they authenticate with a header, never a URL token." },
++      ],
++    },
++  },
++  {
++    /* Storage and stream libraries are reached through their one shim each, so "where can a token be
++       written" and "where is a stream dialled" each have a single answer. This block has to repeat the
++       KeyboardAvoidingView entry above: a later no-restricted-imports replaces an earlier one. */
++    files: ["src/**/*.{js,jsx,ts,tsx}"],
++    ignores: ["src/shared/storage/storage.js", "src/shared/realtime/sse.js", "src/**/__tests__/**"],
++    rules: {
++      "no-restricted-imports": ["error", {
++        paths: [
++          {
++            name: "react-native",
++            importNames: ["KeyboardAvoidingView"],
++            message:
++              "Import KeyboardAvoidingView from 'react-native-keyboard-controller' instead — " +
++              "RN's is a no-op on Android under edge-to-edge. Use behavior=\"padding\" and keyboardVerticalOffset={0}.",
++          },
++          { name: "react-native-mmkv", message: "Use `storage` from '@/shared/storage/storage.js'. Credentials go to `secureStorage`, never to plain storage." },
++          { name: "react-native-sse", message: "Use `EventSource` from '@/shared/realtime/sse.js' with streamAuth() headers." },
++        ],
++      }],
++    },
++  },
+ ]);
+--- a/package.json
++++ b/package.json
+@@ -98,9 +98,11 @@
+     "check:splash": "node scripts/check-splash.mjs",
+     "check:insets": "node scripts/check-insets.mjs",
+     "check:l10n": "node scripts/check-l10n.mjs",
++    "check:security": "node scripts/security-scan.mjs",
++    "test:security": "node --test scripts/__tests__/security-scan.test.mjs src/shared/net/__tests__/",
+     "test:insets": "node --test src/shared/ui/__tests__/screenInsets.test.mjs",
+     "test:segmented": "node --test src/shared/ui/__tests__/segmentedGeometry.test.mjs",
+-    "check": "npm run typecheck && npm run check:routes && npm run check:arch && npm run check:a11y && npm run check:insets && npm run check:l10n && npm run check:splash",
++    "check": "npm run typecheck && npm run check:routes && npm run check:arch && npm run check:a11y && npm run check:insets && npm run check:l10n && npm run check:security && npm run check:splash",
+     "api:types": "npx --yes openapi-typescript \"${OPENAPI_URL:-$EXPO_PUBLIC_API_BASE_URL/v3/api-docs}\" -o src/shared/api/schema.ts",
+     "gen:routes": "node scripts/gen-routes.mjs",
+     "check:arch": "node scripts/check-architecture.mjs",
+--- a/src/features/activity/services/activity.js
++++ b/src/features/activity/services/activity.js
+@@ -6,13 +6,15 @@
+    ========================================================= */
+ import { http, refreshSession } from '@/shared/api/http.js'
+ import { mockEnabled } from '@/shared/api/mockFlag.js'
+-import { API_BASE, assetUrl, session } from '@/shared/api/config.js'
++import { API_BASE, assetUrl } from '@/shared/api/config.js'
+ import { timeAgo } from '@/shared/api/adapters.js'
+ /* RN: the only change in this file — RN has no global EventSource.
+    The shim in ../platform/sse.js keeps the exact browser surface
+    (addEventListener / onmessage / onerror / readyState / close), so every
+    call site below is untouched. */
+ import { EventSource } from '@/shared/realtime/sse.js'
++/* Streams authenticate with the Authorization header — the access token never rides the URL (docs/NET_SECURITY.md, check 1). */
++import { streamAuth } from '@/shared/net/guard.ts'
+ 
+ /* Derive a navigation target from whichever reference the row carries. */
+ function activityLink(d) {
+@@ -103,9 +105,8 @@
+     let healing = false
+     const connect = () => {
+       if (closed) return
+-      const token = session.getToken()
+-      const url = `${API_BASE}/api/v1/users/me/activity/stream` + (token ? `?token=${encodeURIComponent(token)}` : '')
+-      es = new EventSource(url, { withCredentials: true })
++      const { token, headers } = streamAuth()
++      es = new EventSource(`${API_BASE}/api/v1/users/me/activity/stream`, { withCredentials: true, headers })
+       const onRow = (e) => {
+         lastBeat = Date.now()
+         try {
+@@ -132,7 +133,8 @@
+            a fresh dial with the rotated token (mirrors chat.js). */
+         if (state !== 2 || closed || healing) return
+         healing = true
+-        refreshSession().catch(() => null).then(() => {
++        /* `token` is what THIS dial carried: if it was rotated meanwhile, the funnel refreshes nothing. */
++        refreshSession(token).catch(() => null).then(() => {
+           if (closed) return
+           try { es?.close() } catch { /* noop */ }
+           lastBeat = Date.now()
+--- a/src/features/auth/services/auth.js
++++ b/src/features/auth/services/auth.js
+@@ -2,7 +2,8 @@
+    Auth service — /api/v1/auth  (per USER_API.md)
+    Dual-channel tokens: the backend sets HttpOnly cookies AND
+    returns accessToken/refreshToken in the body. We keep the
+-   accessToken for the Bearer header + SSE ?token= fallback.
++   accessToken for the Bearer header (REST and event streams alike —
++   it is never placed in a URL).
+ 
+    LOGIN IS TWO LEGS when the account has 2FA on:
+ 
+@@ -99,9 +100,13 @@
+     if (!r.ok) {
+       const err = new Error('Session refresh failed')
+       err.code = r.code || null
++      /* 'rejected' — the session is dead; 'unreachable' — it is not, try again later; 'superseded' — it ended meanwhile. */
++      err.reason = r.reason || null
+       throw err
+     }
+-    return r.data   // AuthResponse without `user` — { accessToken, refreshToken, tokenType, expiresIn }
++    /* AuthResponse without `user` — { accessToken, refreshToken, tokenType, expiresIn }; null when another
++       request had already rotated the token (nothing was refreshed, the session is current). */
++    return /** @type {any} */ (r.data)
+   },
+ 
+   async me() {
+--- a/src/features/create/services/analytics.ts
++++ b/src/features/create/services/analytics.ts
+@@ -1,6 +1,7 @@
+ /* Create-flow analytics (spec §10) — names and small props only, never media content.
+    Batched; a server without the endpoint turns the whole thing off for the session. */
+ import { publishJobsApi } from './publishJobsApi'
++import { scrubProps } from '@/shared/net/core/index.ts'
+ 
+ type Props = Record<string, string | number | boolean | null>
+ const queue: { name: string; props?: Props; ts: string }[] = []
+@@ -20,7 +21,10 @@
+ 
+ export function track(name: string, props?: Props) {
+   if (disabled) return
+-  queue.push({ name, props, ts: new Date().toISOString() })
++  /* The floor under every event (docs/NET_SECURITY.md, check 2): a property whose value looks like a token,
++     a signed URL, an email address or a phone number is DROPPED before it is queued, and strings are capped.
++     The per-event allow-list (sanitizeEvent + a schema) lands with the analytics phase. */
++  queue.push({ name, props: props ? scrubProps(props) : undefined, ts: new Date().toISOString() })
+   if (queue.length >= 20) { void flush(); return }
+   if (!timer) timer = setTimeout(flush, 5000)
+ }
+--- a/src/features/media/services/mediaPrefs.ts
++++ b/src/features/media/services/mediaPrefs.ts
+@@ -24,7 +24,7 @@
+ import { api } from '@/shared/api'
+ import { storage } from '@/shared/storage/storage'
+ import { isMeteredSync } from '@/shared/platform/network'
+-import { on, PREFS_EVENT } from '@/shared/platform/appEvents'
++import { on, PREFS_EVENT, PRIVATE_DATA_CLEARED } from '@/shared/platform/appEvents'
+ 
+ export type UploadOverCellular = 'SAME_AS_WIFI' | 'DATA_SAVER_ONLY'
+ export type AutoDownload = 'NEVER' | 'WIFI' | 'WIFI_AND_CELLULAR'
+@@ -48,6 +48,8 @@
+ 
+ let cached: MediaPrefs | null = null
+ let inflight: Promise<MediaPrefs> | null = null
++/* Sign-out / another account: one account's media settings must not carry into the next. */
++on(PRIVATE_DATA_CLEARED, () => { cached = null; inflight = null })
+ 
+ /** Unknown values fall back rather than propagate: a server that grows a
+  *  fourth enum member must not make this client refuse to autoplay. */
+--- a/src/features/media/services/mediaTier.ts
++++ b/src/features/media/services/mediaTier.ts
+@@ -14,7 +14,7 @@
+ import { api } from '@/shared/api'
+ import { storage } from '@/shared/storage/storage'
+ import { sizeOf as statSize } from '@/shared/platform/files'
+-import { on, PREFS_EVENT } from '@/shared/platform/appEvents'
++import { on, PREFS_EVENT, PRIVATE_DATA_CLEARED } from '@/shared/platform/appEvents'
+ import { shouldSaveUploadData } from '@/features/media/services/mediaPrefs'
+ 
+ /** Long-edge caps, mirroring MediaTier.imageLongEdge() on the server. */
+@@ -48,6 +48,8 @@
+ 
+ let cached: string | null = null
+ let inflight: Promise<string> | null = null
++/* Sign-out / another account: one account's upload-quality tier must not carry into the next. */
++on(PRIVATE_DATA_CLEARED, () => { cached = null; inflight = null })
+ 
+ function readCache(): string | null {
+   if (cached) return cached
+--- a/src/features/media/services/uploads.js
++++ b/src/features/media/services/uploads.js
+@@ -40,6 +40,9 @@
+   const staged = `${FileSystem.cacheDirectory}ika-chunk-${sessionId}-${index}`
+   await FileSystem.writeAsStringAsync(staged, b64, { encoding: FileSystem.EncodingType.Base64 })
+   try {
++    /* The chunk goes to OUR API (API_BASE), so it carries the session's Bearer; the native uploader is not
++       the http.js funnel, which is why the header is built here. */
++    const usedToken = session.getToken() || ''
+     const res = await FileSystem.uploadAsync(
+       `${API_BASE}/api/v1/uploads/sessions/${sessionId}/chunks/${index}`,
+       staged,
+@@ -47,13 +50,15 @@
+         httpMethod: 'PUT',
+         uploadType: FileSystem.FileSystemUploadType.BINARY_CONTENT,
+         headers: {
+-          Authorization: `Bearer ${session.getToken() || ''}`,
++          // security-scan-ignore: the URL above is built from API_BASE — our own API host, by construction
++          Authorization: `Bearer ${usedToken}`,
+           'Content-Type': 'application/octet-stream',
+         },
+       },
+     )
+     if (res.status === 401 && !retried) {
+-      const refreshed = await refreshSession()
++      /* Passing the token this chunk carried: if another request already rotated it, nothing is refreshed. */
++      const refreshed = await refreshSession(usedToken)
+       if (refreshed.ok) return putChunk(sessionId, index, uri, position, length, true)
+     }
+     if (res.status < 200 || res.status >= 300) {
+--- a/src/features/messaging/services/chat.js
++++ b/src/features/messaging/services/chat.js
+@@ -23,7 +23,7 @@
+    ========================================================= */
+ import { http, parseJson, saveBlob, refreshSession } from '@/shared/api/http.js'
+ import { mockEnabled } from '@/shared/api/mockFlag.js'
+-import { API_BASE, assetUrl, session } from '@/shared/api/config.js'
++import { API_BASE, assetUrl } from '@/shared/api/config.js'
+ import { authorFrom, handleOf, timeAgo } from '@/shared/api/adapters.js'
+ import { mid } from '@/shared/api/ids.js'
+ /* RN: the only change in this file — RN has no global EventSource.
+@@ -31,6 +31,8 @@
+    (addEventListener / onmessage / onerror / readyState / close), so every
+    call site below is untouched. */
+ import { EventSource } from '@/shared/realtime/sse.js'
++/* Streams authenticate with the Authorization header — the access token never rides the URL (docs/NET_SECURITY.md, check 1). */
++import { streamAuth } from '@/shared/net/guard.ts'
+ import { decodeWaveform } from '../lib/waveform'
+ 
+ /* ---------- small shared helpers ---------- */
+@@ -621,9 +623,8 @@
+ 
+   const connect = () => {
+     if (closed) return
+-    const token = session.getToken()
+-    const url = `${API_BASE}${STREAM_PATH}` + (token ? `?token=${encodeURIComponent(token)}` : '')
+-    es = new EventSource(url, { withCredentials: true })
++    const { token, headers } = streamAuth()
++    es = new EventSource(`${API_BASE}${STREAM_PATH}`, { withCredentials: true, headers })
+ 
+     for (const name of Object.keys(EVENT_HANDLER)) {
+       es.addEventListener(name, (e) => dispatch(name, parse(e)))
+@@ -643,7 +644,8 @@
+          the single-flight funnel, then a fresh dial with the rotated token. */
+       if (state === 2 && !closed && !healing) {
+         healing = true
+-        refreshSession().catch(() => null).then(() => {
++        /* `token` is what THIS dial carried: if it was rotated meanwhile, the funnel refreshes nothing. */
++        refreshSession(token).catch(() => null).then(() => {
+           if (closed) return
+           try { es?.close() } catch { /* noop */ }
+           lastBeat = Date.now()
+--- a/src/features/messaging/services/chatPrefs.ts
++++ b/src/features/messaging/services/chatPrefs.ts
+@@ -24,7 +24,7 @@
+ import React from 'react'
+ import { api } from '@/shared/api'
+ import { storage } from '@/shared/storage/storage'
+-import { emit, on, PREFS_EVENT } from '@/shared/platform/appEvents'
++import { emit, on, PREFS_EVENT, PRIVATE_DATA_CLEARED } from '@/shared/platform/appEvents'
+ import { useTheme } from '@/shared/theme/ThemeProvider'
+ 
+ const CACHE_KEY = 'ika_chat_prefs_cache'
+@@ -76,6 +76,8 @@
+ let current: ChatPrefs = { ...MESSAGE_DEFAULTS }
+ let loaded = false
+ let inflight: Promise<ChatPrefs> | null = null
++/* Sign-out / another account: these are ONE account's chat settings — the next one starts from the defaults. */
++on(PRIVATE_DATA_CLEARED, () => { current = { ...MESSAGE_DEFAULTS }; loaded = false; inflight = null })
+ 
+ const HEX = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i
+ 
+--- a/src/features/messaging/services/textDrafts.ts
++++ b/src/features/messaging/services/textDrafts.ts
+@@ -15,6 +15,7 @@
+    ========================================================= */
+ import { api } from '@/shared/api'
+ import { storage } from '@/shared/storage/storage.js'
++import { on, PRIVATE_DATA_CLEARED } from '@/shared/platform/appEvents.js'
+ 
+ import { ms, newerDraft, type TextDraft } from '@/features/messaging/lib/draftMerge'
+ 
+@@ -47,6 +48,10 @@
+   listeners.forEach(fn => fn())
+ }
+ 
++/* Sign-out / another account: the stored drafts were just removed — forget the copy in memory too, or the next
++   keystroke would write the previous account's drafts back. */
++on(PRIVATE_DATA_CLEARED, () => { cache = null; version++; listeners.forEach(fn => fn()) })
++
+ export const subscribeDrafts = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn) } }
+ export const draftsVersion = () => version
+ 
+--- a/src/features/messaging/services/voiceDraft.ts
++++ b/src/features/messaging/services/voiceDraft.ts
+@@ -16,6 +16,7 @@
+    ========================================================= */
+ import * as FileSystem from '@/shared/device/file-system-legacy'
+ import { storage } from '@/shared/storage/storage.js'
++import { on, PRIVATE_DATA_CLEARED } from '@/shared/platform/appEvents.js'
+ 
+ export interface VoiceDraft {
+   conversationId: string
+@@ -69,6 +70,8 @@
+ export const subscribePlayed = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn) } }
+ let playedVersion = 0
+ export const playedSnapshot = () => playedVersion
++/* Sign-out / another account: the stored set was just removed — drop the copy in memory with it. */
++on(PRIVATE_DATA_CLEARED, () => { played = null; playedVersion++; listeners.forEach(fn => fn()) })
+ 
+ export function markPlayed(id: string) {
+   const set = readPlayed()
+--- a/src/features/notifications/services/notifications.js
++++ b/src/features/notifications/services/notifications.js
+@@ -23,7 +23,7 @@
+      `unread-count` event / the count endpoint, never hand-tallied.
+    ========================================================= */
+ import { http } from '@/shared/api/http.js'
+-import { API_BASE, session } from '@/shared/api/config.js'
++import { API_BASE } from '@/shared/api/config.js'
+ import { auth } from '@/features/auth'
+ import { timeAgo, authorFrom } from '@/shared/api/adapters.js'
+ import { mockEnabled } from '@/shared/api/mockFlag.js'
+@@ -33,6 +33,8 @@
+    (addEventListener / onmessage / onerror / readyState / close), so every
+    call site below is untouched. */
+ import { EventSource } from '@/shared/realtime/sse.js'
++/* Streams authenticate with the Authorization header — the access token never rides the URL (docs/NET_SECURITY.md, check 1). */
++import { streamAuth } from '@/shared/net/guard.ts'
+ 
+ /* Deep-link grammar lives in shared/push (push taps need it too, and
+    shared/ must not import a feature). Re-exported so call sites are unchanged. */
+@@ -254,9 +256,7 @@
+ 
+ function sharedConnect() {
+   if (!sharedOpen) return
+-  const token = session.getToken()
+-  const url = `${API_BASE}/api/v1/notifications/stream` + (token ? `?token=${encodeURIComponent(token)}` : '')
+-  const es = new EventSource(url, { withCredentials: true })
++  const es = new EventSource(`${API_BASE}/api/v1/notifications/stream`, { withCredentials: true, headers: streamAuth().headers })
+   sharedEs = es
+   const parse = (e) => { try { return JSON.parse(e.data) } catch { return {} } }
+   const beat = () => { sharedLastBeat = Date.now() }
+--- a/src/features/research/screens/ResearchIdEditMediaScreen.tsx
++++ b/src/features/research/screens/ResearchIdEditMediaScreen.tsx
+@@ -20,6 +20,7 @@
+    moved the root export to File/Directory/Paths — AGENTS.md). */
+ import * as FileSystem from '@/shared/device/file-system-legacy'
+ import { adapters, api, codeOf, detailsOf, errorText, session, traceRef } from '@/shared/api'
++import { mayAttachAuth } from '@/shared/net/guard.ts'
+ import { toUploadFile } from '@/shared/platform/files'
+ import { compressToTier, prepareUpload } from '@/features/media/services/mediaTier'
+ import { guardPickedVideo } from '@/features/media/services/videoTrim'
+@@ -111,7 +112,10 @@
+          empty — so the current promo is pulled into cache first (Bearer header
+          included: media can sit behind auth). */
+       const local = `${FileSystem.cacheDirectory}promo-resend-${id}.mp4`
+-      const token = session.getToken()
++      /* …but only when the file sits on OUR API host: a promo served from object storage or a CDN must never
++         be handed the session token (shared/net/guard.ts). */
++      const token = mayAttachAuth(detail.videoPromoUrl) ? session.getToken() : ''
++      // security-scan-ignore: the host is checked by mayAttachAuth on the line above
+       await FileSystem.downloadAsync(detail.videoPromoUrl, local, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined)
+       fd.append('video', toUploadFile({ uri: local, name: 'promo.mp4', mimeType: 'video/mp4' }) as any)
+       fd.append('thumbnail', toUploadFile(await prepareUpload(asset)) as any)
+--- a/src/features/stories/services/stories.js
++++ b/src/features/stories/services/stories.js
+@@ -3,17 +3,19 @@
+    ========================================================= */
+ import { http } from '@/shared/api/http.js'
+ import { mockEnabled } from '@/shared/api/mockFlag.js'
+-import { API_BASE, session } from '@/shared/api/config.js'
++import { API_BASE } from '@/shared/api/config.js'
+ /* RN: the only change in this file — RN has no global EventSource.
+    The shim in ../platform/sse.js keeps the exact browser surface
+    (addEventListener / onmessage / onerror / readyState / close), so every
+    call site below is untouched. */
+ import { EventSource } from '@/shared/realtime/sse.js'
++/* Streams authenticate with the Authorization header — the access token never rides the URL (docs/NET_SECURITY.md, check 1). */
++import { streamAuth } from '@/shared/net/guard.ts'
+ 
+ // Viewer-keyed story-tray live stream (realtime.md#story-tray-stream). The
+ // backend pushes StoryTrayEvents here (POLL_VOTE_CAST carries { pollId, voteA,
+-// voteB, voteTotal }); auth rides ?token=<accessToken> exactly like the bearer
+-// header, and connections are capped at 5 per user with LRU eviction.
++// voteB, voteTotal }); auth rides the Authorization header (never the URL — see
++// shared/net/guard.ts), and connections are capped at 5 per user with LRU eviction.
+ const TRAY_PATH = '/api/v1/stories/tray/stream'
+ 
+ /* Shared skeleton for both story streams (tray + per-story): casing-agnostic
+@@ -42,12 +44,10 @@
+   let closed = false
+   const connect = () => {
+     if (closed) return
+-    const token = session.getToken()
+-    const url = `${API_BASE}${path}` + (token ? `?token=${encodeURIComponent(token)}` : '')
+-    es = new EventSource(url, { withCredentials: true })
++    es = new EventSource(`${API_BASE}${path}`, { withCredentials: true, headers: streamAuth().headers })
+     es.onerror = () => {
+       onError?.(es.readyState)
+-      // CLOSED never retries by itself (stale ?token after rotation is the
++      // CLOSED never retries by itself (a token rotated since the dial is the
+       // usual cause). Re-dial with a fresh token; the delay bounds any loop
+       // and the readyState re-check skips if a newer socket is already live.
+       if (closed || es.readyState !== 2) return
+--- a/src/shared/api/config.js
++++ b/src/shared/api/config.js
+@@ -41,7 +41,21 @@
+ const USER_KEY = 'ika_user'
+ const REFRESH_KEY = 'ika_refresh'
+ 
++/* Bumped by every clear(). A request that was sent in one epoch and answered in another belongs to a session
++   that no longer exists: http.js must not refresh for it, replay it, or — worst — replay it under whoever
++   signed in next. */
++let epoch = 0
++const clearListeners = new Set()
++
+ export const session = {
++  /** The sign-out counter — see `epoch` above. */
++  epoch() { return epoch },
++  /** Run `fn` at the START of every clear() (http.js uses it to discard a refresh that is still in flight,
++   *  so its late answer cannot write a token back). Returns an unsubscribe. */
++  onClear(fn) { clearListeners.add(fn); return () => clearListeners.delete(fn) },
++  /** getRefresh that reports a keychain READ FAILURE apart from "no token" — see secureStorage.read. */
++  readRefresh() { return secureStorage.read(REFRESH_KEY) },
++
+   getToken() { return storage.getItem(TOKEN_KEY) || '' },
+   setToken(t) { t ? storage.setItem(TOKEN_KEY, t) : storage.removeItem(TOKEN_KEY) },
+   getUser() {
+@@ -90,6 +104,8 @@
+   setRefresh(t) { t ? secureStorage.setItem(REFRESH_KEY, t) : secureStorage.removeItem(REFRESH_KEY) },
+ 
+   clear() {
++    epoch += 1
++    for (const fn of [...clearListeners]) { try { fn() } catch { /* a listener must not keep a session alive */ } }
+     storage.removeItem(TOKEN_KEY)
+     storage.removeItem(USER_KEY)
+     secureStorage.removeItem(REFRESH_KEY)
+--- a/src/shared/api/errors.js
++++ b/src/shared/api/errors.js
+@@ -13,6 +13,9 @@
+    callers never need their own console line.
+    ========================================================= */
+ 
++/* Pure helper (no React, no RN) — relative import so this file still loads under plain Node. */
++import { routeTemplate } from '../net/core/redact.ts'
++
+ /** Machine code of any thrown error ('' when absent, so endsWith is safe).
+  *  Treat this — never message text — as the switch input. */
+ export function codeOf(e) { return String(e?.code || '') }
+@@ -151,8 +154,12 @@
+  *  client-bug families get an extra, actionable line. */
+ export function logApiError(e, method = '', path = '') {
+   if (!e || e.name === 'AbortError' || typeof console === 'undefined') return
+-  const where = [method, path || e?.payload?.path].filter(Boolean).join(' ')
+-  console.error(`[api] ${e.status ?? 'network'} ${codeOf(e) || 'UNKNOWN'}${e.traceId ? ` trace=${e.traceId}` : ''} ${where}`.trim())
++  /* The ROUTE TEMPLATE, never the real path: a path carries ids, share tokens and invite tokens
++     ("/api/v1/links/8fK2…"), and a console line ends up in device logs and bug reports. The trace /
++     request id is what ties this line to the server's own (it is random, and safe to print). */
++  const where = [method, routeTemplate(path || e?.payload?.path || '')].filter(Boolean).join(' ')
++  const ref = e.traceId || e.requestId
++  console.error(`[api] ${e.status ?? 'network'} ${codeOf(e) || 'UNKNOWN'}${ref ? ` trace=${ref}` : ''} ${where}`.trim())
+   if (isUnhydratedParam(e)) {
+     const d = detailsOf(e) || {}
+     console.error(`[api] BUG: parameter '${d.parameter || '?'}' was the JS literal '${d.receivedValue}' — a component fetched before its variable was hydrated. Guard the call site (e.g. \`if (!id) return\`).`)
+--- a/src/shared/api/http.js
++++ b/src/shared/api/http.js
+@@ -19,11 +19,18 @@
+      3. MOCK_BUILD  → ../platform/env.js     (was import.meta.env)
+      4. withTierApplied → pass-through       (RN FormData has no .entries())
+      5. saveBlob    → deleted                (expo-file-system + expo-sharing)
+-     6. credentials:'include' → kept, inert on RN; see doRefresh + config.js
++     6. credentials:'include' → kept, inert on RN; see callRefreshEndpoint + config.js
+    Everything else — the big-int-safe JSON parser, both error
+    envelopes, the 401 refresh-retry, the 403 step-up replay, the
+    429 handling, the unhydrated-param guard — is platform-neutral
+    and is byte-identical to the web source.
++   ---------------------------------------------------------
++   NETWORKING + SECURITY PASS (docs/NET_SECURITY.md) — marked `NET:`
++   in the report, not line by line: the refresh funnel now runs on
++   shared/net/core/refresh.ts (rejected ≠ unreachable, stale 401,
++   discard on sign-out); the Authorization header goes to our API
++   host only; every request carries X-Request-Id; uploads have a
++   stall watchdog; a 2xx HTML page is a captive portal, not data.
+    ========================================================= */
+ import { API_BASE, session } from '@/shared/api/config.js'
+ import { logApiError } from '@/shared/api/errors.js'
+@@ -47,7 +54,12 @@
+    ../platform/env.js + ../platform/storage.js). Static import, not dynamic:
+    `mockEnabled()` must stay synchronous — see the mock-mode block below. */
+ import { mockEnabled } from '@/shared/api/mockFlag.js'
+-import { pathHasMockId } from '@/shared/api/uuid.js'
++import { newUuid, pathHasMockId } from '@/shared/api/uuid.js'
++/* The networking core (docs/NET_SECURITY.md): the single-flight refresh rules, and the guard that decides
++   which hosts may see our Authorization header. Pure logic, unit-tested under Node. */
++import { classifyRefreshResponse, createRefresher, routeTemplate } from '@/shared/net/core/index.ts'
++import { checkOutgoingUrl, mayAttachAuth } from '@/shared/net/guard.ts'
++import { netLog } from '@/shared/net/log.ts'
+ import { resolveMockRequest } from '@/shared/api/mockPort.js'
+ /* Server clock offset for relative dates ("3d") — see shared/lib/serverClock. Pure, no UI. */
+ import { noteServerDate } from '@/shared/lib/serverClock'
+@@ -177,65 +189,86 @@
+ 
+ /* ---------- 401 auto-refresh-and-retry ----------
+    When the 1-hour access token expires, transparently rotate it via
+-   POST /auth/refresh and retry the original request ONCE. Concurrent
+-   401s share a single in-flight refresh (no stampede). A revoked token
+-   or a failed refresh is terminal → clear the session and signal the
+-   app to route to login. */
+-let refreshing = null
++   POST /auth/refresh and retry the original request ONCE. The rules
++   (shared/net/core/refresh.ts, tested in shared/net/__tests__):
+ 
++     · ONE refresh in flight — every caller that needs one shares it. Rotation
++       is mandatory server-side and a replayed refresh token is read as theft
++       (the server revokes EVERY session, AUTH_REFRESH_TOKEN_REUSED), so two
++       racing refreshes are a self-inflicted sign-out of every device.
++     · A STALE 401 — a request that was signed with a token that has already
++       been replaced — is replayed with the current token, without refreshing.
++     · REJECTED ≠ UNREACHABLE. Only the server REFUSING the refresh token ends
++       the session. Offline, a timeout, a 5xx, a rate limit, a captive portal's
++       HTML: the user stays signed in and the request fails as a network error.
++     · A refresh that is still in flight when the session is cleared (logout,
++       forced sign-out) is DISCARDED: its late answer never writes a token.
++     · A request answered after its session ended (session.epoch() moved) is
++       never replayed — least of all under whoever signed in next. */
++const REFRESH_DEADLINE_MS = 15000
++
+ function isAuthPath(path) { return path.includes('/api/v1/auth/') }   // never refresh-retry the auth calls themselves
+ 
+-function refreshOnce() {
+-  if (!refreshing) refreshing = doRefresh().finally(() => { refreshing = null })
+-  return refreshing
+-}
+-
+-/** The ONE refresh funnel, shared by this file's reactive 401 interceptor and
+- *  auth.js's proactive timer. Sharing is a security requirement, not tidiness:
+- *  rotation is mandatory server-side, so two refreshes racing (timer firing on
+- *  app-wake while a queued 401 recovers) would have the loser replay a token
+- *  the winner just rotated — and a replayed refresh token is treated as theft:
+- *  the server revokes EVERY session (AUTH_REFRESH_TOKEN_REUSED).
+- *  → {ok:true, data:AuthResponse} | {ok:false, code} */
+-export function refreshSession() { return refreshOnce() }
+-
+-/** → {ok:true} | {ok:false, code} — the code is the refresh endpoint's OWN
+- *  errorCode (AUTH_REFRESH_TOKEN_EXPIRED/_INVALID/_MISSING/_NOT_FOUND/_REUSED),
+- *  every one of which is terminal. It matters because _REUSED means the server
+- *  detected token reuse and revoked EVERY session — the sign-out copy must say
+- *  so, not claim an ordinary expiry.
++/** One call to the refresh endpoint → an outcome for the refresher. Never throws.
+  *
+  *  RN — STEP 2, LANDED. The stored refresh token rides the BODY (field name
+  *  verified against the live server: AuthResponse carries `refreshToken`, and
+  *  `POST /refresh {refreshToken}` rotates with no cookie present). The
+  *  HttpOnly-cookie fallback still covers a body-less call, but native never
+- *  depends on it. BOTH halves of the rotated pair are adopted: rotation is
+- *  mandatory server-side, so failing to store the new refresh token would make
+- *  the NEXT refresh replay a revoked one — which the server reads as theft and
+- *  answers by revoking every session (AUTH_REFRESH_TOKEN_REUSED). */
+-async function doRefresh() {
++ *  depends on it. */
++async function callRefreshEndpoint() {
++  const stored = session.readRefresh()
++  /* The keychain could not be READ (locked device, a wake before first unlock). That is not "no refresh
++     token": sending an empty body would be answered AUTH_REFRESH_TOKEN_MISSING and sign the user out. */
++  if (!stored.ok) return { ok: false, reason: 'unreachable', code: null }
++  /* fetch has no timeout of its own; without one a stalled refresh pins every request that waits on it. */
++  const ctl = new AbortController()
++  const timer = setTimeout(() => ctl.abort(), REFRESH_DEADLINE_MS)
+   try {
+-    const stored = session.getRefresh()
+     const res = await fetch(buildUrl('/api/v1/auth/refresh'), {
+       method: 'POST',
+-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+-      body: JSON.stringify(stored ? { refreshToken: stored } : {}),
++      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Request-Id': newUuid() },
++      body: JSON.stringify(stored.value ? { refreshToken: stored.value } : {}),
+       credentials: 'include',
++      signal: ctl.signal,
+     })
+-    if (res.ok) {
+-      const data = await res.json().catch(() => null)
+-      if (data?.accessToken) {
+-        session.setToken(data.accessToken)                        // Bearer beats cookie — must adopt the fresh one
+-        if (data.refreshToken) session.setRefresh(data.refreshToken)
+-        return { ok: true, data }                                 // data → auth.refresh() reads expiresIn for the next timer
+-      }
+-      return { ok: false, code: null }
+-    }
+-    const body = await res.json().catch(() => null)
+-    return { ok: false, code: body?.errorCode || body?.error || null }
+-  } catch { return { ok: false, code: null } }
++    const text = await res.text().catch(() => '')
++    let body = null
++    if (text) { try { body = parseJson(text) } catch { /* a proxy's bare body, a captive portal's HTML */ } }
++    return classifyRefreshResponse(res.status, body)
++  } catch {
++    return { ok: false, reason: 'unreachable', code: null }
++  } finally {
++    clearTimeout(timer)
++  }
+ }
+ 
++const refresher = createRefresher({
++  getAccessToken: () => session.getToken(),
++  callRefresh: callRefreshEndpoint,
++  /* BOTH halves of the rotated pair are adopted: failing to store the new refresh token would make the NEXT
++     refresh replay a revoked one. Bearer beats cookie, so the fresh access token must be adopted too. */
++  adopt: (t) => {
++    session.setToken(t.accessToken)
++    if (t.refreshToken) session.setRefresh(t.refreshToken)
++  },
++})
++/* Every way a session ends goes through session.clear(): whatever refresh is on its way is void from here. */
++session.onClear(() => refresher.invalidate())
++
++/** The ONE refresh funnel, shared by this file's reactive 401 interceptor,
++ *  auth.js's proactive timer, the chunked uploader and the stream self-heals.
++ *  Never call the endpoint from anywhere else.
++ *  @param usedToken the access token the failed call carried, when the caller
++ *         knows it (a stream re-dial, a chunk PUT). If that token has already
++ *         been replaced, nothing is refreshed: the caller just goes again.
++ *  → {ok:true, data:AuthResponse|null, stale} | {ok:false, reason, code}
++ *    reason: 'rejected' (the session is dead) | 'unreachable' (it is not — try
++ *    later) | 'superseded' (the session ended while the call was in flight);
++ *    code: the refresh endpoint's own errorCode (AUTH_REFRESH_TOKEN_EXPIRED /
++ *    _INVALID / _MISSING / _NOT_FOUND / _REUSED). */
++export function refreshSession(usedToken) { return refresher.refresh(usedToken) }
++
+ const SIGNED_OUT_COPY = 'Your session expired. Please sign in again.'
+ const SIGNED_OUT_REUSED_COPY = 'You were signed out of all devices for security. Please sign in again.'
+ 
+@@ -250,6 +283,39 @@
+      and clears it on mount. */
+   try { sessionStorage.setItem('ika:signed-out', reason) } catch { /* never break a request */ }
+   emit(AUTH_EXPIRED)   // AuthProvider → setUser(null) → the navigator guard routes to login
++}
++
++const REFRESH_UNREACHABLE_COPY = 'Could not reach the server — check your connection and try again.'
++
++/** A 401 on a non-auth path, for a request that carried `usedToken` and was sent in session `sentEpoch`.
++ *  → { replay: true } | { replay: false, error }. Shared by the fetch funnel and the XHR upload funnel. */
++async function recoverFrom401(err, usedToken, sentEpoch) {
++  const current = session.getToken()
++  /* The session this request belonged to is gone (a logout, or a sign-out another request already ran).
++     Nothing to recover and nothing to announce: no refresh, no second "your session expired", and no
++     replay under a different account. */
++  if (!current || session.epoch() !== sentEpoch) return { replay: false, error: err }
++  /* Stale 401: the token was rotated while this request was in flight. Go again with the current one. */
++  if (current !== usedToken) return { replay: true }
++  if (err.code === 'TOKEN_REVOKED') { endSession(); return { replay: false, error: err } }   // terminal — logged out elsewhere
++
++  const refreshed = await refresher.refresh(usedToken)   // expired/invalid access token → ONE shared rotation
++  if (refreshed.ok) return { replay: session.epoch() === sentEpoch, error: err }
++  if (refreshed.reason === 'rejected') {
++    /* Refresh refused → the session is dead, and every AUTH_REFRESH_TOKEN_* code is terminal. Thirty
++       requests may be waiting on this one answer; the first to get here ends the session, the rest see
++       the epoch move and stay quiet. _REUSED gets its own copy: the server revoked ALL sessions after
++       detecting token reuse — saying "expired" would hide a security event from the person it happened to. */
++    if (session.epoch() === sentEpoch) endSession(refreshed.code === 'AUTH_REFRESH_TOKEN_REUSED' ? SIGNED_OUT_REUSED_COPY : SIGNED_OUT_COPY)
++    return { replay: false, error: err }
++  }
++  if (refreshed.reason === 'superseded') return { replay: false, error: err }
++  /* Unreachable: the session may be perfectly good. Keep it, and fail THIS request the way a dropped
++     connection fails (no status → isNetworkError → offline copy, and the query layer's bounded retry). */
++  netLog('warn', 'refresh_unreachable', { code: refreshed.code }, 'refresh_unreachable')
++  const offline = new ApiError(undefined, 'CLIENT_REFRESH_UNREACHABLE', REFRESH_UNREACHABLE_COPY, null)
++  offline.requestId = err.requestId || null
++  return { replay: false, error: offline }
+ }
+ 
+ /** The parked sign-out reason, read-and-clear. The auth screen calls this on
+@@ -332,7 +398,7 @@
+   const { body, query, headers = {}, multipart = false, signal, keepalive = false, as = 'json', quiet = [], deadlineMs = 15000, _retried = false, _stepUpRetried = false } = opts
+ 
+   if (UNHYDRATED_PATH_RE.test(path)) {
+-    console.error(`[api] ${method} ${path} — a path segment is the JS literal 'undefined'/'null': the call site fetched before its variable was hydrated. Guard it (e.g. \`if (!id) return\`).`)
++    console.error(`[api] ${method} ${routeTemplate(path)} — a path segment is the JS literal 'undefined'/'null': the call site fetched before its variable was hydrated. Guard it (e.g. \`if (!id) return\`).`)
+   }
+ 
+   /* DEV ONLY: a mock-fixture id ("u-amina") in a REAL request is a leaked fixture (stale persisted mock data), not a
+@@ -379,10 +445,27 @@
+      long-open screen hitting a rotated token needs. Note the failure path is
+      unchanged: a non-ok response is still parsed as an error envelope (a
+      missing recording answers 404 with JSON, not with bytes). */
++  const url = buildUrl(path, query)
++  /* Transport rules (shared/net/guard.ts): report-only by default, refusing only when the build asks for it. */
++  const unsafe = checkOutgoingUrl(url, method)
++  if (unsafe) {
++    const err = new ApiError(0, 'CLIENT_UNSAFE_URL', 'This request could not be sent safely.', null)
++    logApiError(err, method, path)
++    throw err
++  }
+   const finalHeaders = { Accept: as === 'blob' ? '*/*' : 'application/json', ...headers }
+-  const token = session.getToken()
++  /* Our Authorization header goes to OUR API only. A caller may hand this funnel an absolute URL on another
++     host (a caption track on a CDN): that request is sent without the token. */
++  const ours = !/^https?:/i.test(path) || mayAttachAuth(url)
++  const token = ours ? session.getToken() : ''
++  const sentEpoch = session.epoch()
+   if (token) finalHeaders.Authorization = `Bearer ${token}`
++  else if (!ours) delete finalHeaders.Authorization
+   if (appLanguage && !finalHeaders['X-App-Language']) finalHeaders['X-App-Language'] = appLanguage
++  /* One id per attempt, sent to our API and echoed by it: the same value in the server's log line, in
++     ApiError.requestId and in the short reference a person can read out to support. */
++  const requestId = newUuid()
++  if (ours && !finalHeaders['X-Request-Id']) finalHeaders['X-Request-Id'] = requestId
+ 
+   let payload
+   if (multipart) {
+@@ -423,20 +506,21 @@
+     if (signal?.aborted) return Object.assign(new Error('Aborted'), { name: 'AbortError' })
+     if (!timedOut) return e
+     const err = new ApiError(0, 'CLIENT_TIMEOUT', 'Request timed out. Check your connection and try again.', null)
++    err.requestId = requestId
+     logApiError(err, method, path)
+     return err
+   }
+ 
+   let res
+   try {
+-    res = await fetch(buildUrl(path, query), {
++    res = await fetch(url, {
+       method,
+       headers: finalHeaders,
+       body: payload,
+       /* RN 6: inert on React Native — RN's fetch ignores this and delegates
+          cookies to the native HTTP stack. Kept because it costs nothing and the
+          native jar DOES often replay the cookie; the real consequence is that
+-         doRefresh() must not DEPEND on it. See config.js `getRefresh`. */
++         callRefreshEndpoint() must not DEPEND on it. See config.js `getRefresh`. */
+       credentials: 'include',
+       signal: ctl.signal,
+       /* `keepalive` let a web request outlive the document. RN's fetch ignores
+@@ -456,7 +540,7 @@
+      `Deprecation: true` + a Link successor. Log it so future re-homings
+      self-report instead of rotting until the alias is removed. */
+   if (res.headers.get('Deprecation') === 'true') {
+-    console.warn(`[api] deprecated route: ${method} ${path} — migrate to ${res.headers.get('Link') || '(successor not announced)'}`)
++    console.warn(`[api] deprecated route: ${method} ${routeTemplate(path)} — migrate to ${res.headers.get('Link') || '(successor not announced)'}`)
+   }
+ 
+   if (res.ok) {
+@@ -471,10 +555,21 @@
+       }
+       const text = await res.text()
+       if (!text) return null
+-      try { return parseJson(text) } catch { return text }   // some endpoints return plain string
++      try { return parseJson(text) } catch { /* not JSON — decided below */ }
++      /* A 2xx HTML page where the API answers JSON or plain text is not our server: it is a captive portal
++         (hotel / airport Wi-Fi) or an intercepting proxy. Handing that page to a screen as "data" is how a
++         sign-in form ends up rendered as a username. Fail it as a connection problem. */
++      if (ours && path.startsWith('/api/') && /^\s*text\/html/i.test(res.headers.get('content-type') || '')) {
++        const portal = new ApiError(undefined, 'CLIENT_NOT_JSON', REFRESH_UNREACHABLE_COPY, null)
++        portal.requestId = requestId
++        logApiError(portal, method, path)
++        throw portal
++      }
++      return text   // some endpoints return plain string
+     } catch (e) {
+       /* The deadline also covers the body read — a response that stalls
+          mid-stream is the same hang wearing headers. */
++      if (e instanceof ApiError) throw e
+       throw rebadge(e)
+     } finally {
+       settle()
+@@ -483,6 +578,10 @@
+ 
+   const err = await parseError(res)
+   settle()   // parseError's own body read was the last thing under the deadline
++  /* The server echoes X-Request-Id (and logs under it); keep it on the error, and let it stand in as the
++     reference when the body carried no traceId of its own (a proxy's bare 502). */
++  err.requestId = (ours && res.headers.get('X-Request-Id')) || requestId
++  if (!err.traceId && ours && res.status >= 500) err.traceId = err.requestId
+ 
+   // 429 rate-limit: surface a friendly "slow down" toast with the server's
+   // retry hint. Callers can still read err.retryAfterSeconds / err.action
+@@ -505,16 +604,10 @@
+ 
+   // Only attempt recovery when we believe we're signed in, on a non-auth path, once.
+   if (res.status === 401 && token && !_retried && !isAuthPath(path)) {
+-    if (err.code === 'TOKEN_REVOKED') { endSession(); logApiError(err, method, path); throw err }   // terminal — logged out elsewhere / token reused
+-    const refreshed = await refreshOnce()             // expired/invalid access token → try ONE rotation
+-    if (refreshed.ok) return request(method, path, { ...opts, _retried: true })
+-    /* Refresh refused → the session is dead, and every AUTH_REFRESH_TOKEN_*
+-       code is terminal. _REUSED gets its own copy: the server revoked ALL
+-       sessions after detecting token reuse — saying "expired" would hide a
+-       security event from the person it happened to. */
+-    endSession(refreshed.code === 'AUTH_REFRESH_TOKEN_REUSED' ? SIGNED_OUT_REUSED_COPY : SIGNED_OUT_COPY)
+-    logApiError(err, method, path)
+-    throw err
++    const recovery = await recoverFrom401(err, token, sentEpoch)
++    if (recovery.replay) return request(method, path, { ...opts, _retried: true })
++    logApiError(recovery.error, method, path)
++    throw recovery.error
+   }
+ 
+   /* `quiet` marks statuses that are expected OUTCOMES of this call, not
+@@ -552,22 +645,37 @@
+    `request`: Bearer, the shared error envelope (errorFromText), one 401
+    refresh-retry, the step-up arm-and-replay, and the 429 toast.
+    `onProgress(fraction 0..1)` fires from the platform's own byte counter. */
++/* An upload has no sensible TOTAL deadline — a long video over a slow uplink is slow because it is working.
++   What it must not do is hang: no byte acknowledged and no answer for this long means the connection is
++   dead (a tunnel, a Wi-Fi hand-off), and the composer would otherwise spin until the OS gave up. */
++const UPLOAD_STALL_MS = 120000
++
+ function xhrExchange(method, path, { body, headers, onProgress, signal }) {
+   return new Promise((resolve, reject) => {
+     const xhr = new XMLHttpRequest()
+     xhr.open(method, buildUrl(path))
+     for (const [k, v] of Object.entries(headers || {})) xhr.setRequestHeader(k, v)
+-    if (xhr.upload && onProgress) {
+-      xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total, e) }
++    let stalled = false
++    let stallTimer = null
++    const armStall = () => {
++      clearTimeout(stallTimer)
++      stallTimer = setTimeout(() => { stalled = true; xhr.abort() }, UPLOAD_STALL_MS)
+     }
++    if (xhr.upload) {
++      xhr.upload.onprogress = (e) => { armStall(); if (onProgress && e.lengthComputable) onProgress(e.loaded / e.total, e) }
++    }
+     const onAbort = () => xhr.abort()
+-    const cleanup = () => { if (signal) signal.removeEventListener('abort', onAbort) }
++    const cleanup = () => { clearTimeout(stallTimer); if (signal) signal.removeEventListener('abort', onAbort) }
+     if (signal) {
+       if (signal.aborted) { reject(abortError()) ; return }
+       signal.addEventListener('abort', onAbort)
+     }
++    armStall()
+     xhr.onerror = () => { cleanup(); reject(new ApiError(0, 'NETWORK', 'Network error during upload')) }
+-    xhr.onabort = () => { cleanup(); reject(abortError()) }
++    xhr.onabort = () => {
++      cleanup()
++      reject(stalled ? new ApiError(0, 'CLIENT_TIMEOUT', 'Request timed out. Check your connection and try again.', null) : abortError())
++    }
+     xhr.onload = () => {
+       cleanup()
+       resolve({
+@@ -589,12 +697,24 @@
+ async function xhrRequest(method, path, opts = {}) {
+   const { body, headers = {}, onProgress, signal, _retried = false, _stepUpRetried = false } = opts
+   const finalHeaders = { Accept: 'application/json', ...headers }
+-  const token = session.getToken()
++  /* Same rule as request(): the token goes to our API only. */
++  const ours = !/^https?:/i.test(path) || mayAttachAuth(buildUrl(path))
++  const token = ours ? session.getToken() : ''
++  const sentEpoch = session.epoch()
+   if (token) finalHeaders.Authorization = `Bearer ${token}`
++  else if (!ours) delete finalHeaders.Authorization
+   if (appLanguage && !finalHeaders['X-App-Language']) finalHeaders['X-App-Language'] = appLanguage
++  const requestId = newUuid()
++  if (ours && !finalHeaders['X-Request-Id']) finalHeaders['X-Request-Id'] = requestId
+   // FormData sets its own boundary — only raw bodies carry an explicit type.
+ 
+-  const res = await xhrExchange(method, path, { body, headers: finalHeaders, onProgress, signal })
++  let res
++  try {
++    res = await xhrExchange(method, path, { body, headers: finalHeaders, onProgress, signal })
++  } catch (e) {
++    if (e instanceof ApiError) { e.requestId = requestId; logApiError(e, method, path) }
++    throw e
++  }
+ 
+   if (res.status >= 200 && res.status < 300) {
+     if (!res.text) return null
+@@ -602,6 +722,8 @@
+   }
+ 
+   const err = errorFromText(res.status, res.text, res.retryAfter)
++  err.requestId = requestId
++  if (!err.traceId && ours && res.status >= 500) err.traceId = requestId
+ 
+   if (res.status === 429) {
+     flashToast(err.message || 'Slow down — try again shortly', 'warn')
+@@ -615,12 +737,10 @@
+     err.stepUpCancelled = true
+   }
+   if (res.status === 401 && token && !_retried && !isAuthPath(path)) {
+-    if (err.code === 'TOKEN_REVOKED') { endSession(); logApiError(err, method, path); throw err }
+-    const refreshed = await refreshOnce()
+-    if (refreshed.ok) return xhrRequest(method, path, { ...opts, _retried: true })
+-    endSession(refreshed.code === 'AUTH_REFRESH_TOKEN_REUSED' ? SIGNED_OUT_REUSED_COPY : SIGNED_OUT_COPY)
+-    logApiError(err, method, path)
+-    throw err
++    const recovery = await recoverFrom401(err, token, sentEpoch)
++    if (recovery.replay) return xhrRequest(method, path, { ...opts, _retried: true })
++    logApiError(recovery.error, method, path)
++    throw recovery.error
+   }
+ 
+   logApiError(err, method, path)
+--- a/src/shared/platform/appEvents.js
++++ b/src/shared/platform/appEvents.js
+@@ -13,6 +13,9 @@
+                          involuntary path, and a second account must not
+                          inherit the first's cached relationship edges)
+      'ika:prefs'         theme/prefs.ts        → chatPrefs / mediaTier invalidate
++     'ika:private-data-cleared'  session/signOutCleanup.ts → in-memory copies of
++                         private keys are dropped (chat drafts, played voice
++                         notes, chat / media preference caches)
+ 
+    The web also bussed 'ika:compose' here. On native the composer is a
+    route, so ComposeFab and every other entry point push '/compose'
+@@ -45,6 +48,10 @@
+ export const AUTH_EXPIRED = 'ika:auth-expired'
+ export const SIGNED_OUT = 'ika:signed-out'
+ export const PREFS_EVENT = 'ika:prefs'
++/** shared/session/signOutCleanup.ts just removed the private keys from storage (sign-out, or a different account
++ *  signing in). A module that keeps a private key's value IN MEMORY must drop its copy here — or its next write
++ *  puts the previous account's data back on disk. */
++export const PRIVATE_DATA_CLEARED = 'ika:private-data-cleared'
+ 
+ /** A queued publish that survived an app restart finished (detail: { kind, targetId }). Feeds listen and refetch. */
+ export const CONTENT_PUBLISHED = 'ika:content-published'
+--- a/src/shared/platform/env.js
++++ b/src/shared/platform/env.js
+@@ -45,6 +45,21 @@
+   ? rawBaseUrl.replace(/^(https?:\/\/)(localhost|127\.0\.0\.1)(?=[:/]|$)/, '$110.0.2.2')
+   : rawBaseUrl
+ 
++/* ---- networking guard (docs/NET_SECURITY.md, shared/net/guard.ts) ----
++   NET_URL_GUARD: what happens when an outgoing URL breaks a transport rule (plain http to a real host, a
++   credential-looking name in the query string, an unknown host):
++       report  (default) — one redacted log line, the request still goes;
++       enforce           — the request is refused;
++       off               — no check.
++   API_EXTRA_HOSTS: further hosts of OURS that may receive the Authorization header (a separate realtime or
++   media host). The host of EXPO_PUBLIC_API_BASE_URL is always one; everything else never gets the header.
++   SIGNED_URL_HOSTS: object-storage hosts that receive presigned URLs (a signature in the query is expected
++   there, and the Authorization header is never sent to them). Comma-separated host names, no scheme. */
++const hostList = (v) => String(v || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean)
++export const NET_URL_GUARD = String(process.env.EXPO_PUBLIC_NET_URL_GUARD || 'report').toLowerCase()
++export const API_EXTRA_HOSTS = hostList(process.env.EXPO_PUBLIC_API_EXTRA_HOSTS)
++export const SIGNED_URL_HOSTS = hostList(process.env.EXPO_PUBLIC_SIGNED_URL_HOSTS)
++
+ /* Mock mode — the whole app off src/mocks/http/data.json, no backend.
+    A device-local override lives in storage under `ika_mock` and wins
+    over this; see src/shared/api/mockFlag.js. */
+--- a/src/shared/push/pushNotify.ts
++++ b/src/shared/push/pushNotify.ts
+@@ -257,6 +257,7 @@
+       if (typeof fcmToken === 'string' && fcmToken) {
+         if (storage.getItem(TOKEN_KEY) === fcmToken && storage.getItem(LOCALE_KEY) === deviceLocale()) return 'granted'
+         const row: any = await registerDevice('FCM', fcmToken, 'ANDROID')
++        // security-scan-ignore: a device push token is an address, not a credential — it grants nothing without the server's own keys (net brief §4.1 storage table)
+         storage.setItem(TOKEN_KEY, fcmToken)
+         storage.setItem(LOCALE_KEY, deviceLocale())
+         if (row?.id) storage.setItem(ROW_KEY, String(row.id))
+@@ -278,6 +279,7 @@
+     if (storage.getItem(TOKEN_KEY) === token && storage.getItem(LOCALE_KEY) === deviceLocale()) return 'granted'
+ 
+     const row: any = await registerDevice('EXPO', token, Platform.OS === 'ios' ? 'IOS' : 'ANDROID')
++    // security-scan-ignore: a device push token is an address, not a credential (see the FCM branch above)
+     storage.setItem(TOKEN_KEY, token)
+     storage.setItem(LOCALE_KEY, deviceLocale())
+     if (row?.id) storage.setItem(ROW_KEY, String(row.id))
+@@ -338,6 +340,7 @@
+  *  the cache instead of clearing it — TOKEN_KEY doubles as the opt-in record,
+  *  and an expiry is not an opt-out. */
+ export function invalidatePushRegistration(): void {
++  // security-scan-ignore: writes the literal marker 'stale' over a device push token — no credential involved
+   if (storage.getItem(TOKEN_KEY)) storage.setItem(TOKEN_KEY, 'stale')
+ }
+ 
+--- a/src/shared/query/client.ts
++++ b/src/shared/query/client.ts
+@@ -17,7 +17,11 @@
+ import { QueryClient, focusManager, onlineManager } from '@tanstack/react-query'
+ import * as Network from '@/shared/device/network'
+ import { isNetworkError, isTransient } from '@/shared/api/errors.js'
++import { backoffDelayMs } from '@/shared/net/core/index.ts'
+ 
++const RETRY_BACKOFF = { baseMs: 1000, capMs: 8000 }
++const RETRY_FLOOR_MS = 250
++
+ export function shouldRetry(failureCount: number, error: unknown): boolean {
+   if (failureCount >= 2) return false
+   if ((error as any)?.name === 'AbortError') return false
+@@ -30,7 +34,10 @@
+       staleTime: 30_000,
+       gcTime: 5 * 60_000,
+       retry: shouldRetry,
+-      retryDelay: attempt => Math.min(1000 * 2 ** attempt, 8000),
++      /* Full jitter (shared/net/core/retry.ts): a random wait up to min(8 s, 1 s · 2^attempt). Without it,
++         every screen that failed together retries together — a synchronized burst at a server that is
++         already struggling. The floor keeps a retry from firing in the same tick as the failure. */
++      retryDelay: attempt => Math.max(RETRY_FLOOR_MS, backoffDelayMs(attempt, RETRY_BACKOFF)),
+       refetchOnReconnect: true,
+       /* Refetch-on-focus means "app returned to foreground" here — see
+          startQueryWatch below. Per-screen opt-out with `refetchOnWindowFocus`. */
+--- a/src/shared/realtime/realtime.js
++++ b/src/shared/realtime/realtime.js
+@@ -6,14 +6,13 @@
+      questions  → GET /api/v1/questions/{id}/stream
+      researches → GET /api/v1/researches/{id}/stream
+ 
+-   - SSE auth: posts/researches accept ?token=<jwt> (the browser
+-     EventSource story — security-model §5). QUESTIONS DO NOT:
+-     QuestionController.streamQuestion declares no token param, so a
+-     ?token= there is ignored — it would leak the JWT into access
+-     logs while the subscribe stays anonymous. On native our shim
+-     (react-native-sse) CAN send headers, so questions authenticate
+-     via `Authorization: Bearer` instead (the JWT filter reads it;
+-     a stale header fails open to anonymous — same as today).
++   - SSE auth: the `Authorization: Bearer` header, on every domain.
++     Browser EventSource cannot set headers, which is the only reason
++     some of these endpoints also accept ?token=<jwt>; our shim
++     (react-native-sse) CAN, so the JWT never rides the URL, where it
++     would be written to access logs. The JWT filter reads the header
++     before the controller runs; a stale header on a PUBLIC stream
++     (posts, questions) fails open to an anonymous subscribe.
+    - No auto-reconnect: the shim locks pollingInterval:0, so this
+      file is the ONE reconnect authority. A hard close self-heals
+      below (refreshSession + redial); the 60s-silence watchdog is
+@@ -25,7 +24,7 @@
+      locally by event type (see POST_DELTAS).
+    - QnA / RESEARCH wrap an authoritative `data` payload.
+    ========================================================= */
+-import { API_BASE, session } from '@/shared/api/config.js'
++import { API_BASE } from '@/shared/api/config.js'
+ import { refreshSession } from '@/shared/api/http.js'
+ import { mockEnabled } from '@/shared/api/mockFlag.js'
+ /* RN: the only change in this file — RN has no global EventSource.
+@@ -33,6 +32,8 @@
+    (addEventListener / onmessage / onerror / readyState / close), so every
+    call site below is untouched. */
+ import { EventSource } from '@/shared/realtime/sse.js'
++/* Streams authenticate with the Authorization header — the access token never rides the URL (docs/NET_SECURITY.md, check 1). */
++import { streamAuth } from '@/shared/net/guard.ts'
+ 
+ /* All event names we subscribe to, per domain (named SSE events). */
+ const POST_EVENTS = [
+@@ -60,8 +61,8 @@
+   'RESEARCH_UPDATED', 'RESEARCH_DELETED', 'RESEARCH_PUBLISHED',
+ ]
+ 
+-/* tokenParam: whether the stream controller accepts ?token= (posts and
+-   researches declare it; questions does not — see the header note). */
++/* tokenParam: whether the stream controller ALSO accepts ?token= for browser clients (posts and
++   researches declare it; questions does not). Informational only — this client never sends it. */
+ const DOMAIN = {
+   posts:      { base: '/api/v1/posts',      events: POST_EVENTS,     tokenParam: true },
+   questions:  { base: '/api/v1/questions',  events: QUESTION_EVENTS, tokenParam: false },
+@@ -138,16 +139,12 @@
+         // token rotates ~hourly via the 401 refresh, and a long-lived page may
+         // reconnect after that. Capturing it once would re-dial with a dead
+         // token forever.
+-        const token = session.getToken()
+-        const url = `${API_BASE}${cfg.base}/${id}/stream`
+-          + (cfg.tokenParam && token ? `?token=${encodeURIComponent(token)}` : '')
+-        /* Domains without the ?token= param (questions) authenticate via the
+-           Bearer header — the shim forwards it, the JWT filter reads it, and a
+-           stale token fails open to an anonymous subscribe (never a 401). */
+-        const es = new EventSource(url, {
+-          withCredentials: true,
+-          headers: !cfg.tokenParam && token ? { Authorization: `Bearer ${token}` } : undefined,
+-        })
++        /* Every domain authenticates with the Bearer header: the shim forwards it and the JWT filter
++           reads it before the controller runs. The access token is never appended to the URL — a query
++           string is written to access logs. (`cfg.tokenParam` only records which endpoints still ACCEPT
++           ?token= for browser EventSource; this client does not use it.) */
++        const { token, headers } = streamAuth()
++        const es = new EventSource(`${API_BASE}${cfg.base}/${id}/stream`, { withCredentials: true, headers })
+         ch.es = es
+         const beat = () => { ch.lastBeat = Date.now() }
+         es.addEventListener('connected', (e) => { beat(); ch.connected = parse(e); fan('onConnected', ch.connected) })
+@@ -168,7 +165,8 @@
+              two sockets against the per-user SSE cap of 5. */
+           if (es.readyState === 2 && channels.has(key) && !ch.healing) {
+             ch.healing = true
+-            refreshSession().catch(() => null).then(() => {
++            /* `token` is what THIS dial carried: if it was rotated meanwhile, the funnel refreshes nothing. */
++            refreshSession(token).catch(() => null).then(() => {
+               if (!channels.has(key)) return
+               try { ch.es?.close() } catch { /* noop */ }
+               ch.lastBeat = Date.now()   // fresh grace, so the watchdog doesn't double-dial
+--- a/src/shared/realtime/sse.js
++++ b/src/shared/realtime/sse.js
+@@ -44,15 +44,18 @@
+    re-dialled with the dead token.
+    ---------------------------------------------------------
+ 
+-   STILL ON ?token= — the five callers append the JWT as a query
+-   param because browser EventSource cannot set headers, and it ends
+-   up in server access logs. react-native-sse CAN send headers, and
+-   this shim forwards `{ headers }` for exactly that. Switching the
+-   callers over is a backend contract change (does /stream accept
+-   `Authorization: Bearer`?) and is deliberately NOT made here —
+-   verify against the live server first, then it is a one-line change
+-   per caller.
+-
++   NO TOKEN IN THE URL — browser EventSource cannot set headers,
++   which is why the web callers appended the JWT as `?token=` (and
++   why it ended up in server access logs). react-native-sse CAN send
++   headers and this shim forwards `{ headers }`: every caller dials
++   with `Authorization: Bearer` from shared/net/guard.ts streamAuth().
++   Server side this needs nothing new — the JWT filter reads the
++   header before any stream controller runs, and each controller
++   consults `?token=` only when the filter found no principal
++   (checked in NotificationController, MessagingStreamController,
++   UserActivityController, CassandraStoryTray/Story/FeedController,
++   ResearchController, PublishJobController). Do not put it back:
++   scripts/security-scan.mjs rule URL-1 fails the build on it.
+      npm i react-native-sse
+    ========================================================= */
+ import RNEventSource from 'react-native-sse'
+@@ -64,7 +67,7 @@
+ 
+ /**
+  * Drop-in EventSource.
+- * @param {string} url    full stream URL (may still carry ?token=)
++ * @param {string} url    full stream URL — never with a credential in its query
+  * @param {object} opts   { withCredentials } — accepted, as on web;
+  *                        pass { headers } to authenticate properly.
+  */
+--- a/src/shared/session/AuthContext.jsx
++++ b/src/shared/session/AuthContext.jsx
+@@ -24,6 +24,8 @@
+ import { api, session, adapters } from '@/shared/api/index'
+ import { on, emit, AUTH_EXPIRED, SIGNED_OUT, PREFS_EVENT } from '@/shared/platform/appEvents.js'
+ import { takeSignedOutReason } from '@/shared/api/http.js'
++/* What leaves the device when a session ends, and the owner check when one starts (docs/NET_SECURITY.md). */
++import { claimDeviceFor, clearOnSessionExpired, clearOnSignOut, noteSessionOwner } from '@/shared/session/signOutCleanup.ts'
+ import { mark } from '@/shared/perf/marks'
+ import { push } from '@/shared/push'
+ import { clearBrandMoment, queueBrandMoment } from '@/shared/lib/brandMoment'
+@@ -31,6 +33,9 @@
+ import { holdsRole } from '@/shared/lib/roles'
+ import { whenFirstPrefsSettled } from '@/shared/theme/prefs'
+ 
++/* After a refresh that could not reach the server: schedule() subtracts its 60 s safety margin, so this is a 2-minute wait. */
++const REFRESH_RETRY_SECONDS = 180
++
+ const AuthCtx = React.createContext(null)
+ export const useAuth = () => React.useContext(AuthCtx)
+ 
+@@ -59,7 +64,12 @@
+     refreshTimer.current = setTimeout(() => {
+       api.auth.refresh()
+         .then(res => schedule(res?.expiresIn))            // chain the next one (self-ref, stays stable)
+-        .catch(() => { /* dead session → reactive path / endSession handles it */ })
++        .catch((e) => {
++          /* Could not REACH the server (offline, timeout, 5xx): the session is still good, so the timer
++             must not simply die — try again in two minutes. A REJECTED refresh is a dead session: the
++             reactive path in http.js ends it on the next request, with the right sign-out copy. */
++          if (e?.reason === 'unreachable') schedule(REFRESH_RETRY_SECONDS)
++        })
+     }, secs * 1000)
+   }, [])
+ 
+@@ -73,6 +83,8 @@
+   // deadline so a dead network cannot pin the splash past BootGate's hatch.
+   React.useEffect(() => {
+     if (!session.isAuthed()) { setReady(true); return }
++    /* An install from before the owner marker existed gets one for the account that is signed in. */
++    noteSessionOwner(session.getUser()?.id)
+     /* UI-M-005: the account's appearance / accessibility / language block was
+        only ever read when a settings screen wrote it, so a returning user's
+        theme, text size and direction never synced from the server. Ask
+@@ -101,6 +113,9 @@
+   React.useEffect(() => {
+     const off = on(AUTH_EXPIRED, () => {
+       clearTimeout(refreshTimer.current)
++      /* Server state (query cache in memory and on disk, cached images) leaves with the session. The
++         person's own drafts stay — under the owner marker, so only the same account ever sees them again. */
++      clearOnSessionExpired()
+       setUser(null)
+       setSignedIn(false)
+       setSignedOutReason(takeSignedOutReason())
+@@ -123,6 +138,9 @@
+      each other), so an effect that lists e.g. refreshUser in its deps re-runs
+      when the session changes, not on every provider render. */
+   const adopt = React.useCallback((u, expiresIn) => {
++    /* BEFORE any signed-in state flips: if this device last held a different account's data (or we cannot
++       tell whose), it is wiped now — synchronously, so no screen of the new session can read it. */
++    claimDeviceFor(u?.id ?? session.getUser()?.id)
+     setUser(u || adapters.meFrom(session.getUser()))
+     setSignedIn(session.isAuthed())
+     setSignedOutReason(null)
+@@ -165,6 +183,9 @@
+     /* Deliberate, so it earns the farewell. The involuntary path (AUTH_EXPIRED)
+        clears the slot instead. */
+     queueBrandMoment('farewell')
++    /* Everything private leaves the device: in-flight requests cancelled, query cache (memory + disk),
++       every storage key that is not a device setting, cached images. */
++    clearOnSignOut()
+     /* Voluntary sign-out — per-account caches (social edges, mutes) listen for
+        this. AUTH_EXPIRED only covers the involuntary path, and a second
+        account must not inherit the first's cached relationships. */
+--- a/src/shared/storage/storage.js
++++ b/src/shared/storage/storage.js
+@@ -42,6 +42,9 @@
+   /* v4 renamed `delete` to `remove`. */
+   removeItem(key) { mmkv.remove(key) },
+   clear() { mmkv.clearAll() },
++  /** Every key in the store — the sign-out clean-up walks them (shared/session/signOutCleanup.ts): what is
++   *  not on its short keep-list is private and leaves with the account. */
++  keys() { try { return mmkv.getAllKeys() } catch { return [] } },
+ }
+ 
+ /* `sessionStorage` (http.js parks the sign-out reason for the login
+@@ -75,6 +78,13 @@
+   getItem(key) {
+     try { return SecureStore.getItem(key) || null } catch { return null }
+   },
++  /** getItem that can tell "nothing stored" from "the keychain could not be read" (locked device, a
++   *  background wake before first unlock). The refresh path needs the difference: a failed READ must not
++   *  be sent to the server as "I have no refresh token", which would sign the user out.
++   *  → { ok: true, value: string|null } | { ok: false, value: null } */
++  read(key) {
++    try { return { ok: true, value: SecureStore.getItem(key) || null } } catch { return { ok: false, value: null } }
++  },
+   setItem(key, value) {
+     try { SecureStore.setItem(key, String(value)) } catch { /* degrade: session won't survive restart */ }
+   },

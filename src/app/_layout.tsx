@@ -7,6 +7,8 @@
      KeyboardProvider         needs to wrap anything that scrolls
      SafeAreaProvider         everything below reads insets
      ThemeProvider            colours before anything paints
+     QueryProvider            TanStack Query client (server state); the
+                              auth + realtime layers invalidate through it
      AuthProvider             owns the session state machine
      RealtimeProvider         needs `signedIn` from AuthProvider
      StepUpHost + ToastHost   register the two api-layer callbacks
@@ -19,38 +21,41 @@
    until the shell mounts, which is exactly right — a 429 with
    no screen to show it has already missed its moment.
    ========================================================= */
+import '@/shared/perf/entryMark'
+import '@/composition'
 import React from 'react'
-import { StyleSheet, View } from 'react-native'
+import { Platform, StyleSheet, View } from 'react-native'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
-import { startNetworkWatch } from '@/platform/network'
-import { motion } from '@/theme/tokens'
+import { startNetworkWatch } from '@/shared/platform/network'
+import { motion } from '@/shared/theme/tokens'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import * as SplashScreen from 'expo-splash-screen'
 import * as SystemUI from 'expo-system-ui'
 import { useFonts } from 'expo-font'
-import { Lora_400Regular, Lora_400Regular_Italic, Lora_600SemiBold, Lora_600SemiBold_Italic, Lora_700Bold } from '@expo-google-fonts/lora'
-import { IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold, IBMPlexSans_700Bold } from '@expo-google-fonts/ibm-plex-sans'
-import { Vazirmatn_400Regular, Vazirmatn_500Medium, Vazirmatn_600SemiBold, Vazirmatn_700Bold } from '@expo-google-fonts/vazirmatn'
-import { Amiri_400Regular, Amiri_700Bold } from '@expo-google-fonts/amiri'
-import { IBMPlexMono_400Regular, IBMPlexMono_600SemiBold } from '@expo-google-fonts/ibm-plex-mono'
 
-import { ThemeProvider, useTheme } from '@/theme/ThemeProvider'
-import { AuthProvider } from '@/context/AuthContext'
-import { RealtimeProvider } from '@/context/RealtimeContext'
-import { ToastHost, setFontsReady } from '@/ui'
-import { hideNativeSplash } from '@/lib/splash'
-import { StepUpHost } from '@/components/system/StepUpHost'
-import { InAppBannerHost } from '@/components/system/InAppBanner'
-import { OfflineBanner } from '@/components/system/OfflineBanner'
+import { ThemeProvider, useTheme } from '@/shared/theme/ThemeProvider'
+import { FONT_FILES } from '@/shared/theme/fontFiles'
+import { useWebFontsReady } from '@/shared/theme/useWebFontsReady'
+import '@/shared/i18n'
+import { I18nSync } from '@/shared/i18n/I18nSync'
+import { QueryProvider } from '@/shared/query/QueryProvider'
+import { AuthProvider } from '@/shared/session/AuthContext'
+import { RealtimeProvider } from '@/shared/realtime/RealtimeContext'
+import { ToastHost, setFontsReady } from '@/shared/ui'
+import { hideNativeSplash } from '@/shared/lib/splash'
+import { mark } from '@/shared/perf/marks'
+import { StepUpHost } from '@/shared/ui/system/StepUpHost'
+import { InAppBannerHost } from '@/shared/ui/system/InAppBanner'
+import { OfflineBanner } from '@/shared/ui/system/OfflineBanner'
 
 /* Hold the splash only until the fonts settle AND BootGate has painted its
    replica of it. The AUTH wait belongs to BootGate (src/app/index.tsx), which
    owns the slow-boot spinner and the "Continue offline" hatch — holding the
    whole tree here instead kept that hatch unreachable whenever the network was
-   the thing that was stuck. The handoff itself is src/lib/splash.ts; nothing
+   the thing that was stuck. The handoff itself is src/shared/lib/splash.ts; nothing
    else in the app calls hideAsync. */
 void SplashScreen.preventAutoHideAsync().catch(() => {})
 
@@ -67,14 +72,10 @@ export default function RootLayout() {
      Amiri Arabic/Kurdish serif · Vazirmatn Arabic UI sans · Plex Mono
      ledger. On load failure the Text primitive silently rides each
      platform's system stack instead. */
-  const [fontsLoaded, fontsError] = useFonts({
-    Lora_400Regular, Lora_400Regular_Italic, Lora_600SemiBold, Lora_600SemiBold_Italic, Lora_700Bold,
-    IBMPlexSans_400Regular, IBMPlexSans_500Medium, IBMPlexSans_600SemiBold, IBMPlexSans_700Bold,
-    Vazirmatn_400Regular, Vazirmatn_500Medium, Vazirmatn_600SemiBold, Vazirmatn_700Bold,
-    Amiri_400Regular, Amiri_700Bold,
-    IBMPlexMono_400Regular, IBMPlexMono_600SemiBold,
-  })
+  const [fontsLoaded, fontsError] = useFonts(FONT_FILES)
+  const webFontsReady = useWebFontsReady(fontsLoaded)
   React.useEffect(() => { setFontsReady(fontsLoaded && !fontsError) }, [fontsLoaded, fontsError])
+  React.useEffect(() => { mark('root_mounted') }, [])
 
   const [fontWaitOver, setFontWaitOver] = React.useState(false)
   React.useEffect(() => {
@@ -83,7 +84,7 @@ export default function RootLayout() {
   }, [])
 
   /* Start watching the connection once, at the root. Everything downstream
-     reads the answer synchronously (src/platform/network.js), so the watch has
+     reads the answer synchronously (src/shared/platform/network.js), so the watch has
      to be running before the first upload or feed row asks. */
   React.useEffect(() => startNetworkWatch(), [])
 
@@ -92,11 +93,14 @@ export default function RootLayout() {
       <KeyboardProvider>
         <SafeAreaProvider>
           <ThemeProvider>
-            <AuthProvider>
-              <RealtimeProvider>
-                <Shell fontsSettled={fontsLoaded || !!fontsError || fontWaitOver} />
-              </RealtimeProvider>
-            </AuthProvider>
+            <QueryProvider>
+              <AuthProvider>
+                <RealtimeProvider>
+                  <I18nSync />
+                  <Shell fontsSettled={fontsLoaded || !!fontsError || fontWaitOver} holdForWebFonts={!webFontsReady && !fontWaitOver} />
+                </RealtimeProvider>
+              </AuthProvider>
+            </QueryProvider>
           </ThemeProvider>
         </SafeAreaProvider>
       </KeyboardProvider>
@@ -104,7 +108,7 @@ export default function RootLayout() {
   )
 }
 
-function Shell({ fontsSettled }: { fontsSettled: boolean }) {
+function Shell({ fontsSettled, holdForWebFonts }: { fontsSettled: boolean; holdForWebFonts: boolean }) {
   const t = useTheme()
 
   /* Keep the OS window background in step with the theme, or a fast scroll
@@ -118,7 +122,7 @@ function Shell({ fontsSettled }: { fontsSettled: boolean }) {
     /* Not a bare hideAsync: the OS layer only comes off once BootGate has
        parked its mark on the same geometry, and the choreography under it only
        starts once the dissolve has finished. Both halves of that live in
-       src/lib/splash.ts, which also carries the timeout for the routes that
+       src/shared/lib/splash.ts, which also carries the timeout for the routes that
        are not BootGate at all (a notification tap, a deep link). */
     void hideNativeSplash()
   }, [fontsSettled])
@@ -128,24 +132,32 @@ function Shell({ fontsSettled }: { fontsSettled: boolean }) {
      links — so the unknown-session frames show BootGate's brand surface, not
      the sign-in screen. */
   return (
-    <View style={[styles.root, { backgroundColor: t.colors.bg }]}>
+    /* UI-M-001: the layout direction lives HERE. Logical props (start/end,
+       marginStart, paddingEnd, row order) only mirror when an ancestor declares
+       the direction; I18nManager needs an app restart, so the tree declares it
+       itself and an ar/ckb choice mirrors immediately. */
+    <View style={[styles.root, { backgroundColor: t.colors.bg, direction: t.dir }]} {...webDir(t.dir)}>
       <StatusBar style={t.scheme === 'dark' ? 'light' : 'dark'} />
 
-      <Stack
-        screenOptions={{
-          headerShown: false,               // every screen draws its own <Header>
-          contentStyle: { backgroundColor: t.colors.bg },
-          animation: t.prefs.reducedMotion ? 'none' : 'slide_from_right',
-          /* Drawn from the motion scale — reduced motion already collapses
-             the sibling `animation` to 'none'. */
-          animationDuration: motion.normal,
-        }}
-      >
-        <Stack.Screen name="index" options={{ animation: 'none' }} />
-        <Stack.Screen name="(auth)" options={{ animation: t.prefs.reducedMotion ? 'none' : 'fade' }} />
-        <Stack.Screen name="(app)" options={{ animation: t.prefs.reducedMotion ? 'none' : 'fade' }} />
-        <Stack.Screen name="+not-found" options={{ presentation: 'modal' }} />
-      </Stack>
+      {/* Web renderer only (`holdForWebFonts` is false on native): no screen until the faces are fetched, so the
+          first paint is never re-wrapped by a font swap (UI-M-010 / 011; useWebFontsReady). */}
+      {holdForWebFonts ? null : (
+        <Stack
+          screenOptions={{
+            headerShown: false,               // every screen draws its own <Header>
+            contentStyle: { backgroundColor: t.colors.bg },
+            animation: t.prefs.reducedMotion ? 'none' : t.isRTL ? 'slide_from_left' : 'slide_from_right',
+            /* Drawn from the motion scale — reduced motion already collapses
+               the sibling `animation` to 'none'. */
+            animationDuration: motion.normal,
+          }}
+        >
+          <Stack.Screen name="index" options={{ animation: 'none' }} />
+          <Stack.Screen name="(auth)" options={{ animation: t.prefs.reducedMotion ? 'none' : 'fade' }} />
+          <Stack.Screen name="(app)" options={{ animation: t.prefs.reducedMotion ? 'none' : 'fade' }} />
+          <Stack.Screen name="+not-found" options={{ presentation: 'modal' }} />
+        </Stack>
+      )}
 
       {/* Chrome that outranks the navigator: a toast must sit over a modal. */}
       <InAppBannerHost />
@@ -155,5 +167,10 @@ function Shell({ fontsSettled }: { fontsSettled: boolean }) {
     </View>
   )
 }
+
+/* react-native-web resolves start/end from a `dir` context, not from the CSS
+   direction, so the web build (and the visual tests that render through it)
+   needs the attribute as well. Native ignores it — hence web-only. */
+const webDir = (dir: 'ltr' | 'rtl'): object => (Platform.OS === 'web' ? { dir } : {})
 
 const styles = StyleSheet.create({ root: { flex: 1 } })

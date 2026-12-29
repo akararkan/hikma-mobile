@@ -9,7 +9,7 @@ Every canvas below is composed around the glyph's measured INK BOX, so it
 sits optically centred. Opaque outputs carry no alpha channel (the App Store
 rejects an icon that has one).
 
-splash-icon.png keeps the ink at 0.74 of the canvas height: src/lib/splash.ts
+splash-icon.png keeps the ink at 0.74 of the canvas height: src/shared/lib/splash.ts
 (NATIVE_MARK_HEIGHT) is derived from that number.
 """
 import os

@@ -67,3 +67,12 @@ modules/**/build/
 
 # stray embedded repo — local Xcode scaffold, kept on disk only
 ika/
+
+# chat-core test build (docs/chat/BRIEF.md)
+packages/chat-core/out/
+
+# suggestions-core compiled tests (npm run test:suggestions-core)
+packages/suggestions-core/out/
+
+# guest-core compiled tests (npm run test:guest-core)
+packages/guest-core/out/

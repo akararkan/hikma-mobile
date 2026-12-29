@@ -45,6 +45,8 @@ const iosPushWanted = process.env.IKA_IOS_PUSH === '1'
 const LINK_PATH_PREFIXES = [
   '/p', '/post', '/posts', '/r', '/research', '/q', '/qna',
   '/u', '/join', '/story',
+  /* Guest mode: the public pages open without an account (docs/guest/BRIEF.md 4.7; packages/guest-core ROUTES). */
+  '/reels', '/tags', '/shop', '/store', '/about', '/terms', '/privacy', '/help',
 ]
 
 /** Third job: Universal Links (iOS) / App Links (Android).

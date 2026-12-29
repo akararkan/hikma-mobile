@@ -1,0 +1,532 @@
+{
+ "_about": "Real answers of the dev backend GET /api/v1/public/** on 2026-12-29 (seed data only), trimmed to a few rows. Regenerate raw answers with: node scripts/guest-contract-check.mjs --record <file>.",
+ "reelsEn": {
+  "items": [
+   {
+    "id": "9d1a09c0-1b5b-463b-bdb7-6f1ebc0d3c0d",
+    "kind": "reel",
+    "caption": "Evening lights on the old Cheshmeh Kileh bridge in Tonekabon. #Iran #Bridges\n\nVideo: Mardetanha · CC BY-SA 4.0 · Wikimedia Commons",
+    "language": "en",
+    "likeCount": 8,
+    "commentCount": 1,
+    "publishedAt": "2026-12-29T09:28:24.181Z",
+    "indexable": true,
+    "media": [
+     {
+      "position": 0,
+      "kind": "video",
+      "url": "/api/v1/media/media/236fb269-891d-4ee9-be6a-6e6d7ed5ab12/original.mp4",
+      "width": 720,
+      "height": 1280,
+      "durationMs": 32133,
+      "thumbnailUrl": "/api/v1/media/media/236fb269-891d-4ee9-be6a-6e6d7ed5ab12/poster.jpg"
+     }
+    ],
+    "tags": [
+     {
+      "tag": "iran",
+      "displayName": "Iran"
+     },
+     {
+      "tag": "bridges",
+      "displayName": "Bridges"
+     }
+    ],
+    "author": {
+     "id": "02b452a2-d1bb-4ec0-96af-9d4442343cd7",
+     "username": "maryam_rostami",
+     "displayName": "مریم رستمی",
+     "avatarUrl": "/api/v1/media/media/5ccbc204-7203-495a-a99b-d4d1a2577c02/avatar_512.jpg",
+     "verified": false
+    }
+   },
+   {
+    "id": "8f7f61f9-b31f-4138-9470-dcb39028f876",
+    "kind": "reel",
+    "caption": "The green Neretva running through Mostar, seen from a bridge. #Mostar #Bosnia\n\nVideo: Quahadi · CC BY-SA 4.0 · Wikimedia Commons",
+    "language": "en",
+    "likeCount": 8,
+    "commentCount": 0,
+    "publishedAt": "2026-12-29T09:28:37.397Z",
+    "indexable": true,
+    "media": [
+     {
+      "position": 0,
+      "kind": "video",
+      "url": "/api/v1/media/media/7677144a-b041-4119-a209-c65d943cf34b/original.mp4",
+      "width": 720,
+      "height": 1280,
+      "durationMs": 14447,
+      "thumbnailUrl": "/api/v1/media/media/7677144a-b041-4119-a209-c65d943cf34b/poster.jpg"
+     }
+    ],
+    "tags": [
+     {
+      "tag": "mostar",
+      "displayName": "Mostar"
+     },
+     {
+      "tag": "bosnia",
+      "displayName": "Bosnia"
+     }
+    ],
+    "author": {
+     "id": "408ac3c8-511c-4cb9-9ec3-01eb98e943f7",
+     "username": "emina_hadzic",
+     "displayName": "Emina Hadžić",
+     "avatarUrl": "/api/v1/media/media/78d5ba74-72b3-474d-addd-10975c55dd48/avatar_512.jpg",
+     "verified": false
+    }
+   }
+  ],
+  "next": "cnxlbnxsfDl8OGYwOTM3ZjAtY2NjNC00OWY4LWJlMmItZWJiZTE4N2FmOGI2"
+ },
+ "reelsCkb": {
+  "items": [
+   {
+    "id": "0ef09c7e-7303-448e-83e6-610006b86f11",
+    "kind": "reel",
+    "caption": "هەڵپەڕکێی کوردی: دەستی یەکتر دەگرن، یەک ڕیتم، یەک هەنگاو. ئەمە یەکێکە لە جوانترین شێوەکانی کۆبوونەوە.\n\n#هەڵپەڕکێ #کوردستان #کەلتوور\n\nVideo: Silke Blumbach · CC BY 3.0 · Wikimedia Commons",
+    "language": "ckb",
+    "likeCount": 12,
+    "commentCount": 8,
+    "publishedAt": "2026-12-17T15:19:29.129Z",
+    "indexable": true,
+    "media": [
+     {
+      "position": 0,
+      "kind": "video",
+      "url": "/api/v1/media/media/0f1e4a6c-2845-4144-8ead-dadb74c0f21b/original.mp4",
+      "width": 720,
+      "height": 1280,
+      "durationMs": 40021,
+      "thumbnailUrl": "/api/v1/media/media/0f1e4a6c-2845-4144-8ead-dadb74c0f21b/poster.jpg"
+     }
+    ],
+    "tags": [
+     {
+      "tag": "هەڵپەڕکێ",
+      "displayName": "هەڵپەڕکێ"
+     },
+     {
+      "tag": "کوردستان",
+      "displayName": "کوردستان"
+     },
+     {
+      "tag": "کەلتوور",
+      "displayName": "کەلتوور"
+     }
+    ],
+    "author": {
+     "id": "33190fa7-4dbb-4285-b4b4-bb9aab976001",
+     "username": "dyar_saeed",
+     "displayName": "دیار سەعید",
+     "avatarUrl": "/api/v1/media/media/a56f0fb3-694f-4b7a-bdd6-c3704c78219b/avatar_512.jpg",
+     "verified": false
+    }
+   }
+  ],
+  "next": null
+ },
+ "textPost": {
+  "id": "1703908f-817d-45c1-ae85-cad81f118979",
+  "kind": "post",
+  "caption": "Al-Qarawiyyin in Fez was founded in 859 CE by Fatima al-Fihri, a woman from Kairouan who spent her inheritance on a mosque that became a university. Remember her when someone says women had no part in our intellectual history.\n\n#Qarawiyyin #Fez #Morocco",
+  "language": "en",
+  "likeCount": 18,
+  "commentCount": 5,
+  "publishedAt": "2026-12-17T11:41:45.659Z",
+  "indexable": true,
+  "media": [],
+  "tags": [
+   {
+    "tag": "qarawiyyin",
+    "displayName": "Qarawiyyin"
+   },
+   {
+    "tag": "fez",
+    "displayName": "Fez"
+   },
+   {
+    "tag": "morocco",
+    "displayName": "Morocco"
+   }
+  ],
+  "author": {
+   "id": "7eb6e2d6-7a5d-41d5-a8dc-d0a77d197477",
+   "username": "dr_fatima_elfassi",
+   "displayName": "Fatima Zahra El Fassi",
+   "avatarUrl": "/api/v1/media/media/967b5dd4-ee96-4064-8314-4110fa0bf5e0/avatar_512.jpg",
+   "verified": false
+  }
+ },
+ "imagePost": {
+  "id": "4a651609-843a-41a3-a7ce-32595e87a448",
+  "kind": "post",
+  "caption": "Faisal Mosque in Islamabad was designed by the Turkish architect Vedat Dalokay, financed by Saudi Arabia's King Faisal and completed in 1986. One building, three countries: its tent-shaped hall and four pencil minarets sit against the Margalla Hills.\n\n#FaisalMosque #Islamabad #Pakistan #Türkiye\n\nPhoto: Ali Mujtaba · CC BY-SA 4.0 · Wikimedia Commons",
+  "language": "en",
+  "likeCount": 18,
+  "commentCount": 4,
+  "publishedAt": "2026-12-17T11:42:24.859Z",
+  "indexable": true,
+  "media": [
+   {
+    "position": 0,
+    "kind": "image",
+    "url": "/api/v1/media/media/af5dcdd9-c79e-4ad4-822d-4460d400bcea/jpeg_1080.jpg",
+    "width": 1280,
+    "height": 853
+   }
+  ],
+  "tags": [
+   {
+    "tag": "faisalmosque",
+    "displayName": "FaisalMosque"
+   },
+   {
+    "tag": "islamabad",
+    "displayName": "Islamabad"
+   },
+   {
+    "tag": "pakistan",
+    "displayName": "Pakistan"
+   },
+   {
+    "tag": "türkiye",
+    "displayName": "Türkiye"
+   }
+  ],
+  "author": {
+   "id": "34cf8739-bad1-4514-92cc-390317b154c6",
+   "username": "indus_report",
+   "displayName": "Indus Report",
+   "avatarUrl": "/api/v1/media/media/5b9bfde1-744a-4c3a-aabc-62bba8efb1b5/avatar_512.jpg",
+   "verified": false
+  }
+ },
+ "comments": {
+  "items": [
+   {
+    "id": "6770566c-6778-4cf4-88d3-40e2f2f1ff42",
+    "body": "This is the context I was missing.",
+    "createdAt": "2026-12-17T11:44:30.293Z",
+    "author": {
+     "id": "cb5e19e7-c2b8-4e46-a96f-a0b1c2ecf859",
+     "username": "dr_elif_kaya",
+     "displayName": "Elif Kaya",
+     "avatarUrl": "/api/v1/media/media/c3de1c18-59c9-468d-9f9f-2705252e038a/avatar_512.jpg",
+     "verified": false
+    }
+   },
+   {
+    "id": "1aa5ca0c-5bc4-4521-8f64-86234ccde747",
+    "body": "بارك الله فيك",
+    "createdAt": "2026-12-17T11:44:30.384Z",
+    "author": {
+     "id": "c373301a-23b5-4606-a892-841fb2ca6e79",
+     "username": "huda_salem",
+     "displayName": "Huda Salem",
+     "avatarUrl": "/api/v1/media/media/ea330f1d-535c-47a1-b2d4-a8866360ae77/avatar_512.jpg",
+     "verified": false
+    }
+   },
+   {
+    "id": "b509b834-d489-40f0-9c22-8602cfb25def",
+    "body": "JazakAllahu khayran.",
+    "createdAt": "2026-12-17T11:44:30.392Z",
+    "author": {
+     "id": "14bbb393-d933-46d5-8604-905565ebac0d",
+     "username": "ummah_wire",
+     "displayName": "Ummah Wire",
+     "avatarUrl": "/api/v1/media/media/a0d34b37-9452-4869-94d9-7351c016927f/avatar_512.jpg",
+     "verified": false
+    }
+   }
+  ],
+  "next": null
+ },
+ "profile": {
+  "id": "33190fa7-4dbb-4285-b4b4-bb9aab976001",
+  "username": "dyar_saeed",
+  "displayName": "دیار سەعید",
+  "avatarUrl": "/api/v1/media/media/a56f0fb3-694f-4b7a-bdd6-c3704c78219b/avatar_512.jpg",
+  "bio": "خەتاتی عەرەبی و کوردی دەکەم. هەر ڕێزێکی نووسین دەرگایەکە بۆ وشەیەکی جوان.",
+  "verified": false,
+  "followersCount": 18,
+  "followingCount": 23,
+  "postsCount": 5,
+  "indexable": true
+ },
+ "profilePosts": {
+  "items": [
+   {
+    "id": "c63c72c8-86e8-4776-8fab-2bb12e25cbc3",
+    "kind": "post",
+    "caption": "حەجی ٢٠٢٧ · وەزارەتی حەج و عومرەی سعودیە لە ١ی کانوونی یەکەمی ٢٠٢٦ تۆماربوونی حەجی ٢٠٢٧ی لە ڕێگەی پلاتفۆڕمی «نوسک»ەوە کردەوە. بەراوردکردنی پاکێجەکان لە ٢٤ی کانوونی یەکەم، و حەجزکردن لە ٩ی کانوونی دووەمی ٢٠٢٧ دەست پێدەکات. نوسک تاکە ڕێگای فەرمییە.\n\nSource: Gulf News · 1 Dec 2026 · https://gulfnews.com/world/gulf/saudi/saudi-arabia-opens-registration-for-2027-hajj-season-through-nusuk-platform-1.500768655\n\n#MuslimWorld #News",
+    "language": "ckb",
+    "likeCount": 0,
+    "commentCount": 0,
+    "publishedAt": "2026-12-22T07:55:29.018Z",
+    "indexable": true,
+    "media": [],
+    "tags": [
+     {
+      "tag": "muslimworld",
+      "displayName": "MuslimWorld"
+     },
+     {
+      "tag": "news",
+      "displayName": "News"
+     }
+    ],
+    "author": {
+     "id": "33190fa7-4dbb-4285-b4b4-bb9aab976001",
+     "username": "dyar_saeed",
+     "displayName": "دیار سەعید",
+     "avatarUrl": "/api/v1/media/media/a56f0fb3-694f-4b7a-bdd6-c3704c78219b/avatar_512.jpg",
+     "verified": false
+    }
+   },
+   {
+    "id": "89f9569d-2eab-4dbf-9ed3-31a4c473c1ac",
+    "kind": "post",
+    "caption": "ڕەمەزانی ٢٠٢٧ · بەپێی ساڵنامەی دیانەت، ڕەمەزان لە ٨ی شوباتی ٢٠٢٧ دەست پێدەکات، شەوی قەدر ٥ی ئازار و جەژنی ڕەمەزان ٩ی ئازاری ٢٠٢٧. ئەمانە خەمڵاندنی ساڵنامەن؛ بە بینینی مانگ ڕەنگە ڕۆژێک بگۆڕێت.\n\nSource: Milli Gazete (Diyanet calendar) · 2026 · https://www.milligazete.com.tr/2027-ramazan-ayi-ne-zaman-ilk-oruc-hangi-gun-diyanet-takvimiyle-sahur-kadir-gecesi-ve-bayram-tarihleri\n\n#Türkiye #News",
+    "language": "ckb",
+    "likeCount": 0,
+    "commentCount": 0,
+    "publishedAt": "2026-12-22T07:55:23.909Z",
+    "indexable": true,
+    "media": [],
+    "tags": [
+     {
+      "tag": "türkiye",
+      "displayName": "Türkiye"
+     },
+     {
+      "tag": "news",
+      "displayName": "News"
+     }
+    ],
+    "author": {
+     "id": "33190fa7-4dbb-4285-b4b4-bb9aab976001",
+     "username": "dyar_saeed",
+     "displayName": "دیار سەعید",
+     "avatarUrl": "/api/v1/media/media/a56f0fb3-694f-4b7a-bdd6-c3704c78219b/avatar_512.jpg",
+     "verified": false
+    }
+   },
+   {
+    "id": "0ef09c7e-7303-448e-83e6-610006b86f11",
+    "kind": "reel",
+    "caption": "هەڵپەڕکێی کوردی: دەستی یەکتر دەگرن، یەک ڕیتم، یەک هەنگاو. ئەمە یەکێکە لە جوانترین شێوەکانی کۆبوونەوە.\n\n#هەڵپەڕکێ #کوردستان #کەلتوور\n\nVideo: Silke Blumbach · CC BY 3.0 · Wikimedia Commons",
+    "language": "ckb",
+    "likeCount": 12,
+    "commentCount": 8,
+    "publishedAt": "2026-12-17T15:19:29.129Z",
+    "indexable": true,
+    "media": [
+     {
+      "position": 0,
+      "kind": "video",
+      "url": "/api/v1/media/media/0f1e4a6c-2845-4144-8ead-dadb74c0f21b/original.mp4",
+      "width": 720,
+      "height": 1280,
+      "durationMs": 40021,
+      "thumbnailUrl": "/api/v1/media/media/0f1e4a6c-2845-4144-8ead-dadb74c0f21b/poster.jpg"
+     }
+    ],
+    "tags": [
+     {
+      "tag": "هەڵپەڕکێ",
+      "displayName": "هەڵپەڕکێ"
+     },
+     {
+      "tag": "کوردستان",
+      "displayName": "کوردستان"
+     },
+     {
+      "tag": "کەلتوور",
+      "displayName": "کەلتوور"
+     }
+    ],
+    "author": {
+     "id": "33190fa7-4dbb-4285-b4b4-bb9aab976001",
+     "username": "dyar_saeed",
+     "displayName": "دیار سەعید",
+     "avatarUrl": "/api/v1/media/media/a56f0fb3-694f-4b7a-bdd6-c3704c78219b/avatar_512.jpg",
+     "verified": false
+    }
+   }
+  ],
+  "next": "dXwyMDI2LTEyLTE3VDE1OjE4OjIxLjc2Mlp8ZDgyOTMyY2YtZDNhNy00MTY4LTliYWEtZDMyNTUzMzA1YTlj"
+ },
+ "popularEmpty": {
+  "items": []
+ },
+ "searchUsers": {
+  "items": [
+   {
+    "id": "33190fa7-4dbb-4285-b4b4-bb9aab976001",
+    "username": "dyar_saeed",
+    "displayName": "دیار سەعید",
+    "avatarUrl": "/api/v1/media/media/a56f0fb3-694f-4b7a-bdd6-c3704c78219b/avatar_512.jpg",
+    "verified": false,
+    "followersCount": 18
+   }
+  ]
+ },
+ "searchTags": {
+  "items": [
+   {
+    "tag": "istanbul",
+    "displayName": "İstanbul",
+    "postCount": 21
+   },
+   {
+    "tag": "istiqlal",
+    "displayName": "Istiqlal",
+    "postCount": 1
+   }
+  ]
+ },
+ "trending": {
+  "items": [
+   {
+    "tag": "istanbul",
+    "displayName": "İstanbul",
+    "postCount": 5
+   },
+   {
+    "tag": "bosnia",
+    "displayName": "Bosnia",
+    "postCount": 2
+   },
+   {
+    "tag": "bosphorus",
+    "displayName": "Bosphorus",
+    "postCount": 2
+   },
+   {
+    "tag": "indonesia",
+    "displayName": "Indonesia",
+    "postCount": 2
+   }
+  ],
+  "next": null
+ },
+ "tagPage": {
+  "tag": "istanbul",
+  "displayName": "İstanbul",
+  "postCount": 21,
+  "items": [
+   {
+    "id": "0a700dc7-cd79-44de-b264-c0cd9ed436cb",
+    "kind": "reel",
+    "caption": "A ferry passing Haydarpaşa station, seen from the Kadıköy pier. #Istanbul #Kadıköy\n\nVideo: Kurmanbek · CC BY-SA 4.0 · Wikimedia Commons",
+    "language": "en",
+    "likeCount": 8,
+    "commentCount": 0,
+    "publishedAt": "2026-12-29T09:28:34.760Z",
+    "indexable": true,
+    "media": [
+     {
+      "position": 0,
+      "kind": "video",
+      "url": "/api/v1/media/media/b195b61c-1f35-428a-9e36-eee8b453dbe1/original.mp4",
+      "width": 720,
+      "height": 1280,
+      "durationMs": 10472,
+      "thumbnailUrl": "/api/v1/media/media/b195b61c-1f35-428a-9e36-eee8b453dbe1/poster.jpg"
+     }
+    ],
+    "tags": [
+     {
+      "tag": "istanbul",
+      "displayName": "İstanbul"
+     },
+     {
+      "tag": "kadıköy",
+      "displayName": "Kadıköy"
+     }
+    ],
+    "author": {
+     "id": "78c6a4af-b07c-44a1-b96d-3111d4459f17",
+     "username": "ali_demir",
+     "displayName": "Ali Demir",
+     "avatarUrl": "/api/v1/media/media/e5967e1b-0d95-4a4a-8f0e-8baf2fe0923f/avatar_512.jpg",
+     "verified": false
+    }
+   },
+   {
+    "id": "7bcc33be-e4a7-4b7c-881f-f0dddec67793",
+    "kind": "reel",
+    "caption": "The Dolmabahçe Mosque seen from the water on a winter day. #Istanbul #Bosphorus\n\nVideo: VikiPicture · CC BY-SA 3.0 · Wikimedia Commons",
+    "language": "en",
+    "likeCount": 3,
+    "commentCount": 2,
+    "publishedAt": "2026-12-29T09:28:33.423Z",
+    "indexable": true,
+    "media": [
+     {
+      "position": 0,
+      "kind": "video",
+      "url": "/api/v1/media/media/df7a2a81-e23f-4e17-9581-2785beaf5eee/original.mp4",
+      "width": 720,
+      "height": 1280,
+      "durationMs": 21699,
+      "thumbnailUrl": "/api/v1/media/media/df7a2a81-e23f-4e17-9581-2785beaf5eee/poster.jpg"
+     }
+    ],
+    "tags": [
+     {
+      "tag": "istanbul",
+      "displayName": "İstanbul"
+     },
+     {
+      "tag": "bosphorus",
+      "displayName": "Bosphorus"
+     }
+    ],
+    "author": {
+     "id": "83c5660d-1d06-4a40-a6dd-1065a70c4bcc",
+     "username": "meryem_koc",
+     "displayName": "Meryem Koç",
+     "avatarUrl": "/api/v1/media/media/36c5aad9-884f-4a87-992b-f4316d20bdde/avatar_512.jpg",
+     "verified": false
+    }
+   }
+  ],
+  "next": "dHwyMDI2LTEyLTI5VDA4OjMxOjU4LjAyM1p8MmJjNjAxZTYtNTVhMy00NWMzLThhYTctN2M1ODRiYThkMGU1"
+ },
+ "shareLink": {
+  "shortUrl": "https://nibras.example/r/xYSdaWNr25",
+  "canonicalUrl": "http://localhost:8080/posts/9d1a09c0-1b5b-463b-bdb7-6f1ebc0d3c0d",
+  "token": "xYSdaWNr25",
+  "shareCount": 0
+ },
+ "linkReel": {
+  "available": true,
+  "contentType": "REEL",
+  "contentId": "9d1a09c0-1b5b-463b-bdb7-6f1ebc0d3c0d",
+  "appRoute": "/reels/9d1a09c0-1b5b-463b-bdb7-6f1ebc0d3c0d",
+  "webUrl": "https://nibras.example/r/xYSdaWNr25",
+  "summary": {
+   "authorUsername": "maryam_rostami",
+   "authorFullName": "Maryam Rostami",
+   "caption": "Evening lights on the old Cheshmeh Kileh bridge in Tonekabon.",
+   "thumbnailUrl": "/api/v1/media/media/236fb269-891d-4ee9-be6a-6e6d7ed5ab12/poster.jpg"
+  }
+ },
+ "linkPost": {
+  "available": true,
+  "contentType": "POST",
+  "contentId": "1703908f-817d-45c1-ae85-cad81f118979",
+  "appRoute": "/posts/1703908f-817d-45c1-ae85-cad81f118979",
+  "webUrl": "https://nibras.example/p/wKVxHwsloC",
+  "summary": {
+   "authorUsername": "dr_fatima_elfassi",
+   "authorFullName": "Fatima Zahra El Fassi",
+   "caption": "Al-Qarawiyyin in Fez was founded in 859 CE"
+  }
+ }
+}

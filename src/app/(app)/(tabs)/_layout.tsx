@@ -16,15 +16,19 @@
    ========================================================= */
 import React from 'react'
 import { Tabs } from 'expo-router/js-tabs'
-import { TabBar } from '@/components/nav/TabBar'
-import { useTheme } from '@/theme/ThemeProvider'
+import { TabBar } from '@/shared/navigation/TabBar'
+import { useIsGuest } from '@/shared/session/guestMode'
+import { GuestTabBar } from '@/features/guest/components/GuestTabBar'
+import { useTheme } from '@/shared/theme/ThemeProvider'
 
 export default function TabsLayout() {
   const t = useTheme()
+  /* A person without an account gets Reels first and a bar whose Create/Chats/Me open the gate (docs/guest). */
+  const guest = useIsGuest()
 
   return (
     <Tabs
-      tabBar={props => <TabBar {...props} />}
+      tabBar={props => (guest ? <GuestTabBar {...props} /> : <TabBar {...props} />)}
       screenOptions={{
         headerShown: false,
         sceneStyle: { backgroundColor: t.colors.bg },

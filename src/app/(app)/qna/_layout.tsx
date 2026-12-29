@@ -12,7 +12,7 @@
    ========================================================= */
 import React from 'react'
 import { Stack } from 'expo-router'
-import { useTheme } from '@/theme/ThemeProvider'
+import { useTheme } from '@/shared/theme/ThemeProvider'
 
 export default function QnaLayout() {
   const t = useTheme()

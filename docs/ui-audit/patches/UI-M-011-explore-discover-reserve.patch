@@ -1,0 +1,60 @@
+--- a/src/features/search/screens/TabExploreScreen.tsx
++++ b/src/features/search/screens/TabExploreScreen.tsx
+@@ -645,19 +645,29 @@
+       {/* The grid is derived from the top trending tag, so with no leaderboard
+           there is nothing to derive it from — the section stays away rather
+           than rendering an empty promise. */}
+-      {top ? (
++      {/* UI-M-011: the section's place is reserved while the leaderboard is
++          still loading — it used to appear only once the top tag was known,
++          inserting ~460pt above Research and Q&A a second after first paint. */}
++      {top || (trendingLoading && !trendingError) ? (
+         <>
+           <Divider style={{ marginTop: t.space.xxl }} />
+-          <RailHeader
+-            kicker="Discover"
+-            scholarly
+-            title={`#${top}`}
+-            subtitle={usageLine || undefined}
+-            actionLabel="See all"
+-            onAction={() => router.push(href(`/tags/${encodeURIComponent(top)}`))}
+-          />
++          {top ? (
++            <RailHeader
++              kicker="Discover"
++              scholarly
++              title={`#${top}`}
++              subtitle={usageLine || undefined}
++              actionLabel="See all"
++              onAction={() => router.push(href(`/tags/${encodeURIComponent(top)}`))}
++            />
++          ) : (
++            <View style={{ paddingHorizontal: t.layout.screenPadding, paddingTop: t.space.xxl, paddingBottom: t.space.sm, gap: space.xs }}>
++              <Skeleton width={64} height={11} />
++              <Skeleton width="38%" height={22} />
++            </View>
++          )}
+           <View style={[styles.grid, { gap: t.space.sm, paddingHorizontal: t.layout.screenPadding }]}>
+-            {discoverLoading || !discover ? (
++            {!top || discoverLoading || !discover ? (
+               Array.from({ length: 9 }, (_, i) => (
+                 <Skeleton key={i} width={cell} height={cell} radius={t.radius.sm} />
+               ))
+@@ -960,7 +970,7 @@
+           <Divider inset={t.layout.screenPadding} />
+           <TouchableRow onPress={() => onTag(norm)}>
+             <View style={[styles.suggestRow, { paddingHorizontal: t.layout.screenPadding, height: 52 }]}>
+-              <Icon name="hash" size={19} color={c.accent} />
++              <Icon name="hash" size={19} color={c.accentInk} />
+               <Text variant="body" numberOfLines={1} style={styles.flex}>#{norm}</Text>
+               <Text variant="caption" tone="faint">Tag</Text>
+             </View>
+@@ -981,7 +991,7 @@
+                 {/* Same 32pt leading slot as the compact SearchResultRow below,
+                     so both groups share one left edge. */}
+                 <View style={[styles.sugDisc, { backgroundColor: c.accentSoft }]}>
+-                  <Icon name="hash" size={16} color={c.accent} />
++                  <Icon name="hash" size={16} color={c.accentInk} />
+                 </View>
+                 {/* The endpoint is a prefix scan, so the completion — not the
+                     typed part — is what the eye needs to verify. */}

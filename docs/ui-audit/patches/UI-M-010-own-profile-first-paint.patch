@@ -1,0 +1,61 @@
+--- a/src/features/profiles/components/ProfileView.tsx
++++ b/src/features/profiles/components/ProfileView.tsx
+@@ -55,6 +55,7 @@
+ import { contentLocked } from '@/features/profiles/components/followState'
+ import { noteFollowRequestsChanged, useFollowRequestsCount } from '@/features/profiles/components/followRequestsBadge'
+ import type { StatKey, Stats } from '@/features/profiles/components/StatRow'
++import { storage } from '@/shared/storage/storage'
+ 
+ type Tab = 'posts' | 'reels' | 'research' | 'questions'
+ 
+@@ -148,7 +149,16 @@
+     { enabled: owner ? true : !!targetId, deps: [owner, targetId] },
+   )
+ 
+-  const user = profile.data ?? (owner ? me : null)
++  /* UI-M-010: the owner's tab used to paint from the SESSION user (no bio,
++     facts or topics) and then insert the whole about-block above the stats
++     when the profile arrived — a ~260pt jump (CLS ≈ 0.3–0.45). The last loaded
++     own profile is kept on the device (keyed by id, like `ika_user`), so a
++     returning owner paints the real header on the first frame. */
++  const ownCached = React.useMemo(() => (owner ? readOwnProfile(me?.id) : null), [owner, me?.id])
++  React.useEffect(() => {
++    if (owner && profile.data && me?.id != null) writeOwnProfile(me.id, profile.data)
++  }, [owner, profile.data, me?.id])
++  const user = profile.data ?? (owner ? (ownCached ?? me) : null)
+   const cachedOnly = !!profile.error && !!user
+ 
+   const statsId = String(user?.id || targetId || '')
+@@ -1006,3 +1016,21 @@
+     borderWidth: rule.course, borderCurve: 'continuous',
+   },
+ })
++
++/* ---------------------------------------------------------
++   The owner's last loaded profile (UI-M-010). Only ever read
++   back for the same account id; a malformed entry is ignored.
++   --------------------------------------------------------- */
++const OWN_PROFILE_KEY = 'ika_own_profile'
++function readOwnProfile(id: unknown): any | null {
++  if (id == null) return null
++  try {
++    const raw = storage.getItem(OWN_PROFILE_KEY)
++    if (!raw) return null
++    const v = JSON.parse(raw)
++    return v && String(v.id) === String(id) ? v.profile ?? null : null
++  } catch { return null }
++}
++function writeOwnProfile(id: unknown, profile: unknown) {
++  try { storage.setItem(OWN_PROFILE_KEY, JSON.stringify({ id: String(id), profile })) } catch { /* cache only */ }
++}
+--- a/src/shared/api/config.js
++++ b/src/shared/api/config.js
+@@ -81,6 +81,8 @@
+     storage.removeItem(TOKEN_KEY)
+     storage.removeItem(USER_KEY)
+     secureStorage.removeItem(REFRESH_KEY)
++    /* The owner's cached profile (ProfileView, UI-M-010) leaves with the user. */
++    storage.removeItem('ika_own_profile')
+   },
+   isAuthed() { return !!storage.getItem(TOKEN_KEY) },
+ }

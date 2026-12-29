@@ -1,0 +1,8 @@
+{
+  "name": "@nibras/chat-core",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Pure chat logic shared by the app, the web build and tests (docs/chat/BRIEF.md Appendix A). No React, socket or Firebase imports.",
+  "type": "module",
+  "main": "src/chatCore.ts"
+}

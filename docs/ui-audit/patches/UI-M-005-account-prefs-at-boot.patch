@@ -1,0 +1,44 @@
+--- a/src/shared/session/AuthContext.jsx
++++ b/src/shared/session/AuthContext.jsx
+@@ -22,7 +22,7 @@
+    ========================================================= */
+ import React from 'react'
+ import { api, session, adapters } from '@/shared/api/index'
+-import { on, emit, AUTH_EXPIRED, SIGNED_OUT } from '@/shared/platform/appEvents.js'
++import { on, emit, AUTH_EXPIRED, SIGNED_OUT, PREFS_EVENT } from '@/shared/platform/appEvents.js'
+ import { takeSignedOutReason } from '@/shared/api/http.js'
+ import { push } from '@/shared/push'
+ import { clearBrandMoment, queueBrandMoment } from '@/shared/lib/brandMoment'
+@@ -69,6 +69,13 @@
+   // deadline so a dead network cannot pin the splash past BootGate's hatch.
+   React.useEffect(() => {
+     if (!session.isAuthed()) { setReady(true); return }
++    /* UI-M-005: the account's appearance / accessibility / language block was
++       only ever read when a settings screen wrote it, so a returning user's
++       theme, text size and direction never synced from the server. Ask
++       ThemeProvider to re-read it once a session is known. Deferred a tick:
++       this is a CHILD effect, and child effects run before ThemeProvider's
++       own effect has subscribed to the event. */
++    const prefsTick = setTimeout(() => emit(PREFS_EVENT), 0)
+     let alive = true
+     let deadline = null
+     if (session.getUser()) setReady(true)
+@@ -78,7 +85,7 @@
+       .catch(() => { /* keep cached user if /me unavailable */ })
+       .finally(() => { if (alive) setReady(true) })
+     scheduleRefresh()
+-    return () => { alive = false; clearTimeout(deadline) }
++    return () => { alive = false; clearTimeout(deadline); clearTimeout(prefsTick) }
+   }, [scheduleRefresh])
+ 
+   // The HTTP layer fires this when a refresh fails / the token is revoked:
+@@ -112,6 +119,9 @@
+     setSignedIn(session.isAuthed())
+     setSignedOutReason(null)
+     scheduleRefresh(expiresIn)
++    /* UI-M-005: a fresh sign-in (new device, other account) applies the
++       account's own theme / text size / language straight away. */
++    emit(PREFS_EVENT)
+   }, [scheduleRefresh])
+ 
+   /* Returns the MFA challenge instead of a session when the account has 2FA on
