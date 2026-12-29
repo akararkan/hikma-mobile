@@ -49,6 +49,8 @@ export function useJobActions(job: PublishJob): JobActionItem[] {
           }
           return
         }
+        /* "Ask for a review" (text moderation v2): the decision is listed, with the button, in Settings > Safety. */
+        case 'appeal': return router.push('/settings/safety/decisions' as never)
         case 'seeReason': return toast.info(tr(failMessageKey(job.state === 'REJECTED' ? 'MODERATION_NOT_APPROVED' : job.failCode)))
         default: return undefined
       }

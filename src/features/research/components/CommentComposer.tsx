@@ -22,6 +22,7 @@ import * as ImagePicker from '@/shared/device/image-picker'
 import { useAudioRecorder, RecordingPresets, requestRecordingPermissionsAsync } from '@/shared/device/audio'
 import { adapters, api, codeOf, errorText, isRateLimited } from '@/shared/api'
 import { isBlocked, moderationText } from '@/features/moderation/services/moderationLabels'
+import { useModeratedSubmit, useWriteNotices } from '@/features/textmod'
 import { prepareUpload } from '@/features/media/services/mediaTier'
 import { toUploadFile } from '@/shared/platform/files'
 import { useDockInset } from '@/shared/hooks/useDockInset'
@@ -68,6 +69,8 @@ export function CommentComposer({
   const [moderation, setModeration] = React.useState<string | null>(null)
   const [mentions, setMentions] = React.useState<Author[]>([])
   const [cooldown, startCooldown] = useCooldown()
+  const mod = useModeratedSubmit({ onEdit: () => inputRef.current?.focus() })
+  const notices = useWriteNotices()
 
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
   const [recording, setRecording] = React.useState(false)
@@ -146,11 +149,12 @@ export function CommentComposer({
 
   const canSend = !busy && !disabled && cooldown === 0 && (text.trim().length > 0 || !!asset || !!voice)
 
-  const send = async () => {
-    if (!canSend) return
+  const send = async (): Promise<boolean> => {
+    if (!canSend) return false
     setBusy(true)
     setError(null)
     setModeration(null)
+    notices.clear()
     const body = text.trim()
     try {
       let raw: any
@@ -175,16 +179,20 @@ export function CommentComposer({
       }
       /* A double send is absorbed by the server's dedup window and comes back
          as the EXISTING row, so a retry can never duplicate. */
-      onSent(adapters.researchCommentFrom(raw) as ResearchComment)
+      /* HELD (text moderation v2): saved for review, not published: no row, the author is told. */
+      const held = notices.noteHeld(raw)
+      if (!held) onSent(adapters.researchCommentFrom(raw) as ResearchComment)
       setText('')
       setAsset(null)
       setVoice(null)
       onCancelReply?.()
+      return true
     } catch (e: any) {
-      if (isBlocked(e)) { setModeration(moderationText(e)); return }
-      if (isRateLimited(e)) { startCooldown(e); return }
+      if (isBlocked(e)) { setModeration(moderationText(e)); notices.noteError(e); return false }
+      if (isRateLimited(e)) { startCooldown(e); return false }
       setError(errorText(e))
       if (codeOf(e) === 'INVALID_PARENT' || codeOf(e) === 'PARENT_DELETED') onCancelReply?.()
+      return false
     } finally {
       setBusy(false)
     }
@@ -230,6 +238,8 @@ export function CommentComposer({
       ) : error ? (
         <Text variant="footnote" tone="danger" align="ui" style={styles.notice}>{error}</Text>
       ) : null}
+      {notices.node}
+      {mod.node}
 
       {replyToHandle ? (
         <View style={[styles.replyBar, { backgroundColor: c.surfaceSunken }]}>
@@ -275,6 +285,7 @@ export function CommentComposer({
             ref={inputRef}
             value={text}
             onChangeText={setText}
+            editable={!mod.locked}
             placeholder="Add a comment…"
             placeholderTextColor={c.textFaint}
             selectionColor={c.accent}
@@ -306,8 +317,8 @@ export function CommentComposer({
         </Touchable>
 
         <Touchable
-          onPress={send}
-          disabled={!canSend}
+          onPress={() => { void mod.guard({ surface: parentId ? 'reply' : 'comment', text, parentId: parentId ? String(parentId) : undefined }, send) }}
+          disabled={!canSend || mod.locked}
           feedback="scale"
           haptic="light"
           accessibilityLabel="Send comment"

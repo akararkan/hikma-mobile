@@ -24,13 +24,14 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { Redirect, Stack, useRouter } from 'expo-router'
 import { codeOf, errorText, fieldErrorMap } from '@/shared/api'
 import { isBlocked, moderationText } from '@/features/moderation/services/moderationLabels'
+import { mt, useModeratedSubmit, useWriteNotices } from '@/features/textmod'
 import { useAuth, useAuthGate } from '@/shared/session/AuthContext'
 import { useCooldown } from '@/shared/hooks/useCooldown'
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { space } from '@/shared/theme/tokens'
 import {
   Button, Callout, ConfirmSheet, Divider, Field, Icon, ListRow, Screen,
-  SegmentedControl, Spinner, Text, Touchable, fireHaptic, useSheetState,
+  SegmentedControl, Spinner, Text, Touchable, fireHaptic, toast, useSheetState,
 } from '@/shared/ui'
 import { qna } from '@/features/qna/components/api'
 import { AnswerBodyEditor, type AnswerBodyEditorHandle } from '@/features/qna/components/AnswerBodyEditor'
@@ -108,11 +109,16 @@ export default function AskQuestionScreen() {
     return () => sub.remove()
   }, [dirty, discard])
 
-  const submit = async () => {
-    if (!canPost) return
+  /* Text moderation v2: check on Post (700 ms, fail open), nudge once, then the write decides again. */
+  const mod = useModeratedSubmit({ placement: 'sheet' })
+  const notices = useWriteNotices()
+
+  const submit = async (): Promise<boolean> => {
+    if (!canPost) return false
     setBusy(true)
     setFormError(null)
     setFieldErrors({})
+    notices.clear()
     const maxAnswers =
       limitMode === 'none' ? null
         : limitMode === 'custom' ? Math.max(1, customLimit)
@@ -139,25 +145,34 @@ export default function AskQuestionScreen() {
         coverMediaId,
       })
       fireHaptic('success')
+      /* HELD (text moderation v2): saved for review, visible to you alone. It is not added to any feed. */
+      if ((created as any)?.held) {
+        toast.info(mt('en', 'mod.hold'))
+        leave()
+        return true
+      }
       /* Hand it to the feed screens directly — your own create is actor-
          skipped on SSE, so nothing will arrive to tell them about it. */
       emitQna('question:created', created)
       /* replace, not push: Back must not land on a composer holding a draft
          that has already been published. */
       router.replace(qnaHref.question(created.id))
+      return true
     } catch (e: any) {
       setBusy(false)
       fireHaptic('error')
       const code = codeOf(e)
+      notices.noteError(e)
       if (code === 'VALIDATION_FAILED') {
         const map = fieldErrorMap(e, { title: 'title', body: 'body', tags: 'tags', keywords: 'keywords' }) as Record<string, string>
-        if (Object.keys(map).length) { setFieldErrors(map); return }
+        if (Object.keys(map).length) { setFieldErrors(map); return false }
         setFormError(e)
-        return
+        return false
       }
-      if (code === 'ACCESS_FORBIDDEN') { setRoleRefused(true); return }
+      if (code === 'ACCESS_FORBIDDEN') { setRoleRefused(true); return false }
       startCooldown(e)
       setFormError(e)
+      return false
     }
   }
 
@@ -189,9 +204,9 @@ export default function AskQuestionScreen() {
         action={
           <Button
             label={cooldown > 0 ? `Wait ${cooldown}s` : 'Post'}
-            onPress={submit}
-            disabled={!canPost}
-            loading={busy}
+            onPress={() => { void mod.guard({ surface: 'comment', text: `${title}\n${body}` }, submit) }}
+            disabled={!canPost || mod.locked}
+            loading={busy || mod.checking}
             size="sm"
           />
         }
@@ -215,6 +230,7 @@ export default function AskQuestionScreen() {
             {blocked ? moderationText(formError) : errorText(formError)}
           </Callout>
         ) : null}
+        {notices.node}
 
         <TextInput
           value={title}
@@ -225,7 +241,7 @@ export default function AskQuestionScreen() {
           cursorColor={c.accent}
           multiline
           autoFocus
-          editable={!busy}
+          editable={!busy && !mod.locked}
           maxLength={TITLE_MAX}
           scrollEnabled={false}
           textAlignVertical="top"
@@ -258,13 +274,13 @@ export default function AskQuestionScreen() {
           maxLength={BODY_MAX}
           minHeight={180}
           placeholder="Add the details — what you have read, which opinions you are comparing, and exactly what is unclear."
-          editable={!busy}
+          editable={!busy && !mod.locked}
           error={fieldErrors.body || null}
           onMentionQueryChange={setMentionQuery}
         />
 
         <SectionLabel>Tags</SectionLabel>
-        <TagChipInput tags={tags} onChange={setTags} editable={!busy} error={fieldErrors.tags || null} />
+        <TagChipInput tags={tags} onChange={setTags} editable={!busy && !mod.locked} error={fieldErrors.tags || null} />
 
         <SectionLabel>Keywords (optional)</SectionLabel>
         <Field
@@ -274,7 +290,7 @@ export default function AskQuestionScreen() {
           hint="Only improves search — never shown on the card."
           error={fieldErrors.keywords || null}
           maxLength={KEYWORDS_MAX}
-          editable={!busy}
+          editable={!busy && !mod.locked}
         />
 
         <CoverPicker
@@ -366,6 +382,7 @@ export default function AskQuestionScreen() {
         destructive
         onConfirm={() => { discard.close(); leave() }}
       />
+      {mod.node}
     </Screen>
   )
 }

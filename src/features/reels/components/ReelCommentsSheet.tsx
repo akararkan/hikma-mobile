@@ -37,6 +37,7 @@ import { useEvent } from '@/shared/hooks/useAsync'
 import { useCooldown } from '@/shared/hooks/useCooldown'
 import { useRealtime } from '@/shared/realtime/useRealtime'
 import { isBlocked, moderationText } from '@/features/moderation/services/moderationLabels'
+import { LimitedText, useModeratedSubmit, useWriteNotices } from '@/features/textmod'
 import { setback, shape, space } from '@/shared/theme/tokens'
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import {
@@ -110,6 +111,9 @@ export function ReelCommentsSheet({ postId, initialCount, onCountChange, onClose
   const [editing, setEditing] = React.useState<ViewComment | null>(null)
   const [sending, setSending] = React.useState(false)
   const [blocked, setBlocked] = React.useState<string | null>(null)
+  /* Text moderation v2: check on Send (700 ms, fail open), nudge once, then the write decides again. */
+  const mod = useModeratedSubmit()
+  const notices = useWriteNotices()
   /* useCooldown is JS, so its tuple infers as (number | fn)[] — the cast is
      what keeps the countdown a number at every call site. */
   const [cooldown, startCooldown] = useCooldown() as [number, (e: any) => boolean]
@@ -297,20 +301,29 @@ export function ReelCommentsSheet({ postId, initialCount, onCountChange, onClose
 
   /* ---- writes ----------------------------------------------------------- */
 
-  const send = React.useCallback(async () => {
+  const send = React.useCallback(async (): Promise<boolean> => {
     const text = draft.trim()
-    if (!text || sending || cooldown > 0) return
+    if (!text || sending || cooldown > 0) return false
     setSending(true)
     setBlocked(null)
+    notices.clear()
 
     if (editing) {
       /* PATCH answers 204 — the sheet's own copy is the source of truth. */
       try {
         let viaReel = false
+        let res: unknown = null
         if (apiRef.current === 'reel') {
-          try { await api.reels.editComment(postId, editing.id, text); viaReel = true } catch (e) { if (!isOld(e)) throw e }
+          try { res = await api.reels.editComment(postId, editing.id, text); viaReel = true } catch (e) { if (!isOld(e)) throw e }
         }
-        if (!viaReel) await api.posts.editComment(editing.id, text)
+        if (!viaReel) res = await api.posts.editComment(editing.id, text)
+        /* Held for review: the old words stay, the person is told, nothing shows the new text as live. */
+        if (notices.noteHeld(res)) {
+          setRows(prev => prev.map(c => (c.id === editing.id ? { ...c, held: true } as ViewComment : c)))
+          setDraft('')
+          setEditing(null)
+          return true
+        }
         const patch = (c: ViewComment) => (c.id === editing.id ? { ...c, body: text, edited: true } : c)
         setRows(prev => prev.map(patch))
         setReplies(r => {
@@ -321,8 +334,9 @@ export function ReelCommentsSheet({ postId, initialCount, onCountChange, onClose
         setDraft('')
         setEditing(null)
         fireHaptic('success')
+        return true
       } catch (e: any) {
-        if (isBlocked(e)) setBlocked(moderationText(e))
+        if (isBlocked(e)) { setBlocked(moderationText(e)); notices.noteError(e) }
         else if (REEL_ERRORS[String(codeOf(e) || '')]) toast.error(reelErrorText(e, lang, errorText(e)))
         else if (codeOf(e) === 'ILLEGAL_ARGUMENT') {
           /* Deleted while the edit was being typed — drop the ghost row. */
@@ -336,10 +350,10 @@ export function ReelCommentsSheet({ postId, initialCount, onCountChange, onClose
           setEditing(null)
           toast.error(errorText(e))
         } else if (!startCooldown(e)) toast.error(errorText(e))
+        return false
       } finally {
         setSending(false)
       }
-      return
     }
 
     try {
@@ -358,6 +372,14 @@ export function ReelCommentsSheet({ postId, initialCount, onCountChange, onClose
           : await api.posts.addComment(postId, { text })
       }
       idem.current = null
+
+      /* HELD (text moderation v2): saved for review, not published. No row, no count; the author is told. */
+      if (created?.held) {
+        setDraft('')
+        setReplyTo(null)
+        notices.noteHeld(created)
+        return true
+      }
 
       const row = created as ViewComment
       if (replyTo) {
@@ -386,11 +408,12 @@ export function ReelCommentsSheet({ postId, initialCount, onCountChange, onClose
         signalled.current.add(row.id)
         reelTelemetry.interaction(postId, 'comment')
       }
+      return true
     } catch (e: any) {
       if (isBlocked(e)) {
-        /* Verbatim, no decoration, no retry button: a precise error is a
-           working oracle for probing the classifier. */
+        /* No decoration, no retry button: a precise error is a working oracle for probing the classifier. */
         setBlocked(moderationText(e))
+        notices.noteError(e)
       } else if (REEL_ERRORS[String(codeOf(e) || '')]) {
         /* Comments turned off mid-draft, restricted words, too long: the
            creator's rule, localized by code. COMMENTS_OFF also locks the composer. */
@@ -405,6 +428,7 @@ export function ReelCommentsSheet({ postId, initialCount, onCountChange, onClose
       } else {
         toast.error(errorText(e))
       }
+      return false
     } finally {
       setSending(false)
     }
@@ -668,6 +692,8 @@ export function ReelCommentsSheet({ postId, initialCount, onCountChange, onClose
             <Text variant="footnote" color={STAGE.danger} align="ui" style={{ flex: 1 }}>{blocked}</Text>
           </View>
         ) : null}
+        {notices.node}
+        {mod.node}
 
         {editing ? (
           <View style={styles.replyChip}>
@@ -699,7 +725,7 @@ export function ReelCommentsSheet({ postId, initialCount, onCountChange, onClose
             <Avatar uri={user?.profileImage} name={user?.displayName || user?.full} seed={user?.id} size={30} />
             <TextInput
               value={draft}
-              onChangeText={v => { setDraft(v.slice(0, MAX_COMMENT)); if (blocked) setBlocked(null) }}
+              onChangeText={v => { setDraft(v.slice(0, MAX_COMMENT)); if (blocked) setBlocked(null); if (notices.refusal || notices.held) notices.clear() }}
               maxLength={MAX_COMMENT}
               accessibilityHint={draft.length > MAX_COMMENT - 50 ? `${MAX_COMMENT - draft.length} characters left` : undefined}
               placeholder={editing ? 'Edit your comment…' : 'Add a comment…'}
@@ -707,11 +733,11 @@ export function ReelCommentsSheet({ postId, initialCount, onCountChange, onClose
               selectionColor={t.colors.cta}
               multiline
               style={[styles.input, { fontSize: t.type.callout.fontSize }]}
-              editable={!sending}
+              editable={!sending && !mod.locked}
             />
             <Touchable
-              onPress={() => { void send() }}
-              disabled={composerDisabled}
+              onPress={() => { void mod.guard({ surface: replyTo && !editing ? 'reply' : 'comment', text: draft, parentId: replyTo && !editing ? String(replyTo.id) : undefined }, send) }}
+              disabled={composerDisabled || mod.locked}
               feedback="scale"
               noAutoHitSlop
               accessibilityLabel={cooldown > 0 ? `Wait ${cooldown} seconds` : 'Send comment'}
@@ -910,13 +936,15 @@ const CommentRow = React.memo(function CommentRow({
           {comment.edited ? <Text variant="caption" color={STAGE.fgFaint}>· edited</Text> : null}
           {mine ? <Text variant="caption" color={STAGE.fgFaint}>· you</Text> : null}
         </View>
-        <Text variant="callout" color={STAGE.fgMuted} style={styles.body}>
-          {/* A reply written with the "@username" flow already names the person; only an older one gets it here. */}
-          {comment._replyToHandle && !opensWithMention(comment.body, comment._replyToHandle) ? (
-            <Text variant="callout" weight="600" color={STAGE.fg}>@{comment._replyToHandle} </Text>
-          ) : null}
-          {runs}
-        </Text>
+        <LimitedText limited={(comment as any).limited} mine={mine} note={(comment as any).limitedNote}>
+          <Text variant="callout" color={STAGE.fgMuted} style={styles.body}>
+            {/* A reply written with the "@username" flow already names the person; only an older one gets it here. */}
+            {comment._replyToHandle && !opensWithMention(comment.body, comment._replyToHandle) ? (
+              <Text variant="callout" weight="600" color={STAGE.fg}>@{comment._replyToHandle} </Text>
+            ) : null}
+            {runs}
+          </Text>
+        </LimitedText>
         <View style={styles.actionLine}>
           <Touchable onPress={reply} feedback="dim" noAutoHitSlop style={styles.replyBtn}>
             <Text variant="caption" weight="600" color={STAGE.fgFaint}>Reply</Text>

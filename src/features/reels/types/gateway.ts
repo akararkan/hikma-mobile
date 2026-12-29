@@ -170,7 +170,7 @@ export interface ReelsGateway {
   /* ---- comments (contract §2 / v2 §H) ---- */
   comments(reelId: string, opts?: { sort?: 'top' | 'newest'; cursor?: string | null; limit?: number; signal?: AbortSignal }): Promise<ReelCommentsPage>
   addComment(reelId: string, body: { text: string; replyTo?: string }, idempotencyKey?: string): Promise<any>
-  editComment(reelId: string, commentId: string, text: string): Promise<void>
+  editComment(reelId: string, commentId: string, text: string): Promise<any>
   deleteComment(reelId: string, commentId: string): Promise<void>
   /** Creator only; one pinned comment per reel. */
   setCommentPinned(reelId: string, commentId: string, pinned: boolean): Promise<void>

@@ -411,7 +411,7 @@ export function createChatMock(opts: ChatMockOptions = {}): ChatGateway {
 
   function emit(evt: ChatStreamEvent) {
     const key = {
-      'message.new': 'onMessage', 'message.edited': 'onEdited', 'message.deleted': 'onDeleted', 'message.reaction': 'onReaction',
+      'message.new': 'onMessage', 'message.edited': 'onEdited', 'message.deleted': 'onDeleted', 'message.updated': 'onUpdated', 'message.reaction': 'onReaction',
       'receipt.read': 'onRead', 'receipt.delivered': 'onDelivered', typing: 'onTyping', presence: 'onPresence',
       'conversation.updated': 'onConversation', 'member.changed': 'onMember', 'request.new': 'onRequest', 'poll.updated': 'onPoll',
     }[evt.type] as keyof ChatStreamHandlers

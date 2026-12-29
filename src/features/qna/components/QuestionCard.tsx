@@ -35,6 +35,7 @@ import { StyleSheet, View } from 'react-native'
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { space } from '@/shared/theme/tokens'
 import { Avatar, Button, ExpandableCaption, Icon, IconButton, Text, Touchable, VerifiedMark } from '@/shared/ui'
+import { LimitedText } from '@/features/textmod'
 import { FEED_GUTTER, FEED_RULE, feedPlate, plateColors } from '@/features/feeds/components/plate'
 import { MetricStat, SaveButton } from '@/features/qna/components/buttons'
 import { QuestionCover } from '@/features/qna/components/QuestionCover'
@@ -139,8 +140,9 @@ function QuestionCardBase({
 
       <View style={styles.body}>
         {question.body ? (
-          /* Clamped with the platform ellipsis; when it really is cut, the excerpt TEXT is the control (expand /
-             collapse in place). A short excerpt opens the question like the title does. */
+          <LimitedText limited={(question as any).limited} authorId={a.id} note={(question as any).limitedNote}>
+          {/* Clamped with the platform ellipsis; when it really is cut, the excerpt TEXT is the control (expand /
+              collapse in place). A short excerpt opens the question like the title does. */}
           <ExpandableCaption
             text={question.body}
             lines={CARD_EXCERPT_LINES}
@@ -148,6 +150,7 @@ function QuestionCardBase({
             color={c.textSecondary}
             onPress={press}
           />
+          </LimitedText>
         ) : null}
 
         {tags.length ? (

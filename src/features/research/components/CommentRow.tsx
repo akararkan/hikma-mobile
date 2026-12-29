@@ -21,6 +21,7 @@ import { useEvent } from '@/shared/hooks/useAsync'
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { space } from '@/shared/theme/tokens'
 import { Avatar, Chip, Icon, Text, Touchable, fireHaptic, toast } from '@/shared/ui'
+import { LimitedText } from '@/features/textmod'
 import { CommentLikeButton } from '@/shared/ui/CommentLikeButton'
 import { requireAccount } from '@/shared/session/gatePort'
 import { VoiceTransport } from '@/features/media/components/VoiceTransport'
@@ -110,7 +111,9 @@ function CommentRowBase({
         </View>
 
         {comment.body ? (
-          <RichBody plain={comment.body} bodyFormat="PLAIN" style={{ marginTop: space.xs }} />
+          <LimitedText limited={(comment as any).limited} authorId={comment._author?.id} note={(comment as any).limitedNote} style={{ marginTop: space.xs }}>
+            <RichBody plain={comment.body} bodyFormat="PLAIN" style={{ marginTop: space.xs }} />
+          </LimitedText>
         ) : null}
 
         {comment.mediaUrl && comment.mediaType !== 'VOICE' ? (

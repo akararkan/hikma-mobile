@@ -8,6 +8,7 @@ import { useTheme } from '@/shared/theme/ThemeProvider'
 import { space } from '@/shared/theme/tokens'
 import { ListRow, RowGroup, SegmentedControl, Text, fireHaptic, toast } from '@/shared/ui'
 import { TagAssistBar } from '@/features/search/components'
+import { useModeratedSubmit } from '@/features/textmod'
 import { flow } from '../services/flow'
 import { useFlow } from '../hooks/useFlow'
 import { CAPTION_LIMIT, ratioLabel } from '../lib/steps.ts'
@@ -29,6 +30,10 @@ export default function CreatePostDetailsScreen() {
       : reasonKey === 'MISSING' ? tr('create.details.why.missing')
         : reasonKey === 'TOO_LARGE' ? tr('create.details.why.tooLarge') : null
 
+  /* Text moderation v2: the caption is checked when Share is tapped (700 ms, fail open); the upload runs later in the
+     background, so a block or hold at that point is shown by the job tracker. */
+  const mod = useModeratedSubmit({ placement: 'sheet' })
+
   const share = () => {
     const r = flow.submit()
     if (!r) return
@@ -44,7 +49,8 @@ export default function CreatePostDetailsScreen() {
   const first = d.items[0]
 
   return (
-    <StepFrame kind="POST" step="details" title={tr('create.details.title')} primary={{ label: tr('create.details.share'), onPress: share, disabled: !!reasonKey }} reason={reason}>
+    <StepFrame kind="POST" step="details" title={tr('create.details.title')} primary={{ label: tr('create.details.share'), onPress: () => { void mod.guard({ surface: 'caption', text: d.caption }, share) }, disabled: !!reasonKey || mod.locked, loading: mod.checking }} reason={reason}>
+      {mod.node}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.pad}>
         <TextInput
           value={d.caption} onChangeText={v => flow.update({ caption: v })} multiline maxLength={CAPTION_LIMIT + 200}

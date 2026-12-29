@@ -35,6 +35,7 @@ import { space } from '@/shared/theme/tokens'
 import { Avatar, Icon, Spinner, Text, Touchable, fireHaptic } from '@/shared/ui'
 import { CommentLikeButton } from '@/shared/ui/CommentLikeButton'
 import { PostBody } from '@/features/posts/components/PostBody'
+import { LimitedText, UnderReviewChip } from '@/features/textmod'
 import type { CommentView } from '@/features/feeds/components/types'
 import { replyDisplayText } from '@/shared/lib/replyMention'
 
@@ -134,18 +135,21 @@ export const CommentRow = React.memo(function CommentRow({
           <Text variant="caption" tone="faint">· {comment.time}</Text>
           {comment.edited ? <Text variant="caption" tone="faint">· edited</Text> : null}
           {comment.pending ? <Spinner size="small" style={styles.tinySpinner} /> : null}
+          {(comment as any).held ? <UnderReviewChip /> : null}
         </View>
 
         {/* One renderer: a reply opens with "@username" of the person answered (typed in by the reply flow, or
             put in front here for an older reply the app knows the target of), tappable like any mention. */}
-        <PostBody
-          text={replyDisplayText(comment.body, comment._replyToHandle)}
-          variant="callout"
-          numberOfLines={0}
-          onPressTag={onPressTag}
-          onPressMention={onPressMention}
-          style={styles.bodyGap}
-        />
+        <LimitedText limited={(comment as any).limited} authorId={comment.author} note={(comment as any).limitedNote} style={styles.bodyGap}>
+          <PostBody
+            text={replyDisplayText(comment.body, comment._replyToHandle)}
+            variant="callout"
+            numberOfLines={0}
+            onPressTag={onPressTag}
+            onPressMention={onPressMention}
+            style={styles.bodyGap}
+          />
+        </LimitedText>
 
         {/* One inline image or clip per comment (engagement.md §3.1). A REPLY
             comes back with a mediaUrl and NO mediaType, so an absent type

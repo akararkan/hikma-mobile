@@ -419,7 +419,7 @@ const GATE_EVENT_GAP_MS = 4000
 let lastGateEventAt = 0
 
 export async function request(method, path, opts = {}) {
-  const { body, query, headers = {}, multipart = false, signal, keepalive = false, as = 'json', quiet = [], deadlineMs = 15000, _retried = false, _stepUpRetried = false, onHeaders, anon = false, guestId } = opts
+  const { body, query, headers = {}, multipart = false, signal, keepalive = false, as = 'json', quiet = [], deadlineMs = 15000, _retried = false, _stepUpRetried = false, onHeaders, anon = false, guestId, quiet429 = false } = opts
   /* GUEST MODE (docs/guest): `anon: true` is a request from a person with no account. It never carries
      Authorization (and so never refreshes, never signs anybody out), carries no cookies, and goes to the public
      API: the prefix /api/v1/public is added to a path that does not already start with /api/. `guestId` is the
@@ -623,8 +623,10 @@ export async function request(method, path, opts = {}) {
   // to disable the submit button during the cooldown. Never auto-retry a 429.
   if (res.status === 429) {
     const secs = err.retryAfterSeconds ?? 5
-    flashToast(err.message || `Slow down — try again in ${secs}s`, 'warn')
-    logApiError(err, method, path)
+    /* `quiet429: true` (the text-moderation check, docs/moderation): a throttled ADVISORY call must not toast "Slow down",
+       the person's Post tap just goes through without the nudge. Additive: nothing else sets it. */
+    if (!quiet429) flashToast(err.message || `Slow down — try again in ${secs}s`, 'warn')
+    if (!(quiet429 && quiet.includes(429))) logApiError(err, method, path)
     throw err
   }
 

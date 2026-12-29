@@ -197,6 +197,11 @@ export function meFrom(u) {
        verify-email card shows which inbox the code went to. */
     email: u.email || '',
     bio: p.profileBio || u.bio || '',
+    /* Text moderation v2: the bio is hidden behind a warning for readers (`bioLimited`); the author is told (`limitedNote`). */
+    ...(u.bioLimited === true || p.bioLimited === true ? { bioLimited: true } : {}),
+    ...(u.bioLimited === true || p.bioLimited === true ? (u.limitedNote === true || p.limitedNote === true ? { bioLimitedNote: true } : {}) : {}),
+    /* A profile write the server held for review (`held: true`): the author is told, the old text keeps serving. */
+    ...(u.held === true || p.held === true ? { held: true } : {}),
     // — rich profile detail (USER_MODEL_API ProfileResponse) — kept as DISTINCT
     //   fields (the old single `field` collapsed academic/institution/tagline). —
     field: p.academicTitle || p.institutionName || p.selfDescriber || '',   // back-compat
@@ -511,6 +516,7 @@ export function postFromFeedItem(dto) {
     saved: !!dto.savedByMe,
     createdAt: dto.createdAt || null,   // raw ISO Instant — drives cursor pagination (FEED_API §8)
     commentPreview: [],
+    ...modFlags(dto),
   }
 }
 
@@ -684,7 +690,27 @@ export function postFromResponse(dto) {
     savedAt: dto.savedAt || null,                 // saved-list only → cursor for the Saved screen
     savedCollectionName: dto.savedCollectionName || null,
     commentPreview: [],
+    ...modFlags(dto),
   }
+}
+
+
+/* Text moderation v2 (docs/moderation/DESIGN.md 3): the additive flags a row may carry. Only a `true` is copied, so a
+   row from an older server (or a clean one) is byte-for-byte what it was before.
+     limited      the text is hidden behind a warning for readers (post caption, comment, reply, answer, bio via bioLimited)
+     limitedNote  the AUTHOR is told so
+     held         a write answered 2xx but the item is held for review (author only)
+   `decisionId` travels with a held row so the author can ask for a review. Never a reason, a score or a word. */
+function modFlags(dto) {
+  const out = {}
+  if (!dto || typeof dto !== 'object') return out
+  if (dto.limited === true) out.limited = true
+  if (dto.limitedNote === true) out.limitedNote = true
+  if (dto.held === true) {
+    out.held = true
+    if (dto.decisionId != null && dto.decisionId !== '') out.decisionId = String(dto.decisionId)
+  }
+  return out
 }
 
 /** CommentResponse → view comment-preview row. */
@@ -715,6 +741,7 @@ export function commentFrom(dto) {
     /* The raw ISO stamp IS the comments cursor (engagement.md §3.2) — dropping
        it forced every paging caller back to raw http. */
     createdAt: dto.createdAt || null,
+    ...modFlags(dto),
   }
 }
 
@@ -754,6 +781,7 @@ export function questionFrom(dto) {
     answerList: [],
     cover: questionCoverFrom(dto),                   // optional cover image — null on a question without one
     capabilities: capabilitiesFrom(dto.capabilities), // server's verdict on edit/delete/moderate (null on older servers)
+    ...modFlags(dto),
   }
 }
 
@@ -908,6 +936,7 @@ export function answerFrom(dto) {
     links: dto.links || null,
     attachments: (dto.attachments || []).map(attachmentFrom),   // §16
     sources: (dto.sources || []).map(sourceFrom),               // §17
+    ...modFlags(dto),
   }
 }
 
@@ -932,6 +961,7 @@ export function researchCommentFrom(dto) {
     voiceUrl: assetUrl(dto.voiceUrl || null),
     voiceDurationSeconds: dto.voiceDurationSeconds ?? null,
     replies: (dto.replies || []).map(researchCommentFrom),
+    ...modFlags(dto),
   }
 }
 

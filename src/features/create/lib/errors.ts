@@ -22,7 +22,7 @@ export interface Classified {
   canAppeal?: boolean
 }
 
-interface ErrLike { name?: string; status?: number | null; code?: string; payload?: { error?: string; errorCode?: string } | null }
+interface ErrLike { name?: string; status?: number | null; code?: string; payload?: { error?: string; errorCode?: string; appealable?: boolean; decisionId?: string | number | null } | null }
 
 export function classifyJobError(e: unknown): Classified {
   const err = (e ?? {}) as ErrLike
@@ -31,6 +31,12 @@ export function classifyJobError(e: unknown): Classified {
 
   if (err.name === 'AbortError') return { kind: 'ABORT', code: 'ABORTED', hint: null }
 
+  /* Text moderation v2 (docs/moderation/DESIGN.md 3): a blocked caption is `400 CONTENT_REJECTED`, with `appealable` and a
+     `decisionId` when a review can be asked for. Rejected, never retried (the same text can only fail the same way). */
+  if (code === 'CONTENT_REJECTED') {
+    const appealable = err.payload?.appealable === true && err.payload?.decisionId != null && err.payload?.decisionId !== ''
+    return { kind: 'REJECTED', code: 'MODERATION_NOT_APPROVED', hint: null, canAppeal: appealable }
+  }
   // Moderation outcomes first: some arrive as 400/403/422.
   if (/NSFW_BLOCKED|MODERATION_NOT_APPROVED|CONTENT_BLOCKED|MODERATION_BLOCKED|MODERATION_REJECTED/.test(code)) {
     return { kind: 'REJECTED', code: code || 'MODERATION_NOT_APPROVED', hint: null, canAppeal: false }

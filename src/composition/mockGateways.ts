@@ -18,6 +18,7 @@ import { createMockGateways as searchMock } from '@/features/search/services/moc
 import { createMockGateways as settingsMock } from '@/features/settings/services/mock'
 import { createMockGateways as storiesMock } from '@/features/stories/services/mock'
 import { createMockGateways as suggestionsMock } from '@/features/suggestions/services/mock'
+import { createMockGateways as textmodMock } from '@/features/textmod/services/mock'
 import { createMockGateways as topicsMock } from '@/features/topics/services/mock'
 
 export function createMockGateways(): Partial<Gateways> {
@@ -40,6 +41,7 @@ export function createMockGateways(): Partial<Gateways> {
     ...settingsMock(),
     ...storiesMock(),
     ...suggestionsMock(),
+    ...textmodMock(),
     ...topicsMock(),
   }
 }

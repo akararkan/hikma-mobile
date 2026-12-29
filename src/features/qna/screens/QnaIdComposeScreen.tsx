@@ -28,6 +28,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { codeOf, detailsOf, errorText, fieldErrorMap, isNotFound, isTransient } from '@/shared/api'
 import { isBlocked, isNsfwBlocked, moderationText } from '@/features/moderation/services/moderationLabels'
+import { useModeratedSubmit, useWriteNotices } from '@/features/textmod'
 import { prepareUpload, type PickedAsset } from '@/features/media/services/mediaTier'
 import { guardPickedVideo } from '@/features/media/services/videoTrim'
 import { videoLangOf } from '@/features/media/services/videoLimit'
@@ -58,6 +59,7 @@ import { qna, type CreateAnswerRequest } from '@/features/qna/components/api'
 import { AnswerBodyEditor, type AnswerBodyEditorHandle } from '@/features/qna/components/AnswerBodyEditor'
 import { emitQna } from '@/features/qna/components/events'
 import { composerGate } from '@/features/qna/components/gate'
+import { mt } from '@/features/textmod'
 import { MentionAutocomplete } from '@/features/qna/components/MentionAutocomplete'
 import { IndeterminateBar, QnaErrorView, QnaRefusal } from '@/features/qna/components/QnaState'
 import { qnaHref } from '@/features/qna/components/routes'
@@ -122,6 +124,9 @@ export default function AnswerComposerScreen() {
   const [cooldown, startCooldown] = useCooldown() as [number, (e: unknown) => boolean]
 
   const bodyRef = React.useRef<AnswerBodyEditorHandle>(null)
+  /* Text moderation v2: check on Post (700 ms, fail open), nudge once, then the write decides again. */
+  const mod = useModeratedSubmit({ placement: 'sheet', onEdit: () => bodyRef.current?.focus() })
+  const notices = useWriteNotices()
   const discard = useSheetState()
   const sourceSheet = useSheetState<number>()
 
@@ -256,11 +261,12 @@ export default function AnswerComposerScreen() {
     }
   }
 
-  const submit = async () => {
-    if (!canPost) return
+  const submit = async (): Promise<boolean> => {
+    if (!canPost) return false
     setBusy(true)
     setFormError(null)
     setBodyError(null)
+    notices.clear()
     const req = buildRequest()
     const postTo = (target: string | undefined) => (media || voice
       ? postWithFiles(req, target)
@@ -283,53 +289,63 @@ export default function AnswerComposerScreen() {
       }
 
       fireHaptic('success')
+      /* HELD (text moderation v2): saved for review, not published. Nothing is added to the thread; the author is told
+         and the screen closes. */
+      if ((created as any)?.held) {
+        toast.info(mt('en', 'mod.hold'))
+        leave()
+        return true
+      }
       /* Hand it back: your own write is actor-skipped on SSE, so the detail
          screen will never be told about it. */
       emitQna('answer:created', { questionId: id, answer: created })
       leave()
+      return true
     } catch (e: any) {
       setBusy(false)
       fireHaptic('error')
       const code = codeOf(e)
+      notices.noteError(e)
 
       /* The body under each refusal is the server's own sentence, verbatim —
          it names the exact constraint (and, for the cap, the real number). */
       if (code === 'ANSWERS_LOCKED') {
         question.setData(prev => (prev ? { ...prev, answersLocked: true, acceptsNewAnswers: false } : prev))
         setRefusal({ title: 'Answers are locked', body: errorText(e) })
-        return
+        return false
       }
       if (code === 'ANSWER_LIMIT_REACHED') {
         question.setData(prev => (prev ? { ...prev, acceptsNewAnswers: false } : prev))
         setRefusal({ title: 'This question is full', body: errorText(e) })
-        return
+        return false
       }
       if (code === 'QUESTION_CLOSED') {
         setRefusal({ title: 'This question is closed', body: errorText(e) })
-        return
+        return false
       }
       if (code === 'ACCESS_FORBIDDEN') {
         setRefusal({ title: errorText(e) })
-        return
+        return false
       }
       if (code === 'VALIDATION_FAILED') {
         const map = fieldErrorMap(e, { body: 'body' }) as Record<string, string>
         setBodyError(map.body || null)
         if (!map.body) setFormError(e)
-        return
+        return false
       }
       if (e?.status === 413) {
         setMediaError(`That file is too large — the limit is ${detailsOf(e)?.maxSize ?? 'smaller than this'}.`)
-        return
+        return false
       }
       if (isNsfwBlocked(e)) {
         /* Inline at the media tile — the offender is the attachment, not the
            words. Terminal: no retry; swap the image and send again. */
         setMediaError(moderationText(e))
-        return
+        return false
       }
       startCooldown(e)
       setFormError(e)
+      return false
     }
   }
 
@@ -387,9 +403,9 @@ export default function AnswerComposerScreen() {
         action={
           <Button
             label={cooldown > 0 ? `Wait ${cooldown}s` : 'Post'}
-            onPress={submit}
-            disabled={!canPost}
-            loading={busy}
+            onPress={() => { void mod.guard({ surface: replying ? 'reply' : 'comment', text: typed, parentId: postTarget ? String(postTarget) : undefined }, submit) }}
+            disabled={!canPost || mod.locked}
+            loading={busy || mod.checking}
             size="sm"
           />
         }
@@ -436,6 +452,7 @@ export default function AnswerComposerScreen() {
             {blocked ? moderationText(formError) : errorText(formError)}
           </Callout>
         ) : null}
+        {notices.node}
 
         <AnswerBodyEditor
           ref={bodyRef}
@@ -444,7 +461,7 @@ export default function AnswerComposerScreen() {
           maxLength={BODY_MAX}
           minHeight={200}
           autoFocus={params.attach !== 'media'}
-          editable={!busy}
+          editable={!busy && !mod.locked}
           error={bodyError}
           placeholder={tr('qna.composeAnswerPlaceholder')}
           onMentionQueryChange={setMentionQuery}
@@ -605,6 +622,7 @@ export default function AnswerComposerScreen() {
         destructive
         onConfirm={() => { discard.close(); leave() }}
       />
+      {mod.node}
     </Screen>
   )
 }

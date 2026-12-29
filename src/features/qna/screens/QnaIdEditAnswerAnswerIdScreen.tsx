@@ -15,6 +15,7 @@ import { BackHandler, StyleSheet, TextInput, View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { codeOf, errorText, fieldErrorMap } from '@/shared/api'
+import { announceHeld } from '@/features/textmod'
 import { isBlocked, moderationText } from '@/features/moderation/services/moderationLabels'
 import { useAuth } from '@/shared/session/AuthContext'
 import { useAsync } from '@/shared/hooks/useAsync'
@@ -140,7 +141,10 @@ export default function EditAnswerScreen() {
     setBodyError(null)
     try {
       /* RAW QuestionAnswerResponse — the module does not map this one. */
-      const updated = toAnswer(await qna.editAnswer(id, answer.id, body.trim()))
+      const rawAnswer = await qna.editAnswer(id, answer.id, body.trim())
+      /* Held for review: the old answer keeps serving; say so and do not broadcast the new text. */
+      if (announceHeld(rawAnswer)) { leave(); return }
+      const updated = toAnswer(rawAnswer)
       fireHaptic('success')
       emitQna('answer:updated', { questionId: id, answer: updated })
       leave()

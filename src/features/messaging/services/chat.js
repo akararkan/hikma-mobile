@@ -228,6 +228,7 @@ export function msgFrom(dto) {
           type: dto.replyTo.type || 'TEXT',
           snippet: dto.replyTo.snippet || '',
           deleted: !!dto.replyTo.deleted,
+          ...(dto.replyTo.limited === true ? { limited: true } : {}),   // a quote of a limited message shows no words
         }
       : null,
     forwardedFrom: dto.forwardedFrom || null,
@@ -260,6 +261,10 @@ export function msgFrom(dto) {
        not a centred system row. */
     isSystem: type === 'SYSTEM' || (!!dto.systemEvent && dto.systemEvent !== 'REMOVED_BY_ADMIN'),
     time: timeAgo(dto.createdAt),               // convenience label; bubbles may format their own
+    /* Text moderation v2 (docs/moderation/DESIGN.md 3): `limited` = the recipient sees a placeholder with Show;
+       `hint: 'mod.nudgeSent'` = the sender gets one quiet line under their own message. Only ever copied when set. */
+    ...(dto.limited === true ? { limited: true } : {}),
+    ...(typeof dto.hint === 'string' && dto.hint ? { hint: dto.hint } : {}),
 
     /* ---- typed payloads (present only for their own `type`) ---- */
     poll: pollFrom(dto.poll),
@@ -481,6 +486,8 @@ const EVENT_HANDLER = {
   'message.new':          'onMessage',
   'message.edited':       'onEdited',
   'message.deleted':      'onDeleted',
+  /* Text moderation v2: `{conversationId, messageId, limited: true}` — NO text on the wire. */
+  'message.updated':      'onUpdated',
   'message.reaction':     'onReaction',
   'receipt.read':         'onRead',
   'receipt.delivered':    'onDelivered',
@@ -542,6 +549,8 @@ function adaptEvent(type, d = {}) {
         type, conversationId: d.conversationId, messageId: mid(d.messageId),
         userId: d.userId || d.deletedBy || d.actorId || null,
       }
+    case 'message.updated':
+      return { type, conversationId: d.conversationId, messageId: mid(d.messageId), limited: d.limited === true }
     case 'message.reaction':
       return { type, conversationId: d.conversationId, messageId: mid(d.messageId), userId: d.userId, emoji: d.emoji || '', added: !!d.added }
     case 'receipt.read':

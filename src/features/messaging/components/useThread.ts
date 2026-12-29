@@ -182,6 +182,15 @@ export function useThread(convId: string, myId: string | null) {
     }
   }, [])
 
+  /* Every loaded quote of a message that is now limited stops showing its words. */
+  const hideQuotesOf = React.useCallback((id: string) => {
+    for (const [k, row] of store.current) {
+      if (row.replyTo && String(row.replyTo.messageId) === id && !row.replyTo.limited) {
+        store.current.set(k, { ...row, replyTo: { ...row.replyTo, limited: true } })
+      }
+    }
+  }, [])
+
   const merge = React.useCallback((rows: any[]) => {
     /* Append fast-path: the common live case is one new message past the
        high-water mark, and re-sorting the whole loaded window for it cost
@@ -200,10 +209,14 @@ export function useThread(convId: string, myId: string | null) {
       const prev = store.current.get(key)
       /* A page row does not carry `reactedByMe`, so a merge must never
          downgrade a row a detail read already resolved. */
-      const next = prev
+      let next = prev
         ? { ...prev, ...m, _reactionsAuthoritative: prev._reactionsAuthoritative || m._reactionsAuthoritative }
         : stampMsg(m)
+      /* Text moderation v2: a quote of a limited message must not show its words either. */
+      const quoted = next.replyTo ? store.current.get(String(next.replyTo.messageId)) : null
+      if (quoted?.limited && !next.replyTo.limited) next = { ...next, replyTo: { ...next.replyTo, limited: true } }
       store.current.set(key, next)
+      if (next.limited) hideQuotesOf(key)
       if (!prev && !isTmpId(key) && gtId(key, highWater.current)) fresh.push(next)
       else appendOnly = false
     }
@@ -469,6 +482,16 @@ export function useThread(convId: string, myId: string | null) {
 
       case 'message.edited':
         patch(evt.messageId!, m => ({ ...m, body: evt.body || '', editedAt: evt.editedAt || new Date().toISOString(), edited: true }))
+        break
+
+      case 'message.updated':
+        /* Text moderation v2: the server limited it after it went out (no text on the frame). The flag only ever
+           rises. The recipient's copy gets `limited`; the SENDER keeps their own words and gets the one quiet line. */
+        if (evt.limited) {
+          patch(evt.messageId!, m => (String(m.senderId) === String(myId) ? { ...m, hint: m.hint || 'mod.nudgeSent' } : { ...m, limited: true }))
+          /* Other people's copy only: my own words are mine to quote. */
+          if (String(store.current.get(String(evt.messageId))?.senderId) !== String(myId)) { hideQuotesOf(String(evt.messageId)); commit() }
+        }
         break
 
       case 'message.deleted':

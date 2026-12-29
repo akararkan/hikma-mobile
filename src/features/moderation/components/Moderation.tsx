@@ -37,6 +37,7 @@ import { withAlpha } from '@/shared/theme/colors'
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { ramp, setback, shape, space } from '@/shared/theme/tokens'
 import { Button, Icon, Text, Touchable } from '@/shared/ui'
+import { AskForReview, textRefusal } from '@/features/textmod'
 
 export type HeldState = 'checking' | 'review' | 'removed' | null
 
@@ -185,6 +186,7 @@ export function ModerationRefusalNotice({
      this instance a non-moderation error next — an early return above the
      hooks would then render fewer hooks than the paint before it. */
   if (!isModerationError(error)) return null
+  const appeal = textRefusal(error)?.appealable ? textRefusal(error)?.decisionId ?? null : null
 
   return (
     <View
@@ -226,6 +228,8 @@ export function ModerationRefusalNotice({
         >
           <Text variant="subhead" tone="muted" align="ui">Why?</Text>
         </Touchable>
+        {/* Text moderation v2: "Ask for a review" only when the server said this decision can be appealed. */}
+        {appeal ? <AskForReview decisionId={appeal} /> : null}
       </View>
     </View>
   )

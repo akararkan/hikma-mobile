@@ -19,6 +19,8 @@ import { Image } from 'expo-image'
 import * as ImagePicker from '@/shared/device/image-picker'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { adapters, api, assetUrl, codeOf, errorText, fieldErrorMap, isNetworkError } from '@/shared/api'
+import { isBlocked, moderationText } from '@/features/moderation/services/moderationLabels'
+import { mt, useModeratedSubmit, useWriteNotices } from '@/features/textmod'
 import { publishQueue } from '@/features/create'
 import { useAsync } from '@/shared/hooks/useAsync'
 import { useDiscardGuard } from '@/shared/hooks/useDiscardGuard'
@@ -168,13 +170,18 @@ export default function EditProfileScreen() {
 
   /* ---- save ---- */
 
-  const save = async () => {
-    if (saving) return
-    if (!dirty) { router.back(); return }
+  /* Text moderation v2: a changed bio and a changed name are checked on Save (700 ms, fail open), nudge once. */
+  const mod = useModeratedSubmit({ placement: 'sheet' })
+  const notices = useWriteNotices()
+
+  const save = async (): Promise<boolean> => {
+    if (saving) return false
+    if (!dirty) { router.back(); return true }
 
     setSaving(true)
     setErrors({})
     setFormError(null)
+    notices.clear()
     try {
       const body: Record<string, any> = {}
       for (const key of dirtyKeys) body[key] = form[key]
@@ -185,17 +192,30 @@ export default function EditProfileScreen() {
       setUser(view)
       setBase(formOf(view))
       fireHaptic('success')
-      toast.ok('Profile updated')
+      /* HELD (text moderation v2): the new text is being checked, the old one keeps serving. Say so, once. */
+      toast.ok((view as any)?.held ? mt('en', 'mod.hold') : 'Profile updated')
       router.back()
+      return true
     } catch (e: any) {
       setSaving(false)
       fireHaptic('error')
       if (codeOf(e) === 'VALIDATION_FAILED') {
         setErrors(fieldErrorMap(e) as Record<string, string>)
       } else {
+        notices.noteError(e)
         setFormError(e)
       }
+      return false
     }
+  }
+
+  const saveChecked = () => {
+    if (mod.locked) return   // a check or the nudge is already open
+    if (!dirty || saving) { void save(); return }
+    const inputs = []
+    if (dirtyKeys.includes('displayName')) inputs.push({ surface: 'display_name' as const, text: String(form.displayName ?? '') })
+    if (dirtyKeys.includes('profileBio')) inputs.push({ surface: 'bio' as const, text: String(form.profileBio ?? '') })
+    void mod.guard(inputs, save)
   }
 
   const leave = () => { if (dirty) discard.open(); else router.back() }
@@ -241,7 +261,7 @@ export default function EditProfileScreen() {
         title="Edit profile"
         actions={[{
           icon: 'check',
-          onPress: save,
+          onPress: saveChecked,
           label: 'Save changes',
           tone: dirty ? 'accent' : 'default',
         }]}
@@ -292,7 +312,8 @@ export default function EditProfileScreen() {
 
         {formError ? (
           <View style={{ paddingHorizontal: t.layout.screenPadding, paddingTop: space.md }}>
-            <Callout tone="danger">{errorText(formError)}</Callout>
+            <Callout tone="danger">{isBlocked(formError) ? moderationText(formError) : errorText(formError)}</Callout>
+            {notices.node}
           </View>
         ) : null}
         {isNetworkError(me.error) ? (
@@ -431,6 +452,7 @@ export default function EditProfileScreen() {
         destructive
         onConfirm={() => { discard.close(); router.back() }}
       />
+      {mod.node}
     </Screen>
   )
 }

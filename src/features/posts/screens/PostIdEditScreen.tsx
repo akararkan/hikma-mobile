@@ -22,6 +22,7 @@
 import React from 'react'
 import { ScrollView, StyleSheet, TextInput, View } from 'react-native'
 import { KeyboardStickyView } from 'react-native-keyboard-controller'
+import { announceHeld, useModeratedSubmit, useWriteNotices } from '@/features/textmod'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Image } from 'expo-image'
@@ -107,29 +108,43 @@ export default function EditPostScreen() {
   const emptied = !!original && text !== null && !text.trim() && !standsAlone
   const canSave = dirty && !emptied && !saving && cooldown === 0
 
-  const save = async () => {
-    if (!canSave) return
+  /* Text moderation v2: a CHANGED caption is checked on Save (700 ms, fail open); a visibility-only change is not. */
+  const mod = useModeratedSubmit({ placement: 'sheet' })
+  const notices = useWriteNotices()
+
+  const save = async (): Promise<boolean> => {
+    if (!canSave) return false
     setSaving(true)
     setError(null)
     setBlockedCopy(null)
+    notices.clear()
     setFieldErrors({})
     try {
       const updated: PostView = await api.posts.edit(id, changed)
+      /* Held for review: say so, do not tell lists the new caption is live, and do not say "Saved". */
+      if (announceHeld(updated)) { router.back(); return true }
       /* The server does NOT echo POST_UPDATED to the editor, so every list and the post page learn it from here
          (a broadcast with many readers — the old one-slot hand-off was consumed by whichever screen read it first). */
       notePostEdited(updated)
       fireHaptic('success')
       toast.ok('Saved')
       router.back()
+      return true
     } catch (e: any) {
       fireHaptic('error')
-      if (isBlocked(e) || isUnderReview(e)) setBlockedCopy(moderationText(e))
+      if (isBlocked(e) || isUnderReview(e)) { setBlockedCopy(moderationText(e)); notices.noteError(e) }
       else if (isRateLimited(e)) { startCooldown(e); setError(e) }
       else if (codeOf(e) === 'VALIDATION_FAILED') setFieldErrors(fieldErrorMap(e, { textContent: 'text' }) as Record<string, string>)
       else setError(e)
+      return false
     } finally {
       setSaving(false)
     }
+  }
+
+  const saveChecked = () => {
+    if (typeof changed.textContent === 'string') void mod.guard({ surface: 'caption', text: changed.textContent as string }, save)
+    else void save()
   }
 
   if (post.loading || text === null) {
@@ -204,8 +219,8 @@ export default function EditPostScreen() {
               <Text variant="headline" align="center">Edit post</Text>
             </View>
             <Touchable
-              onPress={() => { void save() }}
-              disabled={!canSave}
+              onPress={saveChecked}
+              disabled={!canSave || mod.locked}
               feedback="scale"
               haptic="light"
               accessibilityLabel="Save"
@@ -225,6 +240,7 @@ export default function EditPostScreen() {
 
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         {blockedCopy ? <Callout tone="danger" style={styles.banner}>{blockedCopy}</Callout> : null}
+        {notices.node}
         {error ? <Callout tone="danger" style={styles.banner}>{errorText(error)}</Callout> : null}
 
         <View style={styles.authorStrip}>
@@ -347,6 +363,7 @@ export default function EditPostScreen() {
           ))}
         </View>
       </Sheet>
+      {mod.node}
     </Screen>
   )
 }

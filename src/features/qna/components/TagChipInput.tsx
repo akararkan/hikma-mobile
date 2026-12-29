@@ -18,12 +18,13 @@ import { useDebounced } from '@/shared/hooks/useAsync'
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { space } from '@/shared/theme/tokens'
 import { Chip, Icon, Text, Touchable } from '@/shared/ui'
+import { useFieldCheck } from '@/features/textmod'
 import type { TagSuggestion } from '@/features/qna/components/types'
 
 const MAX_TAGS = 30
 
 export function TagChipInput({
-  tags, onChange, scope = 'QUESTION', editable = true, error,
+  tags, onChange, scope = 'QUESTION', editable = true, error: errorProp,
 }: {
   tags: string[]
   onChange: (tags: string[]) => void
@@ -37,6 +38,9 @@ export function TagChipInput({
   const [focused, setFocused] = React.useState(false)
   const [suggestions, setSuggestions] = React.useState<TagSuggestion[]>([])
   const prefix = useDebounced(draft.trim(), 250)
+  /* Text moderation v2: the tag being typed is checked 600 ms after the last key; a blocked tag can't be created. */
+  const check = useFieldCheck('tag', normalizeTag(draft), !!draft.trim())
+  const error = errorProp || (check.blocked ? check.message : null)
   const seq = React.useRef(0)
 
   React.useEffect(() => {
@@ -53,6 +57,7 @@ export function TagChipInput({
   }, [prefix, scope])
 
   const commit = (raw: string) => {
+    if (check.blocked && normalizeTag(raw) === normalizeTag(draft)) return
     /* A pasted "usul, fiqh hadith" is three chips, not one. */
     const parts = String(raw).split(/[,\s]+/).filter(Boolean)
     if (!parts.length) return

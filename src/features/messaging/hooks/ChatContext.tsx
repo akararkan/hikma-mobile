@@ -38,6 +38,7 @@ import {
   type ChatEvent, type KeyedStore,
 } from '@/shared/realtime/RealtimeContext'
 import { chatError } from '@/features/messaging/services/chatErrors'
+import { previewText } from '@/features/textmod'
 import { chime } from '@/shared/lib/chime'
 import { onIdle } from '@/shared/lib/idle'
 import { push } from '@/shared/push'
@@ -286,8 +287,12 @@ const KIND_PREVIEW: Record<string, string> = {
 /** The server's one deleted-message preview (MessageService.DELETED_PREVIEW); the row picks its own wording. */
 const DELETED_PREVIEW = 'Message deleted'
 
+/* Text moderation v2: a limited message never shows its words in the rail, a banner or a system notification. */
+const LIMITED_PREVIEW = 'New message'
+
 function previewOf(m: any, ephemeral: boolean): string {
   if (!m) return ''
+  if (m.limited === true && !m.mine) return previewText(m, '', LIMITED_PREVIEW)
   const kind = m.media?.[0]?.kind || m.type
   if (ephemeral) {
     /* Mirror MessageService.disappearingPreview: the media KIND may show, the
@@ -777,6 +782,15 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         const c = findConvo(convId)
         if (c && String(c.lastMessageId) === String(evt.messageId)) {
           patchConvo(convId, { lastMessagePreview: DELETED_PREVIEW, lastMessageDeleted: true })
+        }
+        break
+      }
+
+      /* Text moderation v2: the newest message was limited after the fact; the rail stops quoting it. */
+      case 'message.updated': {
+        const c = findConvo(convId)
+        if (evt.limited && c && String(c.lastMessageId) === String(evt.messageId) && String(c.lastMessageSenderId ?? '') !== String(myIdRef.current ?? '')) {
+          patchConvo(convId, { lastMessagePreview: LIMITED_PREVIEW })
         }
         break
       }

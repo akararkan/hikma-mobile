@@ -74,6 +74,7 @@ import { useSocialStatus, type SocialStatus } from '@/features/profiles/componen
 import { useEngagement } from '@/features/posts/components/useEngagement'
 import { requireAccount } from '@/shared/session/gatePort'
 import { isBlocked, moderationText } from '@/features/moderation/services/moderationLabels'
+import { LimitedText, useModeratedSubmit, useWriteNotices } from '@/features/textmod'
 import { usePostEdits } from '@/features/feeds/components/postTombstones'
 import { albumToMedia, mmss } from '@/features/posts/components/albumMedia'
 import { MediaCountChip, MediaDots } from '@/shared/ui/MediaDots'
@@ -375,11 +376,16 @@ function PostDetailScreen() {
 
   /* ---------- comments ---------- */
 
-  const send = async () => {
+  /* Text moderation v2: check on Send (700 ms, fail open), nudge once, then the write decides again. */
+  const mod = useModeratedSubmit({ onEdit: () => inputRef.current?.focus() })
+  const notices = useWriteNotices()
+
+  const send = async (): Promise<boolean> => {
     const text = draft.trim()
-    if (!text || sending || cooldown > 0) return
+    if (!text || sending || cooldown > 0) return false
     setSending(true)
     setSendError(null)
+    notices.clear()
     const tempId = `tmp:${Date.now()}`
     const optimistic: CommentView = {
       id: tempId,
@@ -426,6 +432,14 @@ function PostDetailScreen() {
         ? await api.posts.addReply(target.id, { text })
         : await api.posts.addComment(id, { text })
 
+      /* HELD (text moderation v2): the server saved it for review. It is NOT a published comment: no row, no count.
+         The author is told, once, with the "Under review" marker. */
+      if (row?.held) {
+        removeRow(tempId, comments.setData, setOpenReplies)
+        notices.noteHeld(row)
+        return true
+      }
+
       if (target) {
         const anchor = row.parentCommentId || target.parentCommentId || target.id
         setOpenReplies(prev => {
@@ -438,6 +452,7 @@ function PostDetailScreen() {
         comments.setData(list => (list || []).map(cm => (cm.id === tempId ? row : cm)))
       }
       post.setData(p => (p ? { ...p, comments: (p.comments || 0) + 1 } : p))
+      return true
     } catch (e: any) {
       /* Keep the draft verbatim in every failure mode — a blocked comment that
          also eats what you typed is two punishments for one refusal. */
@@ -448,11 +463,13 @@ function PostDetailScreen() {
         startCooldown(e)
         setSendError(errorText(e))
       } else if (isBlocked(e) || codeOf(e) === 'CONTENT_UNDER_REVIEW') {
-        /* Verbatim, no retry button, and never a hint about what tripped. */
+        /* The server's sentence (or our own for its key), no retry button, and never a hint about what tripped. */
         setSendError(moderationText(e))
+        notices.noteError(e)
       } else {
         setSendError(errorText(e))
       }
+      return false
     } finally {
       setSending(false)
     }
@@ -815,16 +832,19 @@ function PostDetailScreen() {
 
       <KeyboardStickyView offset={{ closed: 0, opened: 0 }}>
         <View style={{ paddingBottom: insets.bottom }}>
+          {mod.node}
           <CommentComposer
             value={draft}
-            onChange={v => { setDraft(v); if (sendError) setSendError(null) }}
-            onSubmit={() => { void send() }}
+            onChange={v => { setDraft(v); if (sendError) setSendError(null); if (notices.refusal || notices.held) notices.clear() }}
+            onSubmit={() => { void mod.guard({ surface: replyTo ? 'reply' : 'comment', text: draft, parentId: replyTo?.id }, send) }}
             me={user as any}
             replyingTo={replyTo ? { handle: replyTo._author?.handle, id: replyTo.id } : null}
             onCancelReply={cancelReply}
-            busy={sending}
+            busy={sending || mod.checking}
+            frozen={mod.locked}
             cooldown={cooldown}
             error={sendError}
+            notice={notices.node}
             inputRef={inputRef}
           />
         </View>
@@ -937,14 +957,16 @@ function PostBlock({
         />
       ) : null}
 
-      <PostBody
-        text={post.body}
-        numberOfLines={0}
-        selectable
-        onPressTag={onPressTag}
-        onPressMention={onPressMention}
-        style={[styles.gutter, styles.bodyGap]}
-      />
+      <LimitedText limited={post.limited} authorId={post.author} note={post.limitedNote} style={[styles.gutter, styles.bodyGap]}>
+        <PostBody
+          text={post.body}
+          numberOfLines={0}
+          selectable
+          onPressTag={onPressTag}
+          onPressMention={onPressMention}
+          style={[styles.gutter, styles.bodyGap]}
+        />
+      </LimitedText>
 
       {post.type === 'VOICE_POST' ? (
         /* Always the transport, even before a url is known — the player

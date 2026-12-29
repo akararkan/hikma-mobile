@@ -33,3 +33,11 @@ test('message keys', () => {
   assert.equal(failMessageKey('MODERATION_NOT_APPROVED'), 'job.err.rejected'); assert.equal(failMessageKey('???'), 'job.err.generic')
   assert.equal(failMessageKey(null), 'job.err.generic')
 })
+
+test('a text block (CONTENT_REJECTED) is REJECTED and never retried; appeal only when the server allows it', () => {
+  const blocked = classifyJobError(e({ status: 400, code: 'CONTENT_REJECTED', payload: { appealable: true, decisionId: 'd1' } }))
+  assert.deepEqual([blocked.kind, blocked.canAppeal], ['REJECTED', true])
+  assert.equal(classifyJobError(e({ status: 400, code: 'CONTENT_REJECTED', payload: { appealable: false, decisionId: 'd1' } })).canAppeal, false)
+  assert.equal(classifyJobError(e({ status: 400, code: 'CONTENT_REJECTED', payload: { appealable: true } })).canAppeal, false)
+  assert.equal(classifyJobError(e({ status: 400, code: 'CONTENT_REJECTED' })).kind, 'REJECTED')
+})

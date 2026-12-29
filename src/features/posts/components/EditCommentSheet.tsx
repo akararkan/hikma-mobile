@@ -17,6 +17,7 @@ import { View } from 'react-native'
 import { api, codeOf, errorText } from '@/shared/api'
 import { useCooldown } from '@/shared/hooks/useCooldown'
 import { isBlocked, moderationText } from '@/features/moderation/services/moderationLabels'
+import { announceHeld } from '@/features/textmod'
 import { Button, Field, Sheet, toast } from '@/shared/ui'
 import { space } from '@/shared/theme/tokens'
 
@@ -59,7 +60,9 @@ export function EditCommentSheet({ visible, onClose, comment, onSaved, onGone }:
     setBusy(true)
     setError(null)
     try {
-      await api.posts.editComment(comment.id, trimmed)
+      const res = await api.posts.editComment(comment.id, trimmed)
+      /* Held for review: the old text keeps serving, so the list must not be told the new one is live. */
+      if (announceHeld(res)) { onClose(); return }
       onSaved(comment.id, trimmed)
       onClose()
     } catch (e: any) {

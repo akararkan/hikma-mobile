@@ -43,6 +43,7 @@
    ========================================================= */
 import { isTmpId } from '@/shared/api'
 import { isNsfwBlocked, moderationText } from '@/features/moderation/services/moderationLabels'
+import { ChatLimitedCover, ChatNudgeHint, chatBubbleView } from '@/features/textmod'
 import { mentionSpans } from '@/shared/lib/richtext'
 import { mixHex, withAlpha } from '@/shared/theme/colors'
 import { useTheme } from '@/shared/theme/ThemeProvider'
@@ -188,6 +189,12 @@ function MessageBubbleInner(props: MessageBubbleProps) {
   const pending = isTmpId(message.id) && !message.failed
   const failed = !!message.failed
   const dead = !!message.deleted
+  /* Text moderation v2: a limited message is a placeholder with Show for the recipient; the sender keeps their words
+     and may get one quiet line under it. The bubble itself stays round. */
+  const [limitedShown, setLimitedShown] = React.useState(false)
+  const limitedView = chatBubbleView({ limited: message.limited, mine, hint: message.hint }, limitedShown)
+  const limitedCover = limitedView.mode === 'cover' && !dead
+  const nudgeHint = !dead && limitedView.mode === 'plain' && limitedView.hint
 
   const bg = mine ? skin.bubbleOut : skin.bubbleIn
   const fg = mine ? skin.bubbleOutText : skin.bubbleInText
@@ -287,7 +294,7 @@ function MessageBubbleInner(props: MessageBubbleProps) {
      children, and a bubble-level tap firing beside them would open the menu
      on every play press. A plain text bubble has no child claims, so the tap
      is free. */
-  const plainText = !dead && !pending && !(message.media || []).length && !message.poll && !share
+  const plainText = !limitedCover && !dead && !pending && !(message.media || []).length && !message.poll && !share
 
   const gesture = React.useMemo(() => {
     const pan = Gesture.Pan()
@@ -692,7 +699,9 @@ function MessageBubbleInner(props: MessageBubbleProps) {
                     />
                   ) : null}
 
-                  {share ? (
+                  {limitedCover ? (
+                    <ChatLimitedCover onShow={() => setLimitedShown(true)} color={fg} mutedColor={fgMuted} />
+                  ) : share ? (
                     share.rest ? (
                       <Body text={share.rest} color={fg} accent={accentOn} size={fontSize} lineHeight={lineHeight} />
                     ) : null
@@ -719,7 +728,7 @@ function MessageBubbleInner(props: MessageBubbleProps) {
                     <SharedContentCard share={message.share} fg={fg} fgMuted={fgMuted} width={contentWidth} onDark={mine} requestPending={!!message.requestPending} />
                   ) : null}
 
-                  {linkUrl && !share ? (
+                  {linkUrl && !share && !limitedCover ? (
                     <LinkPreviewCard conversationId={String(message.conversationId || '')} url={linkUrl} fg={fg} fgMuted={fgMuted} width={contentWidth} />
                   ) : null}
 
@@ -786,6 +795,8 @@ function MessageBubbleInner(props: MessageBubbleProps) {
                 </Touchable>
               )
             ) : null}
+
+            {nudgeHint ? <ChatNudgeHint /> : null}
 
             {!dead && reactions.length ? (
               <ReactionChips

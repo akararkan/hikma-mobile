@@ -1,0 +1,8 @@
+{
+  "name": "@nibras/textmod-core",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Pure text-moderation rules (docs/moderation/BRIEF.md Appendix A, B and C): prepare, chunks, language guess, skeleton, word-list match, decideText. Copied AS IS from docs/moderation/code/textmod.ts in the backend repo. The app only uses prepareText, the constants and the types: the server decides.",
+  "type": "module",
+  "main": "src/textmod.ts"
+}

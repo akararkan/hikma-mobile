@@ -30,6 +30,7 @@ import Animated, {
 } from 'react-native-reanimated'
 import { api, codeOf, errorText , adapters } from '@/shared/api'
 import { useAsync } from '@/shared/hooks/useAsync'
+import { useTextmodText } from '@/features/textmod'
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { space } from '@/shared/theme/tokens'
 import { ModerationBadge } from '@/features/moderation/components/Moderation'
@@ -57,6 +58,7 @@ export default function SafetyScreen() {
   const t = useTheme()
   const c = t.colors
   const router = useRouter()
+  const { t: tm } = useTextmodText()
   const { section } = useLocalSearchParams<{ section?: string }>()
 
   /* The signed-in gate lives in (app)/_layout.tsx — it redirects before this
@@ -312,6 +314,14 @@ export default function SafetyScreen() {
 
         {/* ---- 5. Policy ---- */}
         <RowGroup style={{ marginTop: space.lg }}>
+          <ListRow
+            title={tm('mod.decisionsTitle')}
+            subtitle={tm('mod.decisionsSub')}
+            icon="shield"
+            iconTone="accent"
+            accessory={{ kind: 'chevron' }}
+            onPress={() => router.push('/settings/safety/decisions')}
+          />
           <ListRow
             title="Community Guidelines"
             icon="book"

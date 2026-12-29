@@ -13,6 +13,7 @@ import { BackHandler, StyleSheet, TextInput, View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { codeOf, errorText, fieldErrorMap, isNotFound } from '@/shared/api'
+import { announceHeld } from '@/features/textmod'
 import { isBlocked, moderationText } from '@/features/moderation/services/moderationLabels'
 import { useAuth } from '@/shared/session/AuthContext'
 import { useAsync } from '@/shared/hooks/useAsync'
@@ -142,7 +143,10 @@ export default function EditQuestionScreen() {
         req.removeCover = true
       }
       /* RAW QuestionResponse — the module does not map this one. */
-      const updated = toQuestion(await qna.edit(q.id, req))
+      const rawQuestion = await qna.edit(q.id, req)
+      /* Held for review: the old question keeps serving; say so and do not broadcast the new text. */
+      if (announceHeld(rawQuestion)) { leave(); return }
+      const updated = toQuestion(rawQuestion)
       fireHaptic('success')
       emitQna('question:updated', updated)
       leave()

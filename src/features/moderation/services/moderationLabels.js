@@ -28,6 +28,8 @@
       backend bug, and it is labelled as such (see MULTIPART_BLOCK below).
    ========================================================= */
 
+import { isTextmodKey, mt } from '@/features/textmod/strings'
+
 /* ---- error codes ------------------------------------------------------
    CONTENT_REJECTED is the automated classifier. CONTENT_BLOCKED_BY_POLICY is
    the older keyword blocklist — as of the 2026-08 build no user-facing create
@@ -93,11 +95,17 @@ export function isModerationError(err) {
 /** The message to show, VERBATIM from the server when it sent one. Never
  *  concatenate anything onto the result (see rule 1 above). */
 export function moderationText(err) {
-  if (isUnderReview(err)) return err?.message || UNDER_REVIEW_FALLBACK
+  if (isUnderReview(err)) return (typeof err?.message === 'string' && err.message && err.message !== err.code ? err.message : null) || UNDER_REVIEW_FALLBACK
+  /* Text moderation v2 (docs/moderation/DESIGN.md 3): a block carries `messageKey` ("mod.block" / "mod.blockName").
+     A key this app owns is shown in its own words; the server's English `message` is for builds that do not know it. */
+  const key = err?.payload?.messageKey
+  if (isBlocked(err) && isTextmodKey(key)) return mt('en', key)
   /* The multipart 500 carries the moderation sentence in `message` too, so this
      is still the server's own copy — just arriving through the wrong door. */
-  if (err?.message && isBlocked(err)) return err.message
-  return err?.message || BLOCKED_FALLBACK
+  /* `ApiError` fills `message` with the CODE when the body had no sentence: never put "CONTENT_REJECTED" on screen. */
+  const said = typeof err?.message === 'string' && err.message && err.message !== err.code ? err.message : null
+  if (said && isBlocked(err)) return said
+  return said || BLOCKED_FALLBACK
 }
 
 /* ---- the image gate (docs/moderation/image-moderation-frontend.md) -----
@@ -197,6 +205,9 @@ const MARKER_FIELDS = ['moderationStatus', 'moderationState', 'status']
 
 function markerOf(item) {
   if (!item || typeof item !== 'object') return null
+  /* Text moderation v2 (docs/moderation/DESIGN.md 3): a write answered 2xx with `held: true` is held for review,
+     whatever else the body says. */
+  if (item.held === true) return 'PENDING_REVIEW'
   for (const field of MARKER_FIELDS) {
     const raw = item[field]
     if (typeof raw !== 'string' || !raw) continue

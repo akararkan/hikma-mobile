@@ -17,6 +17,8 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import * as Clipboard from '@/shared/device/clipboard'
 import { useRouter } from 'expo-router'
 import { api, codeOf, duplicateField, errorText, fieldErrorMap, isDuplicate, isNotFound } from '@/shared/api'
+import { isBlocked, moderationText } from '@/features/moderation/services/moderationLabels'
+import { useFieldCheck } from '@/features/textmod'
 import { useAsync, useDebounced } from '@/shared/hooks/useAsync'
 import { useAuth } from '@/shared/session/AuthContext'
 import { useTheme } from '@/shared/theme/ThemeProvider'
@@ -90,7 +92,12 @@ export default function EditIdentityScreen() {
   }, [debouncedHandle, original.handle, shapeError])
 
   const dirty = fname.trim() !== original.fname || lname.trim() !== original.lname || handleChanged
-  const canSave = dirty && !handleShape && !!fname.trim() && !!lname.trim() && !saving
+  /* Text moderation v2: names and the username are checked 600 ms after the last key, as normal field validation.
+     A real `block` says "This name can't be used. Please choose another." under the field; anything else says nothing. */
+  const nameChanged = fname.trim() !== original.fname || lname.trim() !== original.lname
+  const nameCheck = useFieldCheck('display_name', `${fname.trim()} ${lname.trim()}`.trim(), nameChanged)
+  const handleCheck = useFieldCheck('username', handle.trim(), handleChanged && !handleShape)
+  const canSave = dirty && !handleShape && !!fname.trim() && !!lname.trim() && !saving && !nameCheck.blocked && !handleCheck.blocked
 
   const save = async () => {
     if (!canSave) return
@@ -164,7 +171,7 @@ export default function EditIdentityScreen() {
       >
         {formError ? (
           <View style={{ paddingHorizontal: t.layout.screenPadding, paddingTop: space.md }}>
-            <Callout tone="danger">{errorText(formError)}</Callout>
+            <Callout tone="danger">{isBlocked(formError) ? moderationText(formError) : errorText(formError)}</Callout>
           </View>
         ) : null}
 
@@ -174,7 +181,7 @@ export default function EditIdentityScreen() {
             label="First name"
             value={fname}
             onChangeText={v => { setFname(v); setErrors(e => ({ ...e, fname: '' })) }}
-            error={errors.fname || null}
+            error={errors.fname || nameCheck.message}
             maxLength={80}
             autoCapitalize="words"
             returnKeyType="next"
@@ -203,7 +210,7 @@ export default function EditIdentityScreen() {
               label="Username"
               value={handle}
               onChangeText={v => { setHandle(v); setErrors(e => ({ ...e, username: '' })) }}
-              error={errors.username || null}
+              error={errors.username || handleCheck.message}
               icon="at"
               maxLength={50}
               autoCapitalize="none"

@@ -34,6 +34,7 @@ import { space } from '@/shared/theme/tokens'
 import { Button, Icon, NumericText, Text, Touchable, fireHaptic, formatCount } from '@/shared/ui'
 import { AuthorRow } from '@/features/posts/components/AuthorRow'
 import { PostBody } from '@/features/posts/components/PostBody'
+import { LimitedText } from '@/features/textmod'
 import { PostMedia } from '@/features/posts/components/PostMedia'
 import { Count, PostActions } from '@/features/posts/components/PostActions'
 import { ModerationBadge } from '@/features/posts/components/ModerationBadge'
@@ -188,15 +189,17 @@ export const PostCard = React.memo(function PostCard({
         style={styles.author}
       />
 
-      <PostBody
-        text={post.body}
-        numberOfLines={2}
-        onPress={() => onPress?.(post)}
-        onLongPress={onMenu ? () => onMenu(post) : undefined}
-        onPressTag={onPressTag}
-        onPressMention={onPressMention}
-        style={styles.body}
-      />
+      <LimitedText limited={post.limited} authorId={post.author} note={post.limitedNote} style={styles.body}>
+        <PostBody
+          text={post.body}
+          numberOfLines={2}
+          onPress={() => onPress?.(post)}
+          onLongPress={onMenu ? () => onMenu(post) : undefined}
+          onPressTag={onPressTag}
+          onPressMention={onPressMention}
+          style={styles.body}
+        />
+      </LimitedText>
 
       {/* A VOICE_POST always shows its transport — a feed row can arrive with
           the audio url missing, and the player resolves it on the first tap

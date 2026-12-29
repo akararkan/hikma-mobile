@@ -153,6 +153,10 @@ export interface ChatMessage {
   editedAt: string | null
   deleted: boolean
   deletedBy: string | null
+  /** Text moderation v2: limited for the recipient (placeholder + Show). Absent = normal. */
+  limited?: boolean
+  /** Text moderation v2: `mod.nudgeSent` on the SENDER's own message (one quiet line). */
+  hint?: string
   starred: boolean
   systemEvent: any
   /** SYSTEM rows: JSON string {"k":"i18n.key","p":{...}} (see lib/groupText). */
@@ -361,7 +365,7 @@ export interface MediaListOptions { kind?: string; before?: string; limit?: numb
 /* ---------- realtime stream ---------- */
 
 export type ChatStreamEventType =
-  | 'message.new' | 'message.edited' | 'message.deleted' | 'message.reaction'
+  | 'message.new' | 'message.edited' | 'message.deleted' | 'message.updated' | 'message.reaction'
   | 'receipt.read' | 'receipt.delivered' | 'typing' | 'presence'
   | 'conversation.updated' | 'member.changed' | 'request.new' | 'poll.updated'
 
@@ -370,6 +374,8 @@ interface StreamBase<T extends string> { type: T }
 export interface ChatMessageNewEvent extends StreamBase<'message.new'> { conversationId: string; message: ChatMessage | null }
 export interface ChatMessageEditedEvent extends StreamBase<'message.edited'> { conversationId: string; messageId: string | null; body: string; editedAt: string | null }
 export interface ChatMessageDeletedEvent extends StreamBase<'message.deleted'> { conversationId: string; messageId: string | null; userId: string | null }
+/** Text moderation v2: a message was limited after it was sent. No text rides on it. */
+export interface ChatMessageUpdatedEvent extends StreamBase<'message.updated'> { conversationId: string; messageId: string | null; limited: boolean }
 export interface ChatMessageReactionEvent extends StreamBase<'message.reaction'> { conversationId: string; messageId: string | null; userId: string; emoji: string; added: boolean }
 export interface ChatReceiptReadEvent extends StreamBase<'receipt.read'> { conversationId: string; userId: string; lastReadMessageId: string | null }
 export interface ChatReceiptDeliveredEvent extends StreamBase<'receipt.delivered'> { conversationId: string; userId: string; messageId: string | null }
@@ -381,7 +387,7 @@ export interface ChatRequestEvent extends StreamBase<'request.new'> { conversati
 export interface ChatPollEvent extends StreamBase<'poll.updated'> { messageId: string | null; poll: ChatPoll | null; conversationId: string | null }
 
 export type ChatStreamEvent =
-  | ChatMessageNewEvent | ChatMessageEditedEvent | ChatMessageDeletedEvent | ChatMessageReactionEvent
+  | ChatMessageNewEvent | ChatMessageEditedEvent | ChatMessageDeletedEvent | ChatMessageUpdatedEvent | ChatMessageReactionEvent
   | ChatReceiptReadEvent | ChatReceiptDeliveredEvent | ChatTypingEvent | ChatPresenceEvent
   | ChatConversationEvent | ChatMemberEvent | ChatRequestEvent | ChatPollEvent
 
@@ -393,6 +399,7 @@ export interface ChatStreamHandlers {
   onMessage?(e: ChatMessageNewEvent): void
   onEdited?(e: ChatMessageEditedEvent): void
   onDeleted?(e: ChatMessageDeletedEvent): void
+  onUpdated?(e: ChatMessageUpdatedEvent): void
   onReaction?(e: ChatMessageReactionEvent): void
   onRead?(e: ChatReceiptReadEvent): void
   onDelivered?(e: ChatReceiptDeliveredEvent): void

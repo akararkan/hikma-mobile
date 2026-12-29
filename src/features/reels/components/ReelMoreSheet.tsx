@@ -21,6 +21,7 @@ import { useRouter } from 'expo-router'
 import { api, errorText } from '@/shared/api'
 import { REPORT_REASONS } from '@/features/settings'
 import { isBlocked, moderationText } from '@/features/moderation/services/moderationLabels'
+import { announceHeld } from '@/features/textmod'
 import { WhySeeingThisSheet } from '@/features/feeds/components/WhySeeingThisSheet'
 import { ActionSheet, Button, ConfirmSheet, Sheet, Text, toast, useSheetState } from '@/shared/ui'
 import type { IconName } from '@/shared/ui'
@@ -130,7 +131,8 @@ export function ReelMoreSheet({
   /* Creator tools (§8) — PATCH /reels/{id} etc.; the card is re-read afterwards so the screen matches the server. */
   const creator = async (fn: () => Promise<any>, ok: string, fallback?: Partial<ViewPost>) => {
     try {
-      await fn()
+      const res = await fn()
+      if (announceHeld(res)) return
       await refreshReel(fallback)
       toast.ok(ok)
     } catch (e: any) {
@@ -150,7 +152,9 @@ export function ReelMoreSheet({
     setBlocked(null)
     try {
       const text = caption.trim()
-      await api.posts.edit(post.id, { textContent: text })
+      const res = await api.posts.edit(post.id, { textContent: text })
+      /* Held for review: the old caption keeps serving; do not broadcast or show the new one. */
+      if (announceHeld(res)) { editSheet.close(); return }
       /* Home's reels row, the profile grid and Saved hold this reel too. */
       notePostEdited({ id: post.id, body: text })
       await refreshReel({ body: text })

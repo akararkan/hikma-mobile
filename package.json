@@ -121,6 +121,8 @@
     "test:signup": "node --import ./scripts/signup-test-hooks.mjs --test 'src/features/signup/lib/__tests__/*.test.mjs'",
     "test:signup-core": "tsc -p packages/signup-core/tsconfig.json && node --test packages/signup-core/out/ && node packages/signup-core/out/golden.js | diff -q - packages/signup-core/golden.json",
     "test:update": "node --import ./scripts/update-test-hooks.mjs --test 'src/features/update/lib/__tests__/*.test.mjs' 'src/shared/update/__tests__/*.test.mjs'",
+    "test:textmod": "node --import ./scripts/textmod-test-hooks.mjs --test 'src/features/textmod/lib/__tests__/*.test.mjs' 'src/features/textmod/services/__tests__/*.test.mjs'",
+    "test:textmod-core": "tsc -p packages/textmod-core/tsconfig.json && node --test packages/textmod-core/out/ && node packages/textmod-core/check-golden.mjs",
     "test:update-core": "tsc -p packages/update-core/tsconfig.json && node --test packages/update-core/out/ && node packages/update-core/out/golden.js | diff -q - packages/update-core/golden.json",
     "test:guest-core": "tsc -p packages/guest-core/tsconfig.json && node --test packages/guest-core/out/ && node packages/guest-core/out/golden.js | diff -q - packages/guest-core/golden.json",
     "test:media-viewer": "node --test src/shared/lib/__tests__/mediaIndicator.test.ts src/features/media/lib/__tests__/",

@@ -20,6 +20,7 @@ import * as ImagePicker from '@/shared/device/image-picker'
 import { useRouter } from 'expo-router'
 import Animated, { FadeIn } from 'react-native-reanimated'
 import { adapters, api, assetUrl, codeOf, errorText, fieldErrorMap } from '@/shared/api'
+import { announceHeld, useModeratedSubmit } from '@/features/textmod'
 import { toUploadFile } from '@/shared/platform/files'
 import { compressToTier } from '@/features/media/services/mediaTier'
 import { useAuth } from '@/shared/session/AuthContext'
@@ -109,6 +110,17 @@ export default function OnboardingProfileScreen() {
     return body
   }
 
+  /* Text moderation v2: a changed name or bio is checked first (700 ms, fail open); one gentle nudge at most. */
+  const mod = useModeratedSubmit({ placement: 'sheet' })
+  const checkedSubmit = () => {
+    const inputs: { surface: 'display_name' | 'bio'; text: string }[] = []
+    const b = changed()
+    if ('displayName' in b) inputs.push({ surface: 'display_name', text: b.displayName })
+    if ('profileBio' in b) inputs.push({ surface: 'bio', text: b.profileBio })
+    if (!inputs.length) { void submit(); return }
+    void mod.guard(inputs, async () => { await submit() })
+  }
+
   const submit = async () => {
     if (saving) return
     const body = changed()
@@ -120,7 +132,10 @@ export default function OnboardingProfileScreen() {
     try {
       /* updateProfile maps its own response; only the upload endpoints hand
          back a raw UserResponse. */
-      setUser(await api.users.updateProfile(body))
+      const saved = await api.users.updateProfile(body)
+      setUser(saved)
+      /* A bio held for review is not live: tell the person once and carry on. */
+      announceHeld(saved)
       next()
     } catch (e: any) {
       setSaving(false)
@@ -222,11 +237,12 @@ export default function OnboardingProfileScreen() {
 
           <Button
             label={saving ? 'Saving…' : 'Continue'}
-            onPress={submit}
+            onPress={checkedSubmit}
             variant="primary"
             size="lg"
             block
             loading={saving}
+            disabled={mod.locked}
             style={{ marginTop: space.xxl }}
           />
           <Text variant="footnote" tone="muted" align="center" style={{ marginTop: space.sm2 }}>
@@ -251,6 +267,7 @@ export default function OnboardingProfileScreen() {
           },
         ]}
       />
+      {mod.node}
     </Screen>
   )
 }

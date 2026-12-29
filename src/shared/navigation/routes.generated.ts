@@ -117,6 +117,7 @@ export type StaticRoute =
   | '/(app)/settings/qr'
   | '/(app)/settings/reels'
   | '/(app)/settings/safety'
+  | '/(app)/settings/safety/decisions'
   | '/(app)/settings/safety/moderation'
   | '/(app)/settings/safety/reports'
   | '/(app)/settings/safety/strikes'
@@ -272,6 +273,7 @@ export type StaticRoute =
   | '/settings/qr'
   | '/settings/reels'
   | '/settings/safety'
+  | '/settings/safety/decisions'
   | '/settings/safety/moderation'
   | '/settings/safety/reports'
   | '/settings/safety/strikes'
@@ -683,6 +685,7 @@ export type RoutePattern =
   | '/(app)/settings/qr'
   | '/(app)/settings/reels'
   | '/(app)/settings/safety'
+  | '/(app)/settings/safety/decisions'
   | '/(app)/settings/safety/moderation'
   | '/(app)/settings/safety/reports'
   | '/(app)/settings/safety/reports/[id]'
@@ -927,6 +930,7 @@ export type RoutePattern =
   | '/settings/qr'
   | '/settings/reels'
   | '/settings/safety'
+  | '/settings/safety/decisions'
   | '/settings/safety/moderation'
   | '/settings/safety/reports'
   | '/settings/safety/reports/[id]'
@@ -1172,6 +1176,7 @@ export interface RouteParamsMap {
   '/(app)/settings/qr': UnknownParams
   '/(app)/settings/reels': UnknownParams
   '/(app)/settings/safety': UnknownParams
+  '/(app)/settings/safety/decisions': UnknownParams
   '/(app)/settings/safety/moderation': UnknownParams
   '/(app)/settings/safety/reports': UnknownParams
   '/(app)/settings/safety/reports/[id]': { id: string | number } & UnknownParams
@@ -1416,6 +1421,7 @@ export interface RouteParamsMap {
   '/settings/qr': UnknownParams
   '/settings/reels': UnknownParams
   '/settings/safety': UnknownParams
+  '/settings/safety/decisions': UnknownParams
   '/settings/safety/moderation': UnknownParams
   '/settings/safety/reports': UnknownParams
   '/settings/safety/reports/[id]': { id: string | number } & UnknownParams
@@ -1663,6 +1669,7 @@ export type HrefObject =
   | { pathname: '/(app)/settings/qr'; params?: RouteParamsMap['/(app)/settings/qr'] }
   | { pathname: '/(app)/settings/reels'; params?: RouteParamsMap['/(app)/settings/reels'] }
   | { pathname: '/(app)/settings/safety'; params?: RouteParamsMap['/(app)/settings/safety'] }
+  | { pathname: '/(app)/settings/safety/decisions'; params?: RouteParamsMap['/(app)/settings/safety/decisions'] }
   | { pathname: '/(app)/settings/safety/moderation'; params?: RouteParamsMap['/(app)/settings/safety/moderation'] }
   | { pathname: '/(app)/settings/safety/reports'; params?: RouteParamsMap['/(app)/settings/safety/reports'] }
   | { pathname: '/(app)/settings/safety/reports/[id]'; params: RouteParamsMap['/(app)/settings/safety/reports/[id]'] }
@@ -1907,6 +1914,7 @@ export type HrefObject =
   | { pathname: '/settings/qr'; params?: RouteParamsMap['/settings/qr'] }
   | { pathname: '/settings/reels'; params?: RouteParamsMap['/settings/reels'] }
   | { pathname: '/settings/safety'; params?: RouteParamsMap['/settings/safety'] }
+  | { pathname: '/settings/safety/decisions'; params?: RouteParamsMap['/settings/safety/decisions'] }
   | { pathname: '/settings/safety/moderation'; params?: RouteParamsMap['/settings/safety/moderation'] }
   | { pathname: '/settings/safety/reports'; params?: RouteParamsMap['/settings/safety/reports'] }
   | { pathname: '/settings/safety/reports/[id]'; params: RouteParamsMap['/settings/safety/reports/[id]'] }

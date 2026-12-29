@@ -84,6 +84,11 @@ export interface PostView {
   status: string
   time: string
   body: string
+  /** Text moderation v2: shown behind a warning to others (`limited`); the author also gets `limitedNote`; `held` = under review. */
+  limited?: boolean
+  limitedNote?: boolean
+  held?: boolean
+  decisionId?: string | null
   location: string | null
   media: FeedMedia[]
   /** Create-flow Part D: the author's chosen layout (mode, frameMode, frameRatio). Null on older posts. */

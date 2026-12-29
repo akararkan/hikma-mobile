@@ -15,6 +15,7 @@ import Animated, { FadeIn } from 'react-native-reanimated'
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { space } from '@/shared/theme/tokens'
 import { Avatar, ExpandableCaption, Icon, IconButton, Spinner, Text, Touchable, VerifiedMark, formatCount } from '@/shared/ui'
+import { LimitedText } from '@/features/textmod'
 import { LikeButton } from '@/features/qna/components/buttons'
 import { AttachmentsBlock, InlineMedia, LinkChips, SourcesBlock } from '@/features/qna/components/AnswerMedia'
 import { ReanswerRow } from '@/features/qna/components/ReanswerRow'
@@ -93,7 +94,9 @@ function AnswerCardBase(p: AnswerCardProps) {
 
       {/* Long answers clamp with the platform ellipsis; when cut, the TEXT is the control (tap to expand, tap again
           to collapse) — no "Show more" label. */}
-      <ExpandableCaption text={answer.body} lines={CLAMP_LINES} variant="body" style={{ marginTop: space.sm }} />
+      <LimitedText limited={(answer as any).limited} authorId={a.id} note={(answer as any).limitedNote} style={{ marginTop: space.sm }}>
+        <ExpandableCaption text={answer.body} lines={CLAMP_LINES} variant="body" style={{ marginTop: space.sm }} />
+      </LimitedText>
 
       <InlineMedia answer={answer} onPress={p.onMediaPress} />
 

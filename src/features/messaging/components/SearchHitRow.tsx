@@ -56,7 +56,7 @@ export const SearchHitRow = React.memo(function SearchHitRow({
 }) {
   const t = useTheme()
   const thumb = message.media?.find((m: any) => m.thumbnailUrl || m.url)
-  const body = message.body || snippetOf(message)
+  const body = message.limited === true ? snippetOf(message) : (message.body || snippetOf(message))
 
   return (
     <TouchableRow onPress={onPress} onLongPress={onLongPress} style={styles.row}>

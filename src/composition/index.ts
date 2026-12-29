@@ -25,6 +25,7 @@ import { httpGateways as searchHttp } from '@/features/search/services'
 import { httpGateways as settingsHttp } from '@/features/settings/services'
 import { httpGateways as storiesHttp } from '@/features/stories/services'
 import { httpGateways as suggestionsHttp } from '@/features/suggestions/services'
+import { httpGateways as textmodHttp } from '@/features/textmod/services'
 import { httpGateways as topicsHttp } from '@/features/topics/services'
 
 registerGateways({
@@ -45,6 +46,7 @@ registerGateways({
   ...settingsHttp,
   ...storiesHttp,
   ...suggestionsHttp,
+  ...textmodHttp,
   ...topicsHttp,
 })
 

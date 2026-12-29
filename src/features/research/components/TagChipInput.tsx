@@ -18,10 +18,11 @@ import { useDebounced } from '@/shared/hooks/useAsync'
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { setback, shape, space } from '@/shared/theme/tokens'
 import { Chip, ChipRail, Icon, NumericText, Text, Touchable, formatCount } from '@/shared/ui'
+import { useFieldCheck } from '@/features/textmod'
 import type { TagSuggestion, TrendingTag } from '@/features/research/components/types'
 
 export function TagChipInput({
-  value, onChange, max = 30, scope = 'RESEARCH', showTrending = false, error, placeholder = 'Add a tag…',
+  value, onChange, max = 30, scope = 'RESEARCH', showTrending = false, error: errorProp, placeholder = 'Add a tag…',
 }: {
   value: string[]
   onChange: (next: string[]) => void
@@ -40,6 +41,9 @@ export function TagChipInput({
   const [limitHit, setLimitHit] = React.useState(false)
 
   const prefix = useDebounced(draft.replace(/^#+/, '').trim(), 200)
+  /* Text moderation v2: the tag being typed is checked 600 ms after the last key; a blocked tag can't be created. */
+  const check = useFieldCheck('tag', normalizeTag(draft), !!draft.trim())
+  const error = errorProp || (check.blocked ? check.message : null)
 
   React.useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- derives local state from [prefix, scope]; the update must follow that change, so it runs in the effect
@@ -63,6 +67,7 @@ export function TagChipInput({
   const commit = (raw: string) => {
     const one = normalizeTag(raw)
     if (!one) return
+    if (check.blocked && one === normalizeTag(draft)) return
     if (value.includes(one)) { setDraft(''); return }
     if (value.length >= max) { setLimitHit(true); return }
     onChange(normalizeTags([...value, one]))

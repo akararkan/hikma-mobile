@@ -29,6 +29,7 @@ import { useRouter } from 'expo-router'
 import * as Clipboard from '@/shared/device/clipboard'
 import { adapters, api, codeOf, errorText, isNotFound, isRateLimited } from '@/shared/api'
 import { isBlocked, moderationText } from '@/features/moderation/services/moderationLabels'
+import { announceHeld } from '@/features/textmod'
 import { reportHref } from '@/features/moderation/components/Moderation'
 import { ActionSheet, Button, ConfirmSheet, Field, Sheet, toast } from '@/shared/ui'
 import { useCooldown } from '@/features/research/components/hooks'
@@ -97,6 +98,8 @@ export function ResearchCommentMenu({
     setEditError(null)
     try {
       const raw = await api.research.editComment(researchId, target.id, trimmed)
+      /* Held for review: keep the old text, mark the row, never show the new words as live. */
+      if (announceHeld(raw)) { onPatch?.(target.id, { held: true } as any); setEditing(false); return }
       const fresh = adapters.researchCommentFrom(raw) as ResearchComment
       onPatch?.(target.id, { body: fresh.body, edited: true, mediaUrl: fresh.mediaUrl })
       setEditing(false)

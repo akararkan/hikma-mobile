@@ -33,6 +33,7 @@ import { VIDEO_MAX_BYTES, videoErrorText, isVideoUploadError } from '@/features/
 import { offerVideoTooLarge } from '@/features/media/services/videoTrim'
 import { sizeOf } from '@/shared/platform/files'
 import { MODERATION_COPY, isBlocked, isHeld, isNsfwBlocked, moderationText } from '@/features/moderation/services/moderationLabels'
+import { useModeratedSubmit, useWriteNotices } from '@/features/textmod'
 import { MAX_BYTES, serialiseOverlay } from '@/features/reels/services/reelOverlay'
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { space } from '@/shared/theme/tokens'
@@ -86,6 +87,10 @@ export default function ComposePublishScreen() {
      honest number; null keeps the indeterminate sweep (server-side settle). */
   const [upProgress, setUpProgress] = React.useState<number | null>(null)
   const [blocked, setBlocked] = React.useState<string | null>(null)
+  /* Text moderation v2: the caption is checked when Post is tapped (700 ms, fail open); the upload itself runs later in
+     the background queue. */
+  const mod = useModeratedSubmit({ placement: 'sheet' })
+  const notices = useWriteNotices()
   const [failure, setFailure] = React.useState<any>(null)
   const [cooldown, startCooldown] = useCooldown() as [number, (e: any) => boolean]
   const [frames, setFrames] = React.useState<VideoThumbnail[]>([])
@@ -199,7 +204,9 @@ export default function ComposePublishScreen() {
 
   /* ---- publish ------------------------------------------------------------ */
 
+  const postedOk = React.useRef(false)   // the care card follows only a post that went through
   const post = React.useCallback(async () => {
+    postedOk.current = false
     if (posting || cooldown > 0) return
     if (!draft.videoUri && !draft.imageUri) { toast.warn('Record or import a clip first'); return }
 
@@ -226,6 +233,7 @@ export default function ComposePublishScreen() {
     setPosting(true)
     setBlocked(null)
     setFailure(null)
+    notices.clear()
 
     try {
       /* Re-verify the attached sound: it may have been pulled from the library
@@ -279,6 +287,7 @@ export default function ComposePublishScreen() {
       })
       if (queued) {
         fireHaptic('success')
+        postedOk.current = true
         reset()
         setPosting(false)
         router.replace('/(app)/(tabs)/reels')
@@ -292,6 +301,7 @@ export default function ComposePublishScreen() {
         onProgress: (f: number) => setUpProgress(f >= 1 ? null : f),
       })
       fireHaptic('success')
+      postedOk.current = true
       reset()
 
       /* Hand it to the reels tab. Without this the tab keeps the page it had
@@ -310,7 +320,7 @@ export default function ComposePublishScreen() {
          terminal as a text rejection: the danger strip, no Retry, and the
          MMKV draft (clip, caption, cover) stays put so the user can swap the
          cover and post again. */
-      if (isBlocked(e) || isNsfwBlocked(e)) { setBlocked(moderationText(e)); return }
+      if (isBlocked(e) || isNsfwBlocked(e)) { setBlocked(moderationText(e)); notices.noteError(e); return }
       if (isRateLimited(e)) { startCooldown(e); return }
       if (isVideoUploadError(e)) { toast.error(videoErrorText(e)); return }      // 413 VIDEO_TOO_LARGE etc.: the localised contract text
       setFailure(e)
@@ -565,6 +575,7 @@ export default function ComposePublishScreen() {
         {blocked ? (
           <Callout tone="danger" icon="warning" style={styles.strip}>{blocked}</Callout>
         ) : null}
+        {notices.node}
 
         {failure ? (
           <Callout
@@ -599,8 +610,8 @@ export default function ComposePublishScreen() {
           <>
             <Button
               label={cooldown > 0 ? `Wait ${cooldown}s` : 'Post'}
-              onPress={() => { void post() }}
-              disabled={!canPost}
+              onPress={() => { void mod.guard({ surface: 'caption', text: caption }, async () => { await post(); return postedOk.current }) }}
+              disabled={!canPost || mod.locked}
               variant="primary"
               size="lg"
               block
@@ -685,6 +696,7 @@ export default function ComposePublishScreen() {
         imageUri={draft.imageUri}
         overlayDoc={overlayDoc}
       />
+      {mod.node}
     </View>
   )
 }

@@ -79,3 +79,6 @@ packages/guest-core/out/
 
 # update-core compiled tests (npm run test:update-core)
 packages/update-core/out/
+
+# textmod-core compiled tests (npm run test:textmod-core)
+packages/textmod-core/out/

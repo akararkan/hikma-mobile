@@ -33,6 +33,7 @@ import { MODERATION_COPY, isHeld, isRemoved } from '@/features/moderation/servic
 import { SQUARE_STYLE, useSquareCorners, useTheme } from '@/shared/theme/ThemeProvider'
 import { setback, shape, space } from '@/shared/theme/tokens'
 import { Avatar, AvatarStack, Icon, Text, Touchable, fireHaptic, toast } from '@/shared/ui'
+import { LimitedText } from '@/features/textmod'
 import { useHeadline } from '@/features/feeds/services/feedText'
 import { type ImageLoadEventData } from 'expo-image'
 import { RemoteImage } from '@/shared/ui/RemoteImage'
@@ -750,20 +751,22 @@ export const ReelCard = React.memo(function ReelCard(props: ReelCardProps) {
             </Touchable>
           ) : null}
 
-          <ReelCaption
-            key={`${post.id}:${translation?.showing ? 't' : 'o'}`}
-            postId={post.id}
-            body={translation?.showing ? translation.text : post.body}
-            open={captionOpen}
-            maxHeight={Math.round(height * 0.42)}
-            translation={translation}
-            canTranslate={signedIn && !!post.body}
-            publishedAt={v.publishedAt ?? post.createdAt ?? null}
-            onOpen={() => setExpanded(true)}
-            onClose={() => setExpanded(false)}
-            onTag={onTag}
-            onMention={onMention}
-          />
+          <LimitedText limited={(post as any).limited} mine={isMine} note={(post as any).limitedNote} compact>
+            <ReelCaption
+              key={`${post.id}:${translation?.showing ? 't' : 'o'}`}
+              postId={post.id}
+              body={translation?.showing ? translation.text : post.body}
+              open={captionOpen}
+              maxHeight={Math.round(height * 0.42)}
+              translation={translation}
+              canTranslate={signedIn && !!post.body}
+              publishedAt={v.publishedAt ?? post.createdAt ?? null}
+              onOpen={() => setExpanded(true)}
+              onClose={() => setExpanded(false)}
+              onTag={onTag}
+              onMention={onMention}
+            />
+          </LimitedText>
           {translation && !captionOpen ? (
             <Touchable
               onPress={() => toggleCaptionTranslation(post.id)}

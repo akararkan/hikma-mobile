@@ -24,6 +24,7 @@ import { ONBOARDING_STRINGS, ONBOARDING_PLURALS, TOPIC_LABELS } from '../../../f
 import { GUEST_STRINGS, GUEST_PLURALS } from '../../../features/guest/lib/strings.ts'
 import { OWNER_GUEST_STRINGS } from '../../../features/guest/lib/ownerStrings.ts'
 import { UPDATE_STRINGS } from '../../../features/update/lib/strings.ts'
+import { TEXTMOD_STRINGS } from '../../../features/textmod/strings.ts'
 
 /* Kurmanji is carried by two feature tables although the app does not offer it yet; lint what is there. */
 const EXTRA = { pluralCategories: { kmr: ['one', 'other'] }, scripts: { kmr: 'Latn' } }
@@ -63,6 +64,8 @@ const SETS = {
   'guest mode owners (OWNER_GUEST_STRINGS)': { ar: {}, ckb: {}, ...fromRows(OWNER_GUEST_STRINGS) },
   /* App update prompts (docs/update): the soft sheet, the force screen, Settings rows. English only by the same choice. */
   'app update prompts (UPDATE_STRINGS)': { ar: {}, ckb: {}, ...fromRows(UPDATE_STRINGS) },
+  /* Text moderation v2 (docs/moderation): the nudge, the cover, hold and block notes, the decisions screen. English only by the same choice. */
+  'text moderation (TEXTMOD_STRINGS)': { ar: {}, ckb: {}, ...fromRows(TEXTMOD_STRINGS) },
 }
 
 /* Reviewed warnings: `set|locale|key|message start`. Keep this list short and explain each entry. */
@@ -98,6 +101,8 @@ const KNOWN_MISSING = {
   'guest mode owners (OWNER_GUEST_STRINGS)': { ar: 15, ckb: 15 },
   /* App update prompts: English only until the owner asks for translations. */
   'app update prompts (UPDATE_STRINGS)': { ar: 29, ckb: 29 },
+  /* Text moderation v2: English only until the owner asks for translations. */
+  'text moderation (TEXTMOD_STRINGS)': { ar: 56, ckb: 56 },
 }
 
 for (const [name, cats] of Object.entries(SETS)) {

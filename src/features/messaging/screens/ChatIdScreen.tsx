@@ -53,6 +53,7 @@ import {
 } from '@/features/messaging/hooks/ChatContext'
 import { usePresence, useTyping, type TypingState } from '@/shared/realtime/RealtimeContext'
 import { chatVoice, setVoiceQueue } from '@/features/messaging/components/chatVoicePlayer'
+import { mt } from '@/features/textmod'
 import { chatError } from '@/features/messaging/services/chatErrors'
 import { isNsfwBlocked } from '@/features/moderation/services/moderationLabels'
 import { toLocalFile } from '@/features/media/services/localFile'
@@ -544,7 +545,7 @@ export default function ConversationScreen() {
     const seeding = lastSpoken.current === null
     lastSpoken.current = id
     if (seeding || !focused) return
-    announce(`${dir.nameOf(m.senderId) || 'New message'}: ${m.body || 'sent an attachment'}`)
+    announce(`${dir.nameOf(m.senderId) || 'New message'}: ${m.limited === true ? mt('en', 'mod.limitedReader') : (m.body || 'sent an attachment')}`)
   }, [thread.messages, focused, myId, dir])
 
   /* A message can land while the app is BACKGROUNDED with the stream still
@@ -870,6 +871,8 @@ export default function ConversationScreen() {
     switch (action) {
       case 'reply': setReply(message); break
       case 'copy':
+        /* A limited message is copied only after Show; until then there is nothing to copy. */
+        if (message.limited === true) { toast.info(mt('en', 'mod.limitedReader')); break }
         await Clipboard.setStringAsync(String(message.body || ''))
         toast.ok('Copied')
         break
@@ -1402,13 +1405,13 @@ export default function ConversationScreen() {
             <Touchable
               onPress={async () => {
                 const bodies = thread.messages
-                  .filter(m => selected.includes(String(m.id)) && m.body)
+                  .filter(m => selected.includes(String(m.id)) && m.body && m.limited !== true)
                   .map(m => m.body)
                 await Clipboard.setStringAsync(bodies.join('\n'))
                 toast.ok('Copied')
               }}
               feedback="dim"
-              disabled={!thread.messages.some(m => selected.includes(String(m.id)) && m.body)}
+              disabled={!thread.messages.some(m => selected.includes(String(m.id)) && m.body && m.limited !== true)}
               accessibilityLabel="Copy selected messages"
               style={styles.selectAction}
             >

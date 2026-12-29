@@ -30,6 +30,7 @@ import { useMediaViewerText } from '@/shared/lib/useMediaViewerText'
 import {
   Avatar, BrickCourse, Icon, SealBand, Skeleton, Text, Touchable, fireHaptic, toast,
 } from '@/shared/ui'
+import { LimitedText } from '@/features/textmod'
 import { BadgeRow } from '@/features/profiles/components/BadgeRow'
 import { ProfileLinks } from '@/features/profiles/components/ProfileLinks'
 import { StatRow, type StatKey, type Stats } from '@/features/profiles/components/StatRow'
@@ -195,7 +196,9 @@ export function ProfileHeader({
 
           {user?.bio ? (
             <Touchable onPress={() => setBioOpen(o => !o)} feedback="none" noAutoHitSlop style={{ marginTop: space.xs2 }}>
-              <BioText bio={String(user.bio)} open={bioOpen} />
+              <LimitedText limited={(user as any).bioLimited} authorId={user.id} note={(user as any).bioLimitedNote} compact>
+                <BioText bio={String(user.bio)} open={bioOpen} />
+              </LimitedText>
               {!bioOpen && String(user.bio).length > 180 ? (
                 <Text variant="subhead" tone="accent" align="ui" style={{ marginTop: space.xxs }}>more</Text>
               ) : null}

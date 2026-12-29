@@ -7,12 +7,13 @@
    never sends this copy — and it is the one place that has to
    be honest about the gap:
 
-   THERE IS NO ENDPOINT TO APPEAL A MODERATION DECISION AGAINST
-   YOUR OWN CONTENT. `api.settings.safety.appeal(id)` appeals a
-   report YOU FILED. The server's own refusal copy promises "you
-   can appeal from your account settings", so this screen owes
-   the user a real path — a support contact and the guidelines —
-   rather than a button that 404s.
+   Text decisions CAN be appealed from inside the app now
+   (docs/moderation, text moderation v2): Safety > Your recent
+   decisions lists what was hidden, held or not posted in the last
+   30 days, with "Ask for a review". `api.settings.safety.appeal(id)`
+   is a different thing: it appeals a report YOU FILED. Support
+   contact stays as the way to reach us about anything the list
+   does not show.
 
    The timing table is built from HOLD_CEILING_MS rather than
    typed out, so the numbers cannot drift away from the schedule
@@ -33,6 +34,7 @@ import { api, isNetworkError } from '@/shared/api'
 import { ENTITY_LABEL, HOLD_CEILING_MS } from '@/features/moderation/services/moderationLabels.js'
 import { entityTypeName } from '@/features/moderation'
 import { useAsync } from '@/shared/hooks/useAsync'
+import { useTextmodText } from '@/features/textmod'
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { space } from '@/shared/theme/tokens'
 import { fmtMs } from '@/features/moderation/components'
@@ -105,6 +107,7 @@ export default function ModerationExplainerScreen() {
   const t = useTheme()
   const c = t.colors
   const router = useRouter()
+  const { t: tm } = useTextmodText()
   const { trace, entity } = useLocalSearchParams<{ trace?: string; entity?: string }>()
 
   /* mailto with the reference already filled in — settings/about tells people
@@ -237,12 +240,18 @@ export default function ModerationExplainerScreen() {
         <Section title="If you think a decision was wrong" />
         <View style={[styles.table, { backgroundColor: c.surface, borderRadius: t.radius.md, borderColor: c.borderFaint, padding: space.md2 }]}>
           <Text variant="callout" tone="secondary" align="ui">
-            {SUPPORT_EMAIL
-              ? 'Every appeal is reviewed by a person. There is no in-app appeal button for an automatic decision yet — send us the details and we’ll pick it up.'
-              : 'Every appeal is reviewed by a person. This build has no support address configured, so send the details through whichever channel your organisation uses.'}
+            {SUPPORT_EMAIL ? `${tm('mod.explainAppeal')} ${tm('mod.explainAppealMail')}` : tm('mod.explainAppeal')}
           </Text>
 
           <View style={{ marginTop: space.md, gap: space.sm }}>
+            <Button
+              label={tm('mod.decisionsTitle')}
+              icon="shield"
+              variant="primary"
+              size="md"
+              block
+              onPress={() => router.push('/settings/safety/decisions')}
+            />
             {SUPPORT_EMAIL ? (
               <Button
                 label="Contact support"

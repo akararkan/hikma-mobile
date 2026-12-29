@@ -32,7 +32,11 @@ export interface CommentComposerProps {
   cooldown?: number
   /** Rendered verbatim under the input — moderation copy comes through here. */
   error?: string | null
+  /** Under the error: the held note and "Ask for a review" (text moderation). */
+  notice?: React.ReactNode
   disabled?: boolean
+  /** Text moderation: the check or the nudge is open. The input is read-only and Send is off until it closes. */
+  frozen?: boolean
   disabledNote?: string | null
   autoFocus?: boolean
   placeholder?: string
@@ -41,12 +45,12 @@ export interface CommentComposerProps {
 
 export function CommentComposer({
   value, onChange, onSubmit, me, replyingTo, onCancelReply,
-  busy, cooldown = 0, error, disabled, disabledNote, autoFocus,
+  busy, cooldown = 0, error, notice, disabled, frozen, disabledNote, autoFocus,
   placeholder = 'Add a comment…', inputRef,
 }: CommentComposerProps) {
   const t = useTheme()
   const c = t.colors
-  const canSend = value.trim().length > 0 && !busy && cooldown === 0 && !disabled
+  const canSend = value.trim().length > 0 && !busy && cooldown === 0 && !disabled && !frozen
   useComposerBusy(value.trim().length > 0)   // no update prompt over a comment being written (docs/update/BRIEF.md 4.8)
 
   return (
@@ -76,7 +80,7 @@ export function CommentComposer({
           placeholderTextColor={c.textFaint}
           multiline
           autoFocus={autoFocus}
-          editable={!disabled}
+          editable={!disabled && !frozen}
           allowFontScaling={false}
           style={[
             styles.input,
@@ -116,6 +120,7 @@ export function CommentComposer({
       ) : disabledNote ? (
         <Text variant="footnote" tone="muted" align="ui" style={styles.note}>{disabledNote}</Text>
       ) : null}
+      {notice}
     </View>
   )
 }

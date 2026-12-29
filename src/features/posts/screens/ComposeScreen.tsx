@@ -65,6 +65,7 @@ import { AuthorRow } from '@/features/posts/components/AuthorRow'
 import { VoicePreviewTile, VoiceRecordingSurface, useVoicePostRecorder, type VoiceTake } from '@/features/posts/components/VoiceCapture'
 import { putCreatedPost } from '@/features/feeds/components/feedInbox'
 import { isBlocked, isNsfwBlocked, isScreeningDown, isUnderReview, moderationText } from '@/features/moderation/services/moderationLabels'
+import { mt, useModeratedSubmit, useWriteNotices } from '@/features/textmod'
 import { prepareUploads, type PickedAsset } from '@/features/media/services/mediaTier'
 import { checkAssets, extOf } from '@/features/media/services/fileMeta'
 import { videoErrorText, videoLangOf, isVideoUploadError } from '@/features/media/services/videoLimit'
@@ -158,6 +159,9 @@ export default function ComposeScreen() {
 
   const [selection, setSelection] = React.useState({ start: 0, end: 0 })
   const inputRef = React.useRef<TextInput>(null)
+  /* Text moderation v2: check on Publish (700 ms, fail open), nudge once, then the write decides again. */
+  const mod = useModeratedSubmit({ placement: 'sheet', onEdit: () => inputRef.current?.focus() })
+  const notices = useWriteNotices()
 
   const repost = useLoadedRepost(sharedPostId)
   const isRepost = !!sharedPostId
@@ -438,11 +442,12 @@ export default function ComposeScreen() {
 
   /* ---------- publish ---------- */
 
-  const publish = async () => {
-    if (!canPost) return
+  const publish = async (): Promise<boolean> => {
+    if (!canPost) return false
     setPublishing(true)
     setError(null)
     setBlockedCopy(null)
+    notices.clear()
     setRetryable(false)
     setFieldErrors({})
 
@@ -517,12 +522,16 @@ export default function ComposeScreen() {
 
       /* A 200 whose status is PENDING_REVIEW is NOT an error: the post is
          inserted and the feed's Checking… badge + recheck schedule take over. */
+      /* HELD (text moderation v2): saved for review. The feed's own Under review marker (PENDING_REVIEW) stays; the author
+         is told once what that means. */
+      if ((created as any)?.held) toast.info(mt('en', 'mod.hold'))
       putCreatedPost(shown)
       try { storage.removeItem(DRAFT_KEY) } catch { /* nothing to clear */ }
       fireHaptic('success')
       router.back()
+      return true
     } catch (e: any) {
-      if (e?.name === 'AbortError') { return }   // deliberate cancel — draft intact, no banner
+      if (e?.name === 'AbortError') { return false }   // deliberate cancel — draft intact, no banner
       fireHaptic('error')
       const adHoc = e?.payload?.error
       if (adHoc === 'upload_failed' || adHoc === 'post_create_failed') {
@@ -537,6 +546,7 @@ export default function ComposeScreen() {
         setError(null)
       } else if (isBlocked(e) || isUnderReview(e)) {
         setBlockedCopy(moderationText(e))
+        notices.noteError(e)
       } else if (isNsfwBlocked(e)) {
         /* The image gate refused a file (or a video's poster frame) — the whole
            batch rolled back server-side, nothing was published. Terminal: the
@@ -557,6 +567,7 @@ export default function ComposeScreen() {
       } else {
         setError(e)
       }
+      return false
     } finally {
       setPublishing(false)
       setPubProgress(null)
@@ -602,8 +613,8 @@ export default function ComposeScreen() {
               ) : null}
             </View>
             <Touchable
-              onPress={() => { void publish() }}
-              disabled={!canPost}
+              onPress={() => { void mod.guard({ surface: 'caption', text }, publish) }}
+              disabled={!canPost || mod.locked}
               feedback="scale"
               haptic="light"
               accessibilityLabel="Publish"
@@ -633,6 +644,7 @@ export default function ComposeScreen() {
           /* Verbatim from the server, no retry, no category named. */
           <Callout tone="danger" style={styles.banner}>{blockedCopy}</Callout>
         ) : null}
+        {notices.node}
         {error ? (
           <Callout
             tone="danger"
@@ -895,6 +907,7 @@ export default function ComposeScreen() {
           router.back()
         }}
       />
+      {mod.node}
     </Screen>
   )
 }

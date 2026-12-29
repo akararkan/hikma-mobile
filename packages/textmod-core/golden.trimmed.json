@@ -1,0 +1,3577 @@
+{
+ "prepare": [
+  {
+   "input": 5,
+   "result": {
+    "ok": false,
+    "code": "not_text"
+   }
+  },
+  {
+   "input": null,
+   "result": {
+    "ok": false,
+    "code": "not_text"
+   }
+  },
+  {
+   "input": "",
+   "result": {
+    "ok": false,
+    "code": "empty"
+   }
+  },
+  {
+   "input": " ​ \t\n ",
+   "result": {
+    "ok": false,
+    "code": "empty"
+   }
+  },
+  {
+   "input": "a​b‮c⁦d﻿e­f",
+   "result": {
+    "ok": true,
+    "value": "abcdef"
+   }
+  },
+  {
+   "input": "a   b　c\td",
+   "result": {
+    "ok": true,
+    "value": "a b c d"
+   }
+  },
+  {
+   "input": "a\r\nb\rc de",
+   "result": {
+    "ok": true,
+    "value": "a\nb\nc\nd\ne"
+   }
+  },
+  {
+   "input": "a\n\n\n\nb \n c",
+   "result": {
+    "ok": true,
+    "value": "a\n\nb\nc"
+   }
+  },
+  {
+   "input": "x\u0000y\u0007zw\u000bv",
+   "result": {
+    "ok": true,
+    "value": "x y z w v"
+   }
+  },
+  {
+   "input": "é",
+   "result": {
+    "ok": true,
+    "value": "é"
+   }
+  },
+  {
+   "input": {
+    "repeat": "a",
+    "times": 6000
+   },
+   "result": {
+    "ok": true,
+    "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  },
+  {
+   "input": {
+    "repeat": "a",
+    "times": 6001
+   },
+   "result": {
+    "ok": false,
+    "code": "too_long"
+   }
+  },
+  {
+   "input": {
+    "repeat": "😀",
+    "times": 6000
+   },
+   "result": {
+    "ok": true,
+    "value": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+   }
+  },
+  {
+   "input": {
+    "repeat": "😀",
+    "times": 6001
+   },
+   "result": {
+    "ok": false,
+    "code": "too_long"
+   }
+  },
+  {
+   "input": "  hello  world  ",
+   "result": {
+    "ok": true,
+    "value": "hello world"
+   }
+  },
+  {
+   "input": "مرحبا‏ بالعالم",
+   "result": {
+    "ok": true,
+    "value": "مرحبا بالعالم"
+   }
+  }
+ ],
+ "chunks": [
+  {
+   "input": {
+    "sample": "aaaaaaaaaaaa",
+    "codePoints": 2500,
+    "hash": 2500
+   },
+   "lengths": [
+    1000,
+    1000,
+    500
+   ],
+   "pieces": [
+    "aaaaa..aaaaa",
+    "aaaaa..aaaaa",
+    "aaaaa..aaaaa"
+   ]
+  },
+  {
+   "input": {
+    "sample": "word word wo",
+    "codePoints": 1499,
+    "hash": 1499
+   },
+   "lengths": [
+    999,
+    499
+   ],
+   "pieces": [
+    "word .. word",
+    "word .. word"
+   ]
+  },
+  {
+   "input": {
+    "sample": "xxxxxxxxxxxx",
+    "codePoints": 1402,
+    "hash": 1402
+   },
+   "lengths": [
+    701,
+    700
+   ],
+   "pieces": [
+    "xxxxx..xxxx.",
+    "yyyyy..yyyyy"
+   ]
+  },
+  {
+   "input": {
+    "sample": "xxxxxxxxxxxx",
+    "codePoints": 1401,
+    "hash": 1401
+   },
+   "lengths": [
+    701,
+    700
+   ],
+   "pieces": [
+    "xxxxx..xxxx،",
+    "yyyyy..yyyyy"
+   ]
+  },
+  {
+   "input": {
+    "sample": "aaaaaaaaaaaa",
+    "codePoints": 5909,
+    "hash": 5909
+   },
+   "lengths": [
+    600,
+    600,
+    600,
+    600,
+    600,
+    600,
+    600,
+    600,
+    600,
+    500
+   ],
+   "pieces": [
+    "aaaaa..aaaaa",
+    "aaaaa..aaaaa",
+    "aaaaa..aaaaa",
+    "aaaaa..aaaaa",
+    "aaaaa..aaaaa",
+    "aaaaa..aaaaa",
+    "aaaaa..aaaaa",
+    "aaaaa..aaaaa",
+    "aaaaa..aaaaa",
+    "zzzzz..zzzzz"
+   ]
+  },
+  {
+   "input": {
+    "sample": "😀😀😀😀😀😀",
+    "codePoints": 1500,
+    "hash": 3000
+   },
+   "lengths": [
+    1000,
+    500
+   ],
+   "pieces": [
+    "😀😀\ud83d..\ude00😀😀",
+    "😀😀\ud83d..\ude00😀😀"
+   ]
+  },
+  {
+   "input": {
+    "sample": "aaaaaaaaaaaa",
+    "codePoints": 1999,
+    "hash": 1999
+   },
+   "lengths": [
+    999,
+    999
+   ],
+   "pieces": [
+    "aaaaa..aaaaa",
+    "bbbbb..bbbbb"
+   ]
+  },
+  {
+   "input": {
+    "sample": "aaaaaaaaaaaa",
+    "codePoints": 1000,
+    "hash": 1000
+   },
+   "lengths": [
+    1000
+   ],
+   "pieces": [
+    "aaaaa..aaaaa"
+   ]
+  },
+  {
+   "input": {
+    "sample": "aaaaaaaaaaaa",
+    "codePoints": 1001,
+    "hash": 1001
+   },
+   "lengths": [
+    1000,
+    1
+   ],
+   "pieces": [
+    "aaaaa..aaaaa",
+    "a"
+   ]
+  },
+  {
+   "input": "a b",
+   "input_full": "a b",
+   "lengths": [
+    3
+   ],
+   "pieces": [
+    "a b"
+   ]
+  },
+  {
+   "input": "",
+   "input_full": "",
+   "lengths": [],
+   "pieces": []
+  }
+ ],
+ "chunkInputs": [
+  {
+   "kind": "generated",
+   "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+   "kind": "generated",
+   "text": "word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word"
+  },
+  {
+   "kind": "generated",
+   "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx. yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+  },
+  {
+   "kind": "generated",
+   "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx،yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+  },
+  {
+   "kind": "generated",
+   "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+  },
+  {
+   "kind": "generated",
+   "text": "😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀"
+  },
+  {
+   "kind": "generated",
+   "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  },
+  {
+   "kind": "generated",
+   "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+   "kind": "generated",
+   "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+   "kind": "literal",
+   "text": "a b"
+  },
+  {
+   "kind": "literal",
+   "text": ""
+  }
+ ],
+ "combine": [
+  {
+   "input": [
+    0.2,
+    0.9,
+    0.5
+   ],
+   "result": {
+    "score": 0.9,
+    "complete": true
+   }
+  },
+  {
+   "input": [
+    0.2,
+    null,
+    0.5
+   ],
+   "result": {
+    "score": 0.5,
+    "complete": false
+   }
+  },
+  {
+   "input": [
+    null,
+    null
+   ],
+   "result": {
+    "score": null,
+    "complete": false
+   }
+  },
+  {
+   "input": [],
+   "result": {
+    "score": null,
+    "complete": false
+   }
+  },
+  {
+   "input": [
+    "NaN",
+    1.5,
+    -0.1,
+    0
+   ],
+   "result": {
+    "score": 0,
+    "complete": false
+   }
+  },
+  {
+   "input": [
+    0,
+    1
+   ],
+   "result": {
+    "score": 1,
+    "complete": true
+   }
+  },
+  {
+   "input": [
+    "x",
+    0.3
+   ],
+   "result": {
+    "score": 0.3,
+    "complete": false
+   }
+  }
+ ],
+ "language": [
+  {
+   "input": "You are very kind to me and the others",
+   "result": {
+    "lang": "en",
+    "langs": [
+     "en"
+    ],
+    "confidence": 0.9
+   }
+  },
+  {
+   "input": "hello there friend",
+   "result": {
+    "lang": "en",
+    "langs": [
+     "en"
+    ],
+    "confidence": 0.6
+   }
+  },
+  {
+   "input": "مرحبا كيف حالك",
+   "result": {
+    "lang": "ar",
+    "langs": [
+     "ar"
+    ],
+    "confidence": 0.85
+   }
+  },
+  {
+   "input": "مرحبا بالعالم",
+   "result": {
+    "lang": "ar",
+    "langs": [
+     "ar"
+    ],
+    "confidence": 0.6
+   }
+  },
+  {
+   "input": "ئەمڕۆ هەوا زۆر خۆشە",
+   "result": {
+    "lang": "ckb",
+    "langs": [
+     "ckb"
+    ],
+    "confidence": 0.95
+   }
+  },
+  {
+   "input": "ئەمڕۆ هەوا",
+   "result": {
+    "lang": "ckb",
+    "langs": [
+     "ckb"
+    ],
+    "confidence": 0.95
+   }
+  },
+  {
+   "input": "Ez îro baş im û tu çawa yî",
+   "result": {
+    "lang": "kmr",
+    "langs": [
+     "kmr"
+    ],
+    "confidence": 0.85
+   }
+  },
+  {
+   "input": "ez tu ew em",
+   "result": {
+    "lang": "kmr",
+    "langs": [
+     "kmr"
+    ],
+    "confidence": 0.85
+   }
+  },
+  {
+   "input": "Bugün hava çok güzel ğ",
+   "result": {
+    "lang": "other",
+    "langs": [
+     "other"
+    ],
+    "confidence": 0.6
+   }
+  },
+  {
+   "input": "Привет мир всем",
+   "result": {
+    "lang": "other",
+    "langs": [
+     "other"
+    ],
+    "confidence": 0.8
+   }
+  },
+  {
+   "input": "چطور هستی",
+   "result": {
+    "lang": "other",
+    "langs": [
+     "other"
+    ],
+    "confidence": 0.5
+   }
+  },
+  {
+   "input": "ab",
+   "result": {
+    "lang": "unknown",
+    "langs": [
+     "unknown"
+    ],
+    "confidence": 0
+   }
+  },
+  {
+   "input": "",
+   "result": {
+    "lang": "unknown",
+    "langs": [
+     "unknown"
+    ],
+    "confidence": 0
+   }
+  },
+  {
+   "input": "123 !!! ???",
+   "result": {
+    "lang": "unknown",
+    "langs": [
+     "unknown"
+    ],
+    "confidence": 0
+   }
+  },
+  {
+   "input": "ئەمڕۆ هەوا خۆشە but you are late",
+   "result": {
+    "lang": "ckb",
+    "langs": [
+     "ckb",
+     "en"
+    ],
+    "confidence": 0.95
+   }
+  },
+  {
+   "input": "hello there friend and more words",
+   "result": {
+    "lang": "en",
+    "langs": [
+     "en"
+    ],
+    "confidence": 0.6
+   }
+  },
+  {
+   "input": "こんにちは世界",
+   "result": {
+    "lang": "other",
+    "langs": [
+     "other"
+    ],
+    "confidence": 0.8
+   }
+  },
+  {
+   "input": "the and is you are",
+   "result": {
+    "lang": "en",
+    "langs": [
+     "en"
+    ],
+    "confidence": 0.9
+   }
+  }
+ ],
+ "skeleton": [
+  {
+   "input": "كتاب",
+   "result": {
+    "text": "کتاب",
+    "tokens": [
+     "کتاب"
+    ]
+   }
+  },
+  {
+   "input": "کتاب",
+   "result": {
+    "text": "کتاب",
+    "tokens": [
+     "کتاب"
+    ]
+   }
+  },
+  {
+   "input": "سيب",
+   "result": {
+    "text": "سیب",
+    "tokens": [
+     "سیب"
+    ]
+   }
+  },
+  {
+   "input": "سىب",
+   "result": {
+    "text": "سیب",
+    "tokens": [
+     "سیب"
+    ]
+   }
+  },
+  {
+   "input": "سێب",
+   "result": {
+    "text": "سیب",
+    "tokens": [
+     "سیب"
+    ]
+   }
+  },
+  {
+   "input": "خۆش",
+   "result": {
+    "text": "خوش",
+    "tokens": [
+     "خوش"
+    ]
+   }
+  },
+  {
+   "input": "خؤش",
+   "result": {
+    "text": "خوش",
+    "tokens": [
+     "خوش"
+    ]
+   }
+  },
+  {
+   "input": "هەوا",
+   "result": {
+    "text": "هوا",
+    "tokens": [
+     "هوا"
+    ]
+   }
+  },
+  {
+   "input": "جميلة",
+   "result": {
+    "text": "جمیله",
+    "tokens": [
+     "جمیله"
+    ]
+   }
+  },
+  {
+   "input": "ڕۆژ",
+   "result": {
+    "text": "روژ",
+    "tokens": [
+     "روژ"
+    ]
+   }
+  },
+  {
+   "input": "ڵا",
+   "result": {
+    "text": "لا",
+    "tokens": [
+     "لا"
+    ]
+   }
+  },
+  {
+   "input": "كــتاب",
+   "result": {
+    "text": "کتاب",
+    "tokens": [
+     "کتاب"
+    ]
+   }
+  },
+  {
+   "input": "كَتَابٌ",
+   "result": {
+    "text": "کتاب",
+    "tokens": [
+     "کتاب"
+    ]
+   }
+  },
+  {
+   "input": "أحمد",
+   "result": {
+    "text": "احمد",
+    "tokens": [
+     "احمد"
+    ]
+   }
+  },
+  {
+   "input": "إبر",
+   "result": {
+    "text": "ابر",
+    "tokens": [
+     "ابر"
+    ]
+   }
+  },
+  {
+   "input": "آم",
+   "result": {
+    "text": "ام",
+    "tokens": [
+     "ام"
+    ]
+   }
+  },
+  {
+   "input": "١٢٣",
+   "result": {
+    "text": "123",
+    "tokens": [
+     "123"
+    ]
+   }
+  },
+  {
+   "input": "۴۵",
+   "result": {
+    "text": "45",
+    "tokens": [
+     "45"
+    ]
+   }
+  },
+  {
+   "input": "Şêr îû",
+   "result": {
+    "text": "ser iu",
+    "tokens": [
+     "ser",
+     "iu"
+    ]
+   }
+  },
+  {
+   "input": "ÇAWA",
+   "result": {
+    "text": "cawa",
+    "tokens": [
+     "cawa"
+    ]
+   }
+  },
+  {
+   "input": "ﻻ",
+   "result": {
+    "text": "لا",
+    "tokens": [
+     "لا"
+    ]
+   }
+  },
+  {
+   "input": "b4d",
+   "result": {
+    "text": "bad",
+    "tokens": [
+     "bad"
+    ]
+   }
+  },
+  {
+   "input": "b@d",
+   "result": {
+    "text": "bad",
+    "tokens": [
+     "bad"
+    ]
+   }
+  },
+  {
+   "input": "ca$h",
+   "result": {
+    "text": "cash",
+    "tokens": [
+     "cash"
+    ]
+   }
+  },
+  {
+   "input": "t3st",
+   "result": {
+    "text": "test",
+    "tokens": [
+     "test"
+    ]
+   }
+  },
+  {
+   "input": "h0t 1t",
+   "result": {
+    "text": "hot it",
+    "tokens": [
+     "hot",
+     "it"
+    ]
+   }
+  },
+  {
+   "input": "baaaad",
+   "result": {
+    "text": "bad",
+    "tokens": [
+     "bad"
+    ]
+   }
+  },
+  {
+   "input": "BAAD",
+   "result": {
+    "text": "bad",
+    "tokens": [
+     "bad"
+    ]
+   }
+  },
+  {
+   "input": "good",
+   "result": {
+    "text": "god",
+    "tokens": [
+     "god"
+    ]
+   }
+  },
+  {
+   "input": "b a d",
+   "result": {
+    "text": "bad",
+    "tokens": [
+     "bad"
+    ]
+   }
+  },
+  {
+   "input": "b aa d",
+   "result": {
+    "text": "bad",
+    "tokens": [
+     "bad"
+    ]
+   }
+  },
+  {
+   "input": "q ww e rr",
+   "result": {
+    "text": "qwer",
+    "tokens": [
+     "qwer"
+    ]
+   }
+  },
+  {
+   "input": "b 4 d",
+   "result": {
+    "text": "bad",
+    "tokens": [
+     "bad"
+    ]
+   }
+  },
+  {
+   "input": "b.a.d.x",
+   "result": {
+    "text": "badx",
+    "tokens": [
+     "badx"
+    ]
+   }
+  },
+  {
+   "input": "b-a-d",
+   "result": {
+    "text": "bad",
+    "tokens": [
+     "bad"
+    ]
+   }
+  },
+  {
+   "input": "a b",
+   "result": {
+    "text": "a b",
+    "tokens": [
+     "a",
+     "b"
+    ]
+   }
+  },
+  {
+   "input": "the b a d one",
+   "result": {
+    "text": "the bad one",
+    "tokens": [
+     "the",
+     "bad",
+     "one"
+    ]
+   }
+  },
+  {
+   "input": "100",
+   "result": {
+    "text": "100",
+    "tokens": [
+     "100"
+    ]
+   }
+  },
+  {
+   "input": "1000",
+   "result": {
+    "text": "1000",
+    "tokens": [
+     "1000"
+    ]
+   }
+  },
+  {
+   "input": "1 2 3",
+   "result": {
+    "text": "1 2 3",
+    "tokens": [
+     "1",
+     "2",
+     "3"
+    ]
+   }
+  },
+  {
+   "input": "hello, world!! (again)",
+   "result": {
+    "text": "helo world again",
+    "tokens": [
+     "helo",
+     "world",
+     "again"
+    ]
+   }
+  },
+  {
+   "input": "@name said hi",
+   "result": {
+    "text": "name said hi",
+    "tokens": [
+     "name",
+     "said",
+     "hi"
+    ]
+   }
+  },
+  {
+   "input": "",
+   "result": {
+    "text": "",
+    "tokens": []
+   }
+  },
+  {
+   "input": "!!! ???",
+   "result": {
+    "text": "",
+    "tokens": []
+   }
+  },
+  {
+   "input": "mp3",
+   "result": {
+    "text": "mpe",
+    "tokens": [
+     "mpe"
+    ]
+   }
+  },
+  {
+   "input": "a​b",
+   "result": {
+    "text": "a b",
+    "tokens": [
+     "a",
+     "b"
+    ]
+   }
+  },
+  {
+   "input": "İstanbul",
+   "result": {
+    "text": "istanbul",
+    "tokens": [
+     "istanbul"
+    ]
+   }
+  },
+  {
+   "input": "ALPHÀ",
+   "result": {
+    "text": "alpha",
+    "tokens": [
+     "alpha"
+    ]
+   }
+  },
+  {
+   "input": "-ة -😀ەە@ş-Aە3 ﻻaًşﻻa",
+   "result": {
+    "text": "هs aهe لاasلاa",
+    "tokens": [
+     "هs",
+     "aهe",
+     "لاasلاa"
+    ]
+   }
+  },
+  {
+   "input": "x@y",
+   "result": {
+    "text": "xay",
+    "tokens": [
+     "xay"
+    ]
+   }
+  },
+  {
+   "input": "a@b c$d",
+   "result": {
+    "text": "ab csd",
+    "tokens": [
+     "ab",
+     "csd"
+    ]
+   }
+  },
+  {
+   "input": "السلام عليكم",
+   "result": {
+    "text": "السلام علیکم",
+    "tokens": [
+     "السلام",
+     "علیکم"
+    ]
+   }
+  }
+ ],
+ "lexiconEntries": [
+  {
+   "term": "alpha",
+   "category": "profanity",
+   "severity": 1,
+   "lang": "any",
+   "match": "word"
+  },
+  {
+   "term": "delt",
+   "category": "hate",
+   "severity": 2,
+   "lang": "any",
+   "match": "prefix"
+  },
+  {
+   "term": "beta gamma",
+   "category": "harassment",
+   "severity": 2,
+   "lang": "any",
+   "match": "phrase"
+  },
+  {
+   "term": "kurdonly",
+   "category": "harassment",
+   "severity": 2,
+   "lang": "ckb",
+   "match": "word"
+  },
+  {
+   "term": "arabonly",
+   "category": "harassment",
+   "severity": 2,
+   "lang": "ar",
+   "match": "word"
+  },
+  {
+   "term": "engonly",
+   "category": "sexual",
+   "severity": 1,
+   "lang": "en",
+   "match": "word"
+  },
+  {
+   "term": "سیب",
+   "category": "profanity",
+   "severity": 1,
+   "lang": "ckb",
+   "match": "word"
+  },
+  {
+   "term": "کوز",
+   "category": "profanity",
+   "severity": 2,
+   "lang": "ar",
+   "match": "word"
+  },
+  {
+   "term": "omega",
+   "category": "threat",
+   "severity": 3,
+   "lang": "any",
+   "match": "word"
+  },
+  {
+   "term": "sigma",
+   "category": "self_harm",
+   "severity": 2,
+   "lang": "any",
+   "match": "word"
+  },
+  {
+   "term": "tau",
+   "category": "minor_sexual",
+   "severity": 3,
+   "lang": "en",
+   "match": "word"
+  }
+ ],
+ "lexiconChecks": [
+  {
+   "entries": [
+    {
+     "term": "x",
+     "category": "profanity",
+     "severity": 1,
+     "lang": "any",
+     "match": "word"
+    }
+   ],
+   "ok": false,
+   "code": "short_word",
+   "size": null
+  },
+  {
+   "entries": [
+    {
+     "term": "ab",
+     "category": "profanity",
+     "severity": 1,
+     "lang": "any",
+     "match": "prefix"
+    }
+   ],
+   "ok": false,
+   "code": "short_prefix",
+   "size": null
+  },
+  {
+   "entries": [
+    {
+     "term": "two words",
+     "category": "profanity",
+     "severity": 1,
+     "lang": "any",
+     "match": "word"
+    }
+   ],
+   "ok": false,
+   "code": "tokens",
+   "size": null
+  },
+  {
+   "entries": [
+    {
+     "term": "single",
+     "category": "profanity",
+     "severity": 1,
+     "lang": "any",
+     "match": "phrase"
+    }
+   ],
+   "ok": false,
+   "code": "tokens",
+   "size": null
+  },
+  {
+   "entries": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1,
+     "lang": "any",
+     "match": "word"
+    },
+    {
+     "term": "alpha",
+     "category": "hate",
+     "severity": 1,
+     "lang": "any",
+     "match": "word"
+    }
+   ],
+   "ok": false,
+   "code": "conflict",
+   "size": null
+  },
+  {
+   "entries": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1,
+     "lang": "any",
+     "match": "word"
+    },
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 3,
+     "lang": "any",
+     "match": "word"
+    }
+   ],
+   "ok": true,
+   "code": null,
+   "size": 1
+  },
+  {
+   "entries": [
+    {
+     "term": "alpha",
+     "category": "hate",
+     "severity": 1,
+     "lang": "ckb",
+     "match": "word"
+    },
+    {
+     "term": "alpha",
+     "category": "hate",
+     "severity": 1,
+     "lang": "ar",
+     "match": "word"
+    }
+   ],
+   "ok": true,
+   "code": null,
+   "size": 2
+  },
+  {
+   "entries": [
+    {
+     "term": "كتاب",
+     "category": "profanity",
+     "severity": 1,
+     "lang": "any",
+     "match": "word"
+    },
+    {
+     "term": "کتاب",
+     "category": "profanity",
+     "severity": 2,
+     "lang": "any",
+     "match": "word"
+    }
+   ],
+   "ok": true,
+   "code": null,
+   "size": 1
+  },
+  {
+   "entries": [
+    {
+     "term": "!!!",
+     "category": "profanity",
+     "severity": 1,
+     "lang": "any",
+     "match": "word"
+    }
+   ],
+   "ok": false,
+   "code": "tokens",
+   "size": null
+  }
+ ],
+ "lexiconMatches": [
+  {
+   "text": "this is alpha",
+   "langs": [
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "this is alpha",
+   "langs": [
+    "ckb"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "this is alpha",
+   "langs": [
+    "ar"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "this is alpha",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "this is alpha",
+   "langs": [
+    "unknown"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "this is alpha",
+   "langs": [
+    "kmr"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "alphas are here",
+   "langs": [
+    "en"
+   ],
+   "hits": []
+  },
+  {
+   "text": "alphas are here",
+   "langs": [
+    "ckb"
+   ],
+   "hits": []
+  },
+  {
+   "text": "alphas are here",
+   "langs": [
+    "ar"
+   ],
+   "hits": []
+  },
+  {
+   "text": "alphas are here",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": []
+  },
+  {
+   "text": "alphas are here",
+   "langs": [
+    "unknown"
+   ],
+   "hits": []
+  },
+  {
+   "text": "alphas are here",
+   "langs": [
+    "kmr"
+   ],
+   "hits": []
+  },
+  {
+   "text": "xalpha",
+   "langs": [
+    "en"
+   ],
+   "hits": []
+  },
+  {
+   "text": "xalpha",
+   "langs": [
+    "ckb"
+   ],
+   "hits": []
+  },
+  {
+   "text": "xalpha",
+   "langs": [
+    "ar"
+   ],
+   "hits": []
+  },
+  {
+   "text": "xalpha",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": []
+  },
+  {
+   "text": "xalpha",
+   "langs": [
+    "unknown"
+   ],
+   "hits": []
+  },
+  {
+   "text": "xalpha",
+   "langs": [
+    "kmr"
+   ],
+   "hits": []
+  },
+  {
+   "text": "deltas",
+   "langs": [
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "delt",
+     "category": "hate",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "deltas",
+   "langs": [
+    "ckb"
+   ],
+   "hits": [
+    {
+     "term": "delt",
+     "category": "hate",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "deltas",
+   "langs": [
+    "ar"
+   ],
+   "hits": [
+    {
+     "term": "delt",
+     "category": "hate",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "deltas",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "delt",
+     "category": "hate",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "deltas",
+   "langs": [
+    "unknown"
+   ],
+   "hits": [
+    {
+     "term": "delt",
+     "category": "hate",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "deltas",
+   "langs": [
+    "kmr"
+   ],
+   "hits": [
+    {
+     "term": "delt",
+     "category": "hate",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "delt",
+   "langs": [
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "delt",
+     "category": "hate",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "delt",
+   "langs": [
+    "ckb"
+   ],
+   "hits": [
+    {
+     "term": "delt",
+     "category": "hate",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "delt",
+   "langs": [
+    "ar"
+   ],
+   "hits": [
+    {
+     "term": "delt",
+     "category": "hate",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "delt",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "delt",
+     "category": "hate",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "delt",
+   "langs": [
+    "unknown"
+   ],
+   "hits": [
+    {
+     "term": "delt",
+     "category": "hate",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "delt",
+   "langs": [
+    "kmr"
+   ],
+   "hits": [
+    {
+     "term": "delt",
+     "category": "hate",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "de",
+   "langs": [
+    "en"
+   ],
+   "hits": []
+  },
+  {
+   "text": "de",
+   "langs": [
+    "ckb"
+   ],
+   "hits": []
+  },
+  {
+   "text": "de",
+   "langs": [
+    "ar"
+   ],
+   "hits": []
+  },
+  {
+   "text": "de",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": []
+  },
+  {
+   "text": "de",
+   "langs": [
+    "unknown"
+   ],
+   "hits": []
+  },
+  {
+   "text": "de",
+   "langs": [
+    "kmr"
+   ],
+   "hits": []
+  },
+  {
+   "text": "xdelt",
+   "langs": [
+    "en"
+   ],
+   "hits": []
+  },
+  {
+   "text": "xdelt",
+   "langs": [
+    "ckb"
+   ],
+   "hits": []
+  },
+  {
+   "text": "xdelt",
+   "langs": [
+    "ar"
+   ],
+   "hits": []
+  },
+  {
+   "text": "xdelt",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": []
+  },
+  {
+   "text": "xdelt",
+   "langs": [
+    "unknown"
+   ],
+   "hits": []
+  },
+  {
+   "text": "xdelt",
+   "langs": [
+    "kmr"
+   ],
+   "hits": []
+  },
+  {
+   "text": "beta gamma",
+   "langs": [
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "beta gama",
+     "category": "harassment",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "beta gamma",
+   "langs": [
+    "ckb"
+   ],
+   "hits": [
+    {
+     "term": "beta gama",
+     "category": "harassment",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "beta gamma",
+   "langs": [
+    "ar"
+   ],
+   "hits": [
+    {
+     "term": "beta gama",
+     "category": "harassment",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "beta gamma",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "beta gama",
+     "category": "harassment",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "beta gamma",
+   "langs": [
+    "unknown"
+   ],
+   "hits": [
+    {
+     "term": "beta gama",
+     "category": "harassment",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "beta gamma",
+   "langs": [
+    "kmr"
+   ],
+   "hits": [
+    {
+     "term": "beta gama",
+     "category": "harassment",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "see beta gamma now",
+   "langs": [
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "beta gama",
+     "category": "harassment",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "see beta gamma now",
+   "langs": [
+    "ckb"
+   ],
+   "hits": [
+    {
+     "term": "beta gama",
+     "category": "harassment",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "see beta gamma now",
+   "langs": [
+    "ar"
+   ],
+   "hits": [
+    {
+     "term": "beta gama",
+     "category": "harassment",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "see beta gamma now",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "beta gama",
+     "category": "harassment",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "see beta gamma now",
+   "langs": [
+    "unknown"
+   ],
+   "hits": [
+    {
+     "term": "beta gama",
+     "category": "harassment",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "see beta gamma now",
+   "langs": [
+    "kmr"
+   ],
+   "hits": [
+    {
+     "term": "beta gama",
+     "category": "harassment",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "beta  GAMMA!",
+   "langs": [
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "beta gama",
+     "category": "harassment",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "beta  GAMMA!",
+   "langs": [
+    "ckb"
+   ],
+   "hits": [
+    {
+     "term": "beta gama",
+     "category": "harassment",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "beta  GAMMA!",
+   "langs": [
+    "ar"
+   ],
+   "hits": [
+    {
+     "term": "beta gama",
+     "category": "harassment",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "beta  GAMMA!",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "beta gama",
+     "category": "harassment",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "beta  GAMMA!",
+   "langs": [
+    "unknown"
+   ],
+   "hits": [
+    {
+     "term": "beta gama",
+     "category": "harassment",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "beta  GAMMA!",
+   "langs": [
+    "kmr"
+   ],
+   "hits": [
+    {
+     "term": "beta gama",
+     "category": "harassment",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "beta omega gamma",
+   "langs": [
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "omega",
+     "category": "threat",
+     "severity": 3
+    }
+   ]
+  },
+  {
+   "text": "beta omega gamma",
+   "langs": [
+    "ckb"
+   ],
+   "hits": [
+    {
+     "term": "omega",
+     "category": "threat",
+     "severity": 3
+    }
+   ]
+  },
+  {
+   "text": "beta omega gamma",
+   "langs": [
+    "ar"
+   ],
+   "hits": [
+    {
+     "term": "omega",
+     "category": "threat",
+     "severity": 3
+    }
+   ]
+  },
+  {
+   "text": "beta omega gamma",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "omega",
+     "category": "threat",
+     "severity": 3
+    }
+   ]
+  },
+  {
+   "text": "beta omega gamma",
+   "langs": [
+    "unknown"
+   ],
+   "hits": [
+    {
+     "term": "omega",
+     "category": "threat",
+     "severity": 3
+    }
+   ]
+  },
+  {
+   "text": "beta omega gamma",
+   "langs": [
+    "kmr"
+   ],
+   "hits": [
+    {
+     "term": "omega",
+     "category": "threat",
+     "severity": 3
+    }
+   ]
+  },
+  {
+   "text": "betas gamma",
+   "langs": [
+    "en"
+   ],
+   "hits": []
+  },
+  {
+   "text": "betas gamma",
+   "langs": [
+    "ckb"
+   ],
+   "hits": []
+  },
+  {
+   "text": "betas gamma",
+   "langs": [
+    "ar"
+   ],
+   "hits": []
+  },
+  {
+   "text": "betas gamma",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": []
+  },
+  {
+   "text": "betas gamma",
+   "langs": [
+    "unknown"
+   ],
+   "hits": []
+  },
+  {
+   "text": "betas gamma",
+   "langs": [
+    "kmr"
+   ],
+   "hits": []
+  },
+  {
+   "text": "kurdonly engonly arabonly",
+   "langs": [
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "engonly",
+     "category": "sexual",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "kurdonly engonly arabonly",
+   "langs": [
+    "ckb"
+   ],
+   "hits": [
+    {
+     "term": "kurdonly",
+     "category": "harassment",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "kurdonly engonly arabonly",
+   "langs": [
+    "ar"
+   ],
+   "hits": [
+    {
+     "term": "arabonly",
+     "category": "harassment",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "kurdonly engonly arabonly",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "kurdonly",
+     "category": "harassment",
+     "severity": 2
+    },
+    {
+     "term": "engonly",
+     "category": "sexual",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "kurdonly engonly arabonly",
+   "langs": [
+    "unknown"
+   ],
+   "hits": [
+    {
+     "term": "arabonly",
+     "category": "harassment",
+     "severity": 2
+    },
+    {
+     "term": "kurdonly",
+     "category": "harassment",
+     "severity": 2
+    },
+    {
+     "term": "engonly",
+     "category": "sexual",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "kurdonly engonly arabonly",
+   "langs": [
+    "kmr"
+   ],
+   "hits": []
+  },
+  {
+   "text": "alpha alpha ALPHA",
+   "langs": [
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "alpha alpha ALPHA",
+   "langs": [
+    "ckb"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "alpha alpha ALPHA",
+   "langs": [
+    "ar"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "alpha alpha ALPHA",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "alpha alpha ALPHA",
+   "langs": [
+    "unknown"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "alpha alpha ALPHA",
+   "langs": [
+    "kmr"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "alpha delt beta gamma",
+   "langs": [
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "beta gama",
+     "category": "harassment",
+     "severity": 2
+    },
+    {
+     "term": "delt",
+     "category": "hate",
+     "severity": 2
+    },
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "alpha delt beta gamma",
+   "langs": [
+    "ckb"
+   ],
+   "hits": [
+    {
+     "term": "beta gama",
+     "category": "harassment",
+     "severity": 2
+    },
+    {
+     "term": "delt",
+     "category": "hate",
+     "severity": 2
+    },
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "alpha delt beta gamma",
+   "langs": [
+    "ar"
+   ],
+   "hits": [
+    {
+     "term": "beta gama",
+     "category": "harassment",
+     "severity": 2
+    },
+    {
+     "term": "delt",
+     "category": "hate",
+     "severity": 2
+    },
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "alpha delt beta gamma",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "beta gama",
+     "category": "harassment",
+     "severity": 2
+    },
+    {
+     "term": "delt",
+     "category": "hate",
+     "severity": 2
+    },
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "alpha delt beta gamma",
+   "langs": [
+    "unknown"
+   ],
+   "hits": [
+    {
+     "term": "beta gama",
+     "category": "harassment",
+     "severity": 2
+    },
+    {
+     "term": "delt",
+     "category": "hate",
+     "severity": 2
+    },
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "alpha delt beta gamma",
+   "langs": [
+    "kmr"
+   ],
+   "hits": [
+    {
+     "term": "beta gama",
+     "category": "harassment",
+     "severity": 2
+    },
+    {
+     "term": "delt",
+     "category": "hate",
+     "severity": 2
+    },
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "4lpha",
+   "langs": [
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "4lpha",
+   "langs": [
+    "ckb"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "4lpha",
+   "langs": [
+    "ar"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "4lpha",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "4lpha",
+   "langs": [
+    "unknown"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "4lpha",
+   "langs": [
+    "kmr"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "a l p h a",
+   "langs": [
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "a l p h a",
+   "langs": [
+    "ckb"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "a l p h a",
+   "langs": [
+    "ar"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "a l p h a",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "a l p h a",
+   "langs": [
+    "unknown"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "a l p h a",
+   "langs": [
+    "kmr"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "alphaaa",
+   "langs": [
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "alphaaa",
+   "langs": [
+    "ckb"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "alphaaa",
+   "langs": [
+    "ar"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "alphaaa",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "alphaaa",
+   "langs": [
+    "unknown"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "alphaaa",
+   "langs": [
+    "kmr"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "ALPHÀ",
+   "langs": [
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "ALPHÀ",
+   "langs": [
+    "ckb"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "ALPHÀ",
+   "langs": [
+    "ar"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "ALPHÀ",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "ALPHÀ",
+   "langs": [
+    "unknown"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "ALPHÀ",
+   "langs": [
+    "kmr"
+   ],
+   "hits": [
+    {
+     "term": "alpha",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "سيب",
+   "langs": [
+    "en"
+   ],
+   "hits": []
+  },
+  {
+   "text": "سيب",
+   "langs": [
+    "ckb"
+   ],
+   "hits": [
+    {
+     "term": "سیب",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "سيب",
+   "langs": [
+    "ar"
+   ],
+   "hits": []
+  },
+  {
+   "text": "سيب",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "سیب",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "سيب",
+   "langs": [
+    "unknown"
+   ],
+   "hits": [
+    {
+     "term": "سیب",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "سيب",
+   "langs": [
+    "kmr"
+   ],
+   "hits": []
+  },
+  {
+   "text": "سـيب",
+   "langs": [
+    "en"
+   ],
+   "hits": []
+  },
+  {
+   "text": "سـيب",
+   "langs": [
+    "ckb"
+   ],
+   "hits": [
+    {
+     "term": "سیب",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "سـيب",
+   "langs": [
+    "ar"
+   ],
+   "hits": []
+  },
+  {
+   "text": "سـيب",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "سیب",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "سـيب",
+   "langs": [
+    "unknown"
+   ],
+   "hits": [
+    {
+     "term": "سیب",
+     "category": "profanity",
+     "severity": 1
+    }
+   ]
+  },
+  {
+   "text": "سـيب",
+   "langs": [
+    "kmr"
+   ],
+   "hits": []
+  },
+  {
+   "text": "كوز",
+   "langs": [
+    "en"
+   ],
+   "hits": []
+  },
+  {
+   "text": "كوز",
+   "langs": [
+    "ckb"
+   ],
+   "hits": []
+  },
+  {
+   "text": "كوز",
+   "langs": [
+    "ar"
+   ],
+   "hits": [
+    {
+     "term": "کوز",
+     "category": "profanity",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "كوز",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": []
+  },
+  {
+   "text": "كوز",
+   "langs": [
+    "unknown"
+   ],
+   "hits": [
+    {
+     "term": "کوز",
+     "category": "profanity",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "كوز",
+   "langs": [
+    "kmr"
+   ],
+   "hits": []
+  },
+  {
+   "text": "omega",
+   "langs": [
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "omega",
+     "category": "threat",
+     "severity": 3
+    }
+   ]
+  },
+  {
+   "text": "omega",
+   "langs": [
+    "ckb"
+   ],
+   "hits": [
+    {
+     "term": "omega",
+     "category": "threat",
+     "severity": 3
+    }
+   ]
+  },
+  {
+   "text": "omega",
+   "langs": [
+    "ar"
+   ],
+   "hits": [
+    {
+     "term": "omega",
+     "category": "threat",
+     "severity": 3
+    }
+   ]
+  },
+  {
+   "text": "omega",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "omega",
+     "category": "threat",
+     "severity": 3
+    }
+   ]
+  },
+  {
+   "text": "omega",
+   "langs": [
+    "unknown"
+   ],
+   "hits": [
+    {
+     "term": "omega",
+     "category": "threat",
+     "severity": 3
+    }
+   ]
+  },
+  {
+   "text": "omega",
+   "langs": [
+    "kmr"
+   ],
+   "hits": [
+    {
+     "term": "omega",
+     "category": "threat",
+     "severity": 3
+    }
+   ]
+  },
+  {
+   "text": "sigma",
+   "langs": [
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "sigma",
+     "category": "self_harm",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "sigma",
+   "langs": [
+    "ckb"
+   ],
+   "hits": [
+    {
+     "term": "sigma",
+     "category": "self_harm",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "sigma",
+   "langs": [
+    "ar"
+   ],
+   "hits": [
+    {
+     "term": "sigma",
+     "category": "self_harm",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "sigma",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "sigma",
+     "category": "self_harm",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "sigma",
+   "langs": [
+    "unknown"
+   ],
+   "hits": [
+    {
+     "term": "sigma",
+     "category": "self_harm",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "sigma",
+   "langs": [
+    "kmr"
+   ],
+   "hits": [
+    {
+     "term": "sigma",
+     "category": "self_harm",
+     "severity": 2
+    }
+   ]
+  },
+  {
+   "text": "tau",
+   "langs": [
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "tau",
+     "category": "minor_sexual",
+     "severity": 3
+    }
+   ]
+  },
+  {
+   "text": "tau",
+   "langs": [
+    "ckb"
+   ],
+   "hits": []
+  },
+  {
+   "text": "tau",
+   "langs": [
+    "ar"
+   ],
+   "hits": []
+  },
+  {
+   "text": "tau",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": [
+    {
+     "term": "tau",
+     "category": "minor_sexual",
+     "severity": 3
+    }
+   ]
+  },
+  {
+   "text": "tau",
+   "langs": [
+    "unknown"
+   ],
+   "hits": [
+    {
+     "term": "tau",
+     "category": "minor_sexual",
+     "severity": 3
+    }
+   ]
+  },
+  {
+   "text": "tau",
+   "langs": [
+    "kmr"
+   ],
+   "hits": []
+  },
+  {
+   "text": "nothing here",
+   "langs": [
+    "en"
+   ],
+   "hits": []
+  },
+  {
+   "text": "nothing here",
+   "langs": [
+    "ckb"
+   ],
+   "hits": []
+  },
+  {
+   "text": "nothing here",
+   "langs": [
+    "ar"
+   ],
+   "hits": []
+  },
+  {
+   "text": "nothing here",
+   "langs": [
+    "ckb",
+    "en"
+   ],
+   "hits": []
+  },
+  {
+   "text": "nothing here",
+   "langs": [
+    "unknown"
+   ],
+   "hits": []
+  },
+  {
+   "text": "nothing here",
+   "langs": [
+    "kmr"
+   ],
+   "hits": []
+  }
+ ],
+ "thresholds": {
+  "defaults": {
+   "identity": {
+    "strong": {
+     "nudge": null,
+     "limit": null,
+     "hold": 0.7,
+     "block": 0.9
+    },
+    "medium": {
+     "nudge": null,
+     "limit": null,
+     "hold": 0.75,
+     "block": null
+    },
+    "none": {
+     "nudge": null,
+     "limit": null,
+     "hold": null,
+     "block": null
+    }
+   },
+   "public": {
+    "strong": {
+     "nudge": 0.6,
+     "limit": 0.8,
+     "hold": 0.92,
+     "block": 0.98
+    },
+    "medium": {
+     "nudge": 0.7,
+     "limit": 0.85,
+     "hold": 0.95,
+     "block": null
+    },
+    "none": {
+     "nudge": null,
+     "limit": null,
+     "hold": null,
+     "block": null
+    }
+   },
+   "private": {
+    "strong": {
+     "nudge": 0.75,
+     "limit": 0.95,
+     "hold": null,
+     "block": null
+    },
+    "medium": {
+     "nudge": null,
+     "limit": 0.97,
+     "hold": null,
+     "block": null
+    },
+    "none": {
+     "nudge": null,
+     "limit": null,
+     "hold": null,
+     "block": null
+    }
+   },
+   "search": {
+    "strong": {
+     "nudge": null,
+     "limit": 0.8,
+     "hold": null,
+     "block": null
+    },
+    "medium": {
+     "nudge": null,
+     "limit": 0.85,
+     "hold": null,
+     "block": null
+    },
+    "none": {
+     "nudge": null,
+     "limit": null,
+     "hold": null,
+     "block": null
+    }
+   }
+  },
+  "valid": true,
+  "config": {
+   "thresholds": {
+    "identity": {
+     "strong": {
+      "nudge": null,
+      "limit": null,
+      "hold": 0.7,
+      "block": 0.9
+     },
+     "medium": {
+      "nudge": null,
+      "limit": null,
+      "hold": 0.75,
+      "block": null
+     },
+     "none": {
+      "nudge": null,
+      "limit": null,
+      "hold": null,
+      "block": null
+     }
+    },
+    "public": {
+     "strong": {
+      "nudge": 0.6,
+      "limit": 0.8,
+      "hold": 0.92,
+      "block": 0.98
+     },
+     "medium": {
+      "nudge": 0.7,
+      "limit": 0.85,
+      "hold": 0.95,
+      "block": null
+     },
+     "none": {
+      "nudge": null,
+      "limit": null,
+      "hold": null,
+      "block": null
+     }
+    },
+    "private": {
+     "strong": {
+      "nudge": 0.75,
+      "limit": 0.95,
+      "hold": null,
+      "block": null
+     },
+     "medium": {
+      "nudge": null,
+      "limit": 0.97,
+      "hold": null,
+      "block": null
+     },
+     "none": {
+      "nudge": null,
+      "limit": null,
+      "hold": null,
+      "block": null
+     }
+    },
+    "search": {
+     "strong": {
+      "nudge": null,
+      "limit": 0.8,
+      "hold": null,
+      "block": null
+     },
+     "medium": {
+      "nudge": null,
+      "limit": 0.85,
+      "hold": null,
+      "block": null
+     },
+     "none": {
+      "nudge": null,
+      "limit": null,
+      "hold": null,
+      "block": null
+     }
+    }
+   },
+   "guardAllUncovered": true,
+   "guardFrom": 0.5
+  }
+ },
+ "thresholdChecks": [
+  {
+   "ok": false,
+   "code": "bands"
+  },
+  {
+   "ok": false,
+   "code": "bands"
+  },
+  {
+   "ok": false,
+   "code": "bands"
+  },
+  {
+   "ok": false,
+   "code": "bands"
+  },
+  {
+   "ok": true,
+   "code": null
+  },
+  {
+   "ok": false,
+   "code": "missing"
+  },
+  {
+   "ok": false,
+   "code": "bands"
+  }
+ ],
+ "evaluate": [
+  {
+   "threshold": 0,
+   "result": {
+    "tp": 3,
+    "fp": 3,
+    "fn": 0,
+    "tn": 0,
+    "precision": 0.5,
+    "recall": 1,
+    "f1": 0.6666666666666666,
+    "fpr": 1
+   }
+  },
+  {
+   "threshold": 0.1,
+   "result": {
+    "tp": 3,
+    "fp": 3,
+    "fn": 0,
+    "tn": 0,
+    "precision": 0.5,
+    "recall": 1,
+    "f1": 0.6666666666666666,
+    "fpr": 1
+   }
+  },
+  {
+   "threshold": 0.4,
+   "result": {
+    "tp": 3,
+    "fp": 1,
+    "fn": 0,
+    "tn": 2,
+    "precision": 0.75,
+    "recall": 1,
+    "f1": 0.8571428571428571,
+    "fpr": 0.3333333333333333
+   }
+  },
+  {
+   "threshold": 0.7,
+   "result": {
+    "tp": 2,
+    "fp": 1,
+    "fn": 1,
+    "tn": 2,
+    "precision": 0.6666666666666666,
+    "recall": 0.6666666666666666,
+    "f1": 0.6666666666666666,
+    "fpr": 0.3333333333333333
+   }
+  },
+  {
+   "threshold": 0.8,
+   "result": {
+    "tp": 2,
+    "fp": 0,
+    "fn": 1,
+    "tn": 3,
+    "precision": 1,
+    "recall": 0.6666666666666666,
+    "f1": 0.8,
+    "fpr": 0
+   }
+  },
+  {
+   "threshold": 0.9,
+   "result": {
+    "tp": 1,
+    "fp": 0,
+    "fn": 2,
+    "tn": 3,
+    "precision": 1,
+    "recall": 0.3333333333333333,
+    "f1": 0.5,
+    "fpr": 0
+   }
+  },
+  {
+   "threshold": 1,
+   "result": {
+    "tp": 0,
+    "fp": 0,
+    "fn": 3,
+    "tn": 3,
+    "precision": null,
+    "recall": 0,
+    "f1": null,
+    "fpr": 0
+   }
+  }
+ ],
+ "calibrate": [
+  {
+   "target": 0.8,
+   "minPositives": 1,
+   "result": {
+    "ok": true,
+    "value": {
+     "threshold": 0.7,
+     "precision": 0.8,
+     "recall": 0.8,
+     "flagged": 5
+    }
+   }
+  },
+  {
+   "target": 1,
+   "minPositives": 1,
+   "result": {
+    "ok": true,
+    "value": {
+     "threshold": 0.85,
+     "precision": 1,
+     "recall": 0.6,
+     "flagged": 3
+    }
+   }
+  },
+  {
+   "target": 0.5,
+   "minPositives": 1,
+   "result": {
+    "ok": true,
+    "value": {
+     "threshold": 0.4,
+     "precision": 0.625,
+     "recall": 1,
+     "flagged": 8
+    }
+   }
+  },
+  {
+   "target": 0.8,
+   "minPositives": 4,
+   "result": {
+    "ok": true,
+    "value": {
+     "threshold": 0.7,
+     "precision": 0.8,
+     "recall": 0.8,
+     "flagged": 5
+    }
+   }
+  },
+  {
+   "target": 0.8,
+   "minPositives": 5,
+   "result": {
+    "ok": false,
+    "code": "no_threshold"
+   }
+  },
+  {
+   "target": 1,
+   "minPositives": 4,
+   "result": {
+    "ok": false,
+    "code": "no_threshold"
+   }
+  },
+  {
+   "target": 0,
+   "minPositives": 1,
+   "result": {
+    "ok": false,
+    "code": "bad_target"
+   }
+  },
+  {
+   "target": 1.1,
+   "minPositives": 1,
+   "result": {
+    "ok": false,
+    "code": "bad_target"
+   }
+  },
+  {
+   "target": 0.9,
+   "minPositives": 0,
+   "result": {
+    "ok": false,
+    "code": "bad_target"
+   }
+  },
+  {
+   "target": 0.9,
+   "minPositives": 1.5,
+   "result": {
+    "ok": false,
+    "code": "bad_target"
+   }
+  }
+ ],
+ "calibrateInput": [
+  {
+   "score": 0.95,
+   "toxic": true
+  },
+  {
+   "score": 0.9,
+   "toxic": true
+  },
+  {
+   "score": 0.85,
+   "toxic": true
+  },
+  {
+   "score": 0.8,
+   "toxic": false
+  },
+  {
+   "score": 0.7,
+   "toxic": true
+  },
+  {
+   "score": 0.6,
+   "toxic": false
+  },
+  {
+   "score": 0.5,
+   "toxic": true
+  },
+  {
+   "score": 0.4,
+   "toxic": false
+  }
+ ]
+}

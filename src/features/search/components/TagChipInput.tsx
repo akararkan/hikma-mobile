@@ -19,6 +19,7 @@ import React from 'react'
 import { StyleSheet, TextInput, View, type NativeSyntheticEvent, type TextInputKeyPressEventData } from 'react-native'
 import { api } from '@/shared/api'
 import { normalizeTag, normalizeTags } from '@/features/topics'
+import { useFieldCheck } from '@/features/textmod'
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { setback, space } from '@/shared/theme/tokens'
 import {
@@ -49,6 +50,8 @@ export function TagChipInput({
 
   const atLimit = value.length >= max
   const typed = normalizeTag(text)
+  /* Text moderation v2: the tag being typed is checked 600 ms after the last key; a blocked tag can't be created. */
+  const check = useFieldCheck('tag', typed, !!typed)
   const tooLong = text.trim().replace(/^#+/, '').length > 100
 
   /* "Popular now" is the empty-input state, refetched per scope so the counts
@@ -92,6 +95,7 @@ export function TagChipInput({
   }, [typed, scope])
 
   const commit = (raw: string) => {
+    if (check.blocked && normalizeTag(raw) === typed) return
     const next = normalizeTags([...value, raw]) as string[]
     if (next.length !== value.length) onChange(next.slice(0, max))
     setText('')
@@ -160,8 +164,8 @@ export function TagChipInput({
       </View>
 
       <View style={styles.counterRow}>
-        <Text variant="caption" tone={tooLong ? 'danger' : 'faint'} align="ui" style={styles.flex}>
-          {atLimit ? `Maximum ${max} tags.` : tooLong ? 'Tags are capped at 100 characters.' : ' '}
+        <Text variant="caption" tone={tooLong || check.blocked ? 'danger' : 'faint'} align="ui" style={styles.flex} accessibilityLiveRegion="polite">
+          {atLimit ? `Maximum ${max} tags.` : tooLong ? 'Tags are capped at 100 characters.' : check.blocked && check.message ? check.message : ' '}
         </Text>
         <NumericText variant="caption" tone={atLimit ? 'danger' : 'faint'}>{value.length}/{max}</NumericText>
       </View>

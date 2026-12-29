@@ -24,6 +24,7 @@
    ========================================================= */
 
 import { shareSnippet, splitShareBody } from '@/shared/lib/shareLinks'
+import { mt } from '@/features/textmod/strings'
 
 const MS_DAY = 86_400_000
 
@@ -266,6 +267,8 @@ export function muteLabel(mutedUntil: string | null | undefined): string {
 export function snippetOf(m: any): string {
   if (!m) return ''
   if (m.deleted) return 'Message deleted'
+  /* Text moderation v2: a limited message never quotes its words (reply strip, quote, pins, search rows). */
+  if (m.limited === true) return mt('en', 'mod.limitedReader')
   if (m.body) {
     const body = String(m.body).replace(/\s+/g, ' ').trim()
     if (!(m.media || []).length) {

@@ -39,6 +39,7 @@ import { CommentComposer } from '@/features/posts/components/CommentComposer'
 import { EditCommentSheet } from '@/features/posts/components/EditCommentSheet'
 import { PostMenuSheet, type PostMenuTarget } from '@/features/posts/components/PostMenuSheet'
 import { isBlocked, moderationText } from '@/features/moderation/services/moderationLabels'
+import { useModeratedSubmit, useWriteNotices } from '@/features/textmod'
 import type { CommentView } from '@/features/feeds/components/types'
 import { withReplyMention } from '@/shared/lib/replyMention'
 
@@ -167,11 +168,16 @@ export default function CommentThreadScreen() {
     }
   }
 
-  const send = async () => {
+  /* Text moderation v2: check on Send (700 ms, fail open), nudge once, then the write decides again. */
+  const mod = useModeratedSubmit({ onEdit: () => inputRef.current?.focus() })
+  const notices = useWriteNotices()
+
+  const send = async (): Promise<boolean> => {
     const text = draft.trim()
-    if (!text || sending || cooldown > 0) return
+    if (!text || sending || cooldown > 0) return false
     setSending(true)
     setSendError(null)
+    notices.clear()
     setDraft('')
     try {
       /* Sent to the comment actually tapped: the server stores it under the thread's first comment either way,
@@ -179,16 +185,20 @@ export default function CommentThreadScreen() {
       const target = replyTarget?.id ?? commentId
       setReplyTarget(null)
       const row: any = await api.posts.addReply(target, { text })
+      /* HELD: saved for review, not published: no row, no count, the author is told. */
+      if (row?.held) { notices.noteHeld(row); return true }
       replies.setData(list => [...(list || []), row])
       thread.setData(list => (list || []).map(r => (
         r.id === String(commentId) ? { ...r, replyCount: r.replyCount + 1 } : r
       )))
       setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 80)
+      return true
     } catch (e: any) {
       setDraft(text)
       if (isRateLimited(e)) { startCooldown(e); setSendError(errorText(e)) }
-      else if (isBlocked(e) || codeOf(e) === 'CONTENT_UNDER_REVIEW') setSendError(moderationText(e))
+      else if (isBlocked(e) || codeOf(e) === 'CONTENT_UNDER_REVIEW') { setSendError(moderationText(e)); notices.noteError(e) }
       else setSendError(errorText(e))
+      return false
     } finally {
       setSending(false)
     }
@@ -327,17 +337,20 @@ export default function CommentThreadScreen() {
 
       <KeyboardStickyView offset={{ closed: 0, opened: 0 }}>
         <View style={{ paddingBottom: insets.bottom }}>
+          {mod.node}
           {/* Permanently in reply mode — there is nothing else this screen can
               post to, so the context strip has no ✕. */}
           <CommentComposer
             value={draft}
-            onChange={v => { setDraft(v); if (sendError) setSendError(null) }}
-            onSubmit={() => { void send() }}
+            onChange={v => { setDraft(v); if (sendError) setSendError(null); if (notices.refusal || notices.held) notices.clear() }}
+            onSubmit={() => { void mod.guard({ surface: 'reply', text: draft, parentId: String(replyTarget?.id ?? commentId) }, send) }}
             me={user as any}
             replyingTo={{ handle: (replyTarget ?? parent)?._author?.handle || 'member' }}
-            busy={sending}
+            busy={sending || mod.checking}
+            frozen={mod.locked}
             cooldown={cooldown}
             error={sendError}
+            notice={notices.node}
             placeholder="Write a reply…"
             inputRef={inputRef}
           />

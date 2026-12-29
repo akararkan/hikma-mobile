@@ -26,6 +26,9 @@
       ],
       "@nibras/update-core": [
         "./packages/update-core/src/update.ts"
+      ],
+      "@nibras/textmod-core": [
+        "./packages/textmod-core/src/textmod.ts"
       ]
     }
   },
