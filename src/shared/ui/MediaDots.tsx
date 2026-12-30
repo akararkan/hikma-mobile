@@ -19,8 +19,10 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { dotWindow, shouldShowDots, type DotSize } from '@/shared/lib/mediaIndicator'
 import { showCounterChip } from '@/shared/lib/mediaLayoutIndicators'
 import { useMediaViewerText } from '@/shared/lib/useMediaViewerText'
+import { useTheme } from '@/shared/theme/ThemeProvider'
 import { Icon } from './Icon'
 import { Text } from './Text'
+import { Touchable } from './Touchable'
 
 /* Fixed in both schemes, like the other media-overlay roles: the pill sits on the PICTURE, not on the paper. */
 const PILL = 'rgba(8,14,22,0.6)'
@@ -60,6 +62,34 @@ export const MediaDots = React.memo(function MediaDots({ count, active, inline, 
   )
 })
 
+/** Previous / next buttons at the media's two sides (the dots' companions: a tap skips one item, for people who do not swipe).
+ *  Shown only for several items, and each is hidden at its end. `onGo(index)` scrolls the pager to that item. */
+export function MediaNavButtons({ count, active, onGo }: { count: number; active: number; onGo: (index: number) => void }) {
+  const t = useTheme()
+  const mt = useMediaViewerText()
+  if (!shouldShowDots(count)) return null
+  const rtl = t.dir === 'rtl'
+  const cur = Math.min(Math.max(Math.trunc(active) || 0, 0), count - 1)
+  const btn = (side: 'start' | 'end', to: number, label: string, icon: 'back' | 'forward') => (
+    <Touchable
+      onPress={() => onGo(to)}
+      feedback="dim"
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={8}
+      style={[styles.nav, side === 'start' ? { start: 8 } : { end: 8 }, { backgroundColor: PILL }]}
+    >
+      <Icon name={icon} size={18} color={ON} />
+    </Touchable>
+  )
+  return (
+    <>
+      {cur > 0 ? btn('start', cur - 1, mt('mediaViewer.previousItem'), rtl ? 'forward' : 'back') : null}
+      {cur < count - 1 ? btn('end', cur + 1, mt('mediaViewer.nextItem'), rtl ? 'back' : 'forward') : null}
+    </>
+  )
+}
+
 /** "2/5" at the media's top end — only for 5 or more items (decision 4). Decorative: the pager announces the position. */
 export function MediaCountChip({ count, active, style }: { count: number; active: number; style?: StyleProp<ViewStyle> }) {
   const mt = useMediaViewerText()
@@ -84,6 +114,7 @@ export function MultiMediaBadge({ count, style }: { count: number; style?: Style
 
 const styles = StyleSheet.create({
   chip: { position: 'absolute', top: 8, end: 8, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 3 },
+  nav: { position: 'absolute', top: '50%', marginTop: -16, width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: 8, end: 8, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   overlay: { position: 'absolute', bottom: 8, start: 0, end: 0, alignItems: 'center' },
   inline: { alignItems: 'center' },

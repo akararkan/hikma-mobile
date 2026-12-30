@@ -21,6 +21,8 @@ export const MEDIA_VIEWER_STRINGS = {
   'mediaViewer.openCover': { en: 'Open cover photo' },
   'mediaViewer.loadFailed': { en: "This picture couldn't load." },
   'mediaViewer.retry': { en: 'Retry' },
+  'mediaViewer.previousItem': { en: 'Previous' },
+  'mediaViewer.nextItem': { en: 'Next' },
 } as const satisfies Record<string, Row>
 
 export type MediaViewerKey = keyof typeof MEDIA_VIEWER_STRINGS

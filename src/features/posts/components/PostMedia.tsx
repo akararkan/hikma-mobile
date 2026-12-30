@@ -30,7 +30,7 @@ import { mayAutoPlayVideos } from '@/features/media/services/mediaPrefs'
 import { bestPlayableUrl } from '@/features/media/services/videoSource'
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { useCarouselMirrored } from '@/shared/hooks/useCarouselMirrored'
-import { MediaCountChip, MediaDots } from '@/shared/ui/MediaDots'
+import { MediaCountChip, MediaDots, MediaNavButtons } from '@/shared/ui/MediaDots'
 import { openMediaViewer, useMediaViewerOpen } from '@/features/media/viewer/mediaViewerBus'
 import { viewerSlice } from '@/features/media/lib/viewerItems'
 import { useMediaViewerText } from '@/shared/lib/useMediaViewerText'
@@ -323,7 +323,10 @@ function FeedMediaCarousel({
     scroller.current?.scrollTo({ x: offsetForPage(0, w, media.length, mirrored), animated: false })
   }, [carouselKey, w, media.length, mirrored])
 
-  const h = w ? Math.min(Math.round(w * (5 / 4)), Math.round(winH * maxHeightRatio)) : 0
+  /* One frame for the whole album, shaped by its TALLEST picture (clamped to the feed band), so every picture sits whole
+     inside it — a wide photo is not given a tall black box, a portrait is not cut. */
+  const frameRatio = Math.min(MAX_RATIO, Math.max(MIN_RATIO, Math.min(...media.map((m: any) => ratioFromSize(m.width, m.height) ?? 4 / 5))))
+  const h = w ? Math.min(Math.round(w / frameRatio), Math.round(winH * maxHeightRatio)) : 0
 
   return (
     <View onLayout={e => setW(e.nativeEvent.layout.width)}>
@@ -386,6 +389,10 @@ function FeedMediaCarousel({
         {/* THE dots (shared/ui MediaDots): inside the media, from the COUNT, following the finger. */}
         <MediaDots count={media.length} active={page} />
         <MediaCountChip count={media.length} active={page} />
+        <MediaNavButtons count={media.length} active={page} onGo={i => {
+          setPageState(s => ({ ...s, page: i }))
+          scroller.current?.scrollTo({ x: offsetForPage(i, w, media.length, mirrored), animated: true })
+        }} />
         </View>
       ) : null}
     </View>

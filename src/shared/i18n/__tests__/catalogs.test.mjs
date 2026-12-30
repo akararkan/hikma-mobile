@@ -91,7 +91,7 @@ const KNOWN_MISSING = {
   /* Your activity: English only until the owner asks for translations (2026-12-26). */
   'your activity (ACTIVITY_STRINGS)': { ar: 94, ckb: 94 },   // +2: Most engaged, the type group (sort/filter, 2026-12-26)
   'your activity counts (ACTIVITY_PLURALS)': { ar: 3, ckb: 3 },
-  'media viewer (MEDIA_VIEWER_STRINGS)': { ar: 9, ckb: 9 },
+  'media viewer (MEDIA_VIEWER_STRINGS)': { ar: 11, ckb: 11 },
   /* Create account (steps 1 to 6): English only until the owner asks for translations (2026-12-26). */
   'create account (SIGNUP_STRINGS)': { ar: 150, ckb: 150 },
   'create account counts (SIGNUP_PLURALS)': { ar: 4, ckb: 4 },

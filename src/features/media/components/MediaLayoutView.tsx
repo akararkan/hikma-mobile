@@ -27,7 +27,7 @@ import { ScrollView, StyleSheet, View, useWindowDimensions, type StyleProp, type
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@/shared/theme/ThemeProvider'
 import { Text, Touchable } from '@/shared/ui'
-import { MediaCountChip, MediaDots, MultiMediaBadge } from '@/shared/ui/MediaDots'
+import { MediaCountChip, MediaDots, MediaNavButtons, MultiMediaBadge } from '@/shared/ui/MediaDots'
 import { indicatorFor } from '@/shared/lib/mediaLayoutIndicators'
 import {
   resolveMediaLayout, type Focal, type LayoutOptions, type LayoutResult,
@@ -311,6 +311,10 @@ function Carousel({ res, media, box, recyclingKey, playing, muted, onToggleMute,
         {/* Drawn from the COUNT, inside the media: there at first paint, nothing moves when pictures arrive. */}
         <MediaDots count={count} active={page} />
         <MediaCountChip count={count} active={page} />
+        <MediaNavButtons count={count} active={page} onGo={i => {
+          setState(s => ({ ...s, page: i }))
+          scroller.current?.scrollTo({ x: offsetForPage(i, w, count, mirrored), animated: true })
+        }} />
       </View>
     </View>
   )
