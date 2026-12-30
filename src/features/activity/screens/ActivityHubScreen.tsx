@@ -23,6 +23,7 @@ import {
 import { useScreenInsets } from '@/shared/ui'
 import { countLabel } from '../lib/format'
 import { useActivityText } from '../lib/useActivityText'
+import { useManageText } from '../lib/useManageText'
 import { featureMissing } from '@/features/posts/lib/deleted'
 import { usePostText } from '@/features/posts/hooks/usePostText'
 import type { ActivityKey } from '../lib/strings'
@@ -59,6 +60,7 @@ export default function ActivityHubScreen() {
   const router = useRouter()
   const insets = useScreenInsets()
   const { t: tr } = useActivityText()
+  const { t: mtx } = useManageText()
   const { t: pt } = usePostText()
 
   const [summary, setSummary] = React.useState<ActivitySummary | null>(() => readCachedSummary())
@@ -165,6 +167,19 @@ export default function ActivityHubScreen() {
             <Button label={tr('activity.retry')} size="sm" variant="tinted" onPress={() => void load(false)} />
           </View>
         ) : null}
+
+        {/* The top group: the page where posts, comments and likes are seen and managed (docs/activity-manage, D12). */}
+        <RowGroup>
+          <ListRow
+            icon="edit"
+            iconTone="accent"
+            title={mtx('manage.hubRow')}
+            subtitle={mtx('manage.hubRowHint')}
+            minHeight={64}
+            accessory={{ kind: 'chevron' }}
+            onPress={() => router.push('/activity/manage' as never)}
+          />
+        </RowGroup>
 
         {GROUPS.map(g => (
           <View key={g.label}>

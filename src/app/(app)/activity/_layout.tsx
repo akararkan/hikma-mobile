@@ -24,6 +24,7 @@ export default function ActivityLayout() {
     >
       <Stack.Screen name="index" />
       <Stack.Screen name="reels" />
+      <Stack.Screen name="manage" />
       <Stack.Screen name="[category]" />
       <Stack.Screen name="log" />
       <Stack.Screen name="deleted" />

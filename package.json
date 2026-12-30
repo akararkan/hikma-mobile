@@ -141,6 +141,7 @@
     "test:notifications": "node --test src/features/notifications/lib/__tests__/ src/shared/push/__tests__/",
     "test:share": "node --test src/features/share/lib/__tests__/",
     "test:activity": "node --test src/features/activity/lib/__tests__/",
+    "test:activitymanage": "node --test 'src/features/activity/lib/__tests__/manage*.test.mjs'",
     "test:caption": "node --test src/shared/lib/__tests__/captionToggle.test.mjs",
     "test:api-ids": "node --test src/shared/api/__tests__/uuid.test.mjs"
   },

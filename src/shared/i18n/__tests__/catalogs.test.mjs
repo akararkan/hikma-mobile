@@ -18,6 +18,7 @@ import { flattenCatalog, lintCatalogs, formatFindings } from '../core/index.ts'
 import { REEL_TEXT, REEL_ERRORS } from '../../../features/reels/lib/viewerStrings.ts'
 import { SEARCH_STRINGS, PLURAL_STRINGS } from '../../../features/search/lib/strings.ts'
 import { ACTIVITY_STRINGS, ACTIVITY_PLURALS } from '../../../features/activity/lib/strings.ts'
+import { MANAGE_STRINGS, MANAGE_PLURALS } from '../../../features/activity/lib/manageStrings.ts'
 import { MEDIA_VIEWER_STRINGS } from '../../lib/mediaViewerStrings.ts'
 import { SIGNUP_STRINGS, SIGNUP_PLURALS } from '../../../features/signup/lib/strings.ts'
 import { ONBOARDING_STRINGS, ONBOARDING_PLURALS, TOPIC_LABELS } from '../../../features/signup/lib/onboardingStrings.ts'
@@ -49,6 +50,9 @@ const SETS = {
   /* English only by the owner's choice (2026-12-26); empty ar/ckb make the gap visible and counted below. */
   'your activity (ACTIVITY_STRINGS)': { ar: {}, ckb: {}, ...fromRows(ACTIVITY_STRINGS) },
   'your activity counts (ACTIVITY_PLURALS)': { ar: {}, ckb: {}, ...fromRows(ACTIVITY_PLURALS) },
+  /* Your activity, manage page (Posts / Comments / Likes; docs/activity-manage): English only by the same choice. */
+  'activity manage (MANAGE_STRINGS)': { ar: {}, ckb: {}, ...fromRows(MANAGE_STRINGS) },
+  'activity manage counts (MANAGE_PLURALS)': { ar: {}, ckb: {}, ...fromRows(MANAGE_PLURALS) },
   /* Media viewer + dots (docs/media/BRIEF.md): English only by the same choice. */
   'media viewer (MEDIA_VIEWER_STRINGS)': { ar: {}, ckb: {}, ...fromRows(MEDIA_VIEWER_STRINGS) },
   /* Create account, steps 1 to 6 (docs/signup): English only by the same choice. */
@@ -91,6 +95,9 @@ const KNOWN_MISSING = {
   /* Your activity: English only until the owner asks for translations (2026-12-26). */
   'your activity (ACTIVITY_STRINGS)': { ar: 94, ckb: 94 },   // +2: Most engaged, the type group (sort/filter, 2026-12-26)
   'your activity counts (ACTIVITY_PLURALS)': { ar: 3, ckb: 3 },
+  /* Your activity, manage page: English only until the owner asks for translations (decision D13). */
+  'activity manage (MANAGE_STRINGS)': { ar: 83, ckb: 83 },
+  'activity manage counts (MANAGE_PLURALS)': { ar: 11, ckb: 11 },
   'media viewer (MEDIA_VIEWER_STRINGS)': { ar: 11, ckb: 11 },
   /* Create account (steps 1 to 6): English only until the owner asks for translations (2026-12-26). */
   'create account (SIGNUP_STRINGS)': { ar: 150, ckb: 150 },

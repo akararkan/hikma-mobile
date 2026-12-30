@@ -13,6 +13,7 @@ export type StaticRoute =
   | '/(app)/activity/deleted'
   | '/(app)/activity/filter'
   | '/(app)/activity/log'
+  | '/(app)/activity/manage'
   | '/(app)/activity/reels'
   | '/(app)/admin/moderation'
   | '/(app)/admin/moderation/blocklist'
@@ -163,6 +164,7 @@ export type StaticRoute =
   | '/activity/deleted'
   | '/activity/filter'
   | '/activity/log'
+  | '/activity/manage'
   | '/activity/reels'
   | '/admin/moderation'
   | '/admin/moderation/blocklist'
@@ -507,6 +509,7 @@ export type RoutePattern =
   | '/(app)/activity/deleted'
   | '/(app)/activity/filter'
   | '/(app)/activity/log'
+  | '/(app)/activity/manage'
   | '/(app)/activity/reels'
   | '/(app)/admin/moderation'
   | '/(app)/admin/moderation/blocklist'
@@ -746,6 +749,7 @@ export type RoutePattern =
   | '/activity/deleted'
   | '/activity/filter'
   | '/activity/log'
+  | '/activity/manage'
   | '/activity/reels'
   | '/admin/moderation'
   | '/admin/moderation/blocklist'
@@ -1000,6 +1004,7 @@ export interface RouteParamsMap {
   '/(app)/activity/deleted': UnknownParams
   '/(app)/activity/filter': UnknownParams
   '/(app)/activity/log': UnknownParams
+  '/(app)/activity/manage': UnknownParams
   '/(app)/activity/reels': UnknownParams
   '/(app)/admin/moderation': UnknownParams
   '/(app)/admin/moderation/blocklist': UnknownParams
@@ -1239,6 +1244,7 @@ export interface RouteParamsMap {
   '/activity/deleted': UnknownParams
   '/activity/filter': UnknownParams
   '/activity/log': UnknownParams
+  '/activity/manage': UnknownParams
   '/activity/reels': UnknownParams
   '/admin/moderation': UnknownParams
   '/admin/moderation/blocklist': UnknownParams
@@ -1495,6 +1501,7 @@ export type HrefObject =
   | { pathname: '/(app)/activity/deleted'; params?: RouteParamsMap['/(app)/activity/deleted'] }
   | { pathname: '/(app)/activity/filter'; params?: RouteParamsMap['/(app)/activity/filter'] }
   | { pathname: '/(app)/activity/log'; params?: RouteParamsMap['/(app)/activity/log'] }
+  | { pathname: '/(app)/activity/manage'; params?: RouteParamsMap['/(app)/activity/manage'] }
   | { pathname: '/(app)/activity/reels'; params?: RouteParamsMap['/(app)/activity/reels'] }
   | { pathname: '/(app)/admin/moderation'; params?: RouteParamsMap['/(app)/admin/moderation'] }
   | { pathname: '/(app)/admin/moderation/blocklist'; params?: RouteParamsMap['/(app)/admin/moderation/blocklist'] }
@@ -1734,6 +1741,7 @@ export type HrefObject =
   | { pathname: '/activity/deleted'; params?: RouteParamsMap['/activity/deleted'] }
   | { pathname: '/activity/filter'; params?: RouteParamsMap['/activity/filter'] }
   | { pathname: '/activity/log'; params?: RouteParamsMap['/activity/log'] }
+  | { pathname: '/activity/manage'; params?: RouteParamsMap['/activity/manage'] }
   | { pathname: '/activity/reels'; params?: RouteParamsMap['/activity/reels'] }
   | { pathname: '/admin/moderation'; params?: RouteParamsMap['/admin/moderation'] }
   | { pathname: '/admin/moderation/blocklist'; params?: RouteParamsMap['/admin/moderation/blocklist'] }

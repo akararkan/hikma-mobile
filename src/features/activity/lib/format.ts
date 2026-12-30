@@ -87,6 +87,21 @@ export function rowTime(atMs: number, section: SectionKey, timeZone: string, h12
   return `${p.d} ${MONTHS_SHORT_EN[p.m - 1]}`
 }
 
+/** "29 Dec", or "29 Dec 2025" when the year is not the current one (the manage page's row date). */
+export function dayMonthLabel(atMs: number, timeZone: string, nowMs: number): string {
+  if (!Number.isFinite(atMs)) return ''
+  const p = parts(atMs, timeZone)
+  const thisYear = parts(nowMs, timeZone).y
+  return `${p.d} ${MONTHS_SHORT_EN[p.m - 1]}${p.y === thisYear ? '' : ` ${p.y}`}`
+}
+
+/** Month header for a "YYYY-MM" key: "December 2026". */
+export function monthYearTitle(ym: string): string {
+  const [y, m] = ym.split('-').map(Number)
+  if (!y || !m || m < 1 || m > 12) return ''
+  return `${MONTHS_EN[m - 1]} ${y}`
+}
+
 /** Full date and time for a long press or a screen reader. */
 export function fullDateTime(atMs: number, timeZone: string, h12 = prefers12h()): string {
   const p = parts(atMs, timeZone)

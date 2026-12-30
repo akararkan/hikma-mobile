@@ -34,8 +34,14 @@ export interface RemovalStore {
   save(items: PendingRemoval[]): void
 }
 
+/** What a bulk send tells back: how many the server did and skipped (never texts or id lists). */
+export interface BatchOutcome { done?: number; skipped?: number }
+
 export interface RemovalQueueDeps {
   send(category: string, id: string): Promise<void>
+  /** Optional: send ALL pending rows of one category in one request (the manage page's bulk endpoints, so 100 removals
+   *  are one call, not 100). Absent = one `send` per row, as before. A throw fails the whole group. */
+  sendBatch?(category: string, items: PendingRemoval[]): Promise<BatchOutcome | void>
   store?: RemovalStore
   /** The undo window; a function so it can follow the screen reader (6 s, or 10 s while one is on). */
   windowMs?: number | (() => number)
@@ -46,7 +52,7 @@ export interface RemovalQueueDeps {
 export type RemovalEvent<T = unknown> =
   | { type: 'pending'; items: PendingRemoval<T>[] }
   | { type: 'undone'; items: PendingRemoval<T>[] }
-  | { type: 'committed'; items: PendingRemoval<T>[] }
+  | { type: 'committed'; items: PendingRemoval<T>[]; outcome?: BatchOutcome }
   | { type: 'failed'; items: PendingRemoval<T>[] }
 
 export const removalKey = (category: string, id: string) => `${category}:${id}`
@@ -69,6 +75,28 @@ export function createRemovalQueue<T = unknown>(deps: RemovalQueueDeps) {
   async function commit(items: PendingRemoval<T>[]) {
     const failed: PendingRemoval<T>[] = []
     const done: PendingRemoval<T>[] = []
+    const sendGroup = deps.sendBatch
+    if (sendGroup) {
+      /* One request per category. The rows are marked in flight for the duration, exactly like single sends. */
+      const groups = new Map<string, PendingRemoval<T>[]>()
+      for (const p of items) {
+        if (inFlight.has(p.key)) continue
+        inFlight.add(p.key)
+        groups.set(p.category, [...(groups.get(p.category) ?? []), p])
+      }
+      const outcomes: { rows: PendingRemoval<T>[]; outcome?: BatchOutcome }[] = []
+      await Promise.all([...groups.entries()].map(async ([category, rows]) => {
+        try {
+          const outcome = (await sendGroup(category, rows.map(({ key, category: c, id }) => ({ key, category: c, id })))) || undefined
+          done.push(...rows)
+          outcomes.push({ rows, outcome })
+        } catch { failed.push(...rows) } finally { for (const r of rows) inFlight.delete(r.key) }
+      }))
+      for (const f of failed) tombstones.delete(f.key)
+      for (const o of outcomes) emit({ type: 'committed', items: o.rows, outcome: o.outcome })
+      if (failed.length) emit({ type: 'failed', items: failed })
+      return
+    }
     await Promise.all(items.map(async (p) => {
       if (inFlight.has(p.key)) return
       inFlight.add(p.key)
