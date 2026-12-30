@@ -31,7 +31,7 @@ export function bgUrl(css?: string | null): string | null {
 }
 
 /* ---------------------------------------------------------
-   Reel tile — the 3-column grid.
+   Reel tile — the 3-column grid; a square, like the post tiles (owner, 2026-12-30).
    --------------------------------------------------------- */
 
 export const ReelTile = React.memo(function ReelTile({ reel, onPress, onLongPress }: { reel: any; onPress?: (reel: any) => void; onLongPress?: (reel: any) => void }) {
@@ -44,7 +44,7 @@ export const ReelTile = React.memo(function ReelTile({ reel, onPress, onLongPres
 
   return (
     <Touchable onPress={press} onLongPress={onLongPress ? hold : undefined} feedback="dim" noAutoHitSlop style={{ padding: space.xxs }}>
-      <View style={{ width: size - 2, height: Math.round((size - 2) * 1.6), backgroundColor: t.colors.surfaceSunken, overflow: 'hidden' }}>
+      <View style={{ width: size - 2, height: size - 2, backgroundColor: t.colors.surfaceSunken, overflow: 'hidden' }}>
         {poster ? (
           /* Grid tile: recyclingKey so a flick never shows the last reel's
              poster, and no transition — three columns of cross-fade is churn
@@ -84,7 +84,7 @@ export function TabSkeleton({ grid }: { grid?: boolean }) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {Array.from({ length: 9 }, (_, i) => (
           <View key={i} style={{ padding: space.xxs }}>
-            <Skeleton width={size - 2} height={Math.round((size - 2) * 1.6)} radius={0} />
+            <Skeleton width={size - 2} height={size - 2} radius={0} />
           </View>
         ))}
       </View>
