@@ -17,7 +17,7 @@ export type Selection = ReadonlySet<string>
 export const noSelection: Selection = new Set<string>()
 
 /** Rows a moderator removed cannot be deleted or edited by their owner, so they cannot be picked. */
-export const isSelectable = (i: ManageItem): boolean => i.reviewState !== 'removed'
+export const isSelectable = (i: ManageItem): boolean => i.reviewState !== 'removed' && i.canDelete !== false
 
 export interface ToggleResult { next: Selection; /** the 101st was refused */ capped: boolean }
 

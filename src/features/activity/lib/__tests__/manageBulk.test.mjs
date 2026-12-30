@@ -23,8 +23,10 @@ test('a story: Open and Delete only, never Edit or Change who can see it', () =>
   assert.deepEqual(menuPlan('posts', item('posts', 'story', 's')), ['open', 'delete'])
 })
 
-test('E10: a held item can be deleted but not edited; a moderator-removed one cannot be deleted either', () => {
+test('E10: a held item is not editable (and not deletable when the server says canDelete is false); a moderator-removed one cannot be deleted either', () => {
   assert.deepEqual(menuPlan('posts', item('posts', 'post', 'p', { reviewState: 'under_review', canEdit: false, canChangeAudience: false })), ['open', 'delete'])
+  // ...unless the server says it cannot be deleted (canDelete: false): a held post is refused for its owner
+  assert.deepEqual(menuPlan('posts', item('posts', 'post', 'p', { reviewState: 'under_review', canEdit: false, canChangeAudience: false, canDelete: false })), ['open'])
   assert.deepEqual(menuPlan('posts', item('posts', 'post', 'p', { reviewState: 'removed', canEdit: false, canChangeAudience: false })), ['open'])
   assert.deepEqual(menuPlan('comments', item('comments', 'comment', 'c', { reviewState: 'under_review', canEdit: false })), ['openPost', 'delete'])
 })

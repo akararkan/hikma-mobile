@@ -30,14 +30,14 @@ export function menuPlan(tab: ManageTab, item: ManageItem): MenuAction[] {
   if (tab === 'posts') {
     const out: MenuAction[] = ['open']
     if (item.kind !== 'story' && item.canEdit) out.push('edit')
-    if (item.reviewState !== 'removed') out.push('delete')
+    if (item.reviewState !== 'removed' && item.canDelete !== false) out.push('delete')
     if (item.kind !== 'story' && item.canChangeAudience) out.push('changeAudience')
     return out
   }
   if (tab === 'comments') {
     const out: MenuAction[] = ['openPost']
     if (item.canEdit) out.push('edit')
-    if (item.reviewState !== 'removed') out.push('delete')
+    if (item.reviewState !== 'removed' && item.canDelete !== false) out.push('delete')
     return out
   }
   return ['open', 'unlike']

@@ -52,6 +52,8 @@ export interface ManageItem {
   editedAt: number | null
   canEdit: boolean
   canChangeAudience: boolean
+  /** false = the owner cannot delete it (held or removed by moderators). Delete is hidden and the row cannot be picked. */
+  canDelete: boolean
   content: ManageContent | null
   comment: { id: string; text: string; postId: string | null; parentId: string | null } | null
 }
@@ -134,6 +136,8 @@ export function parseManageItem(raw: any, tab: ManageTab, assetUrl: (u: string) 
     editedAt: msOrNull(raw?.editedAt),
     canEdit: raw?.canEdit === true && reviewState == null,
     canChangeAudience: raw?.canChangeAudience === true && reviewState == null,
+    /* false for a post held or removed by moderators: the server refuses its owner's delete (and skips it in bulk). */
+    canDelete: raw?.canDelete !== false && reviewState !== 'removed',
     content: null,
     comment: null,
   }
