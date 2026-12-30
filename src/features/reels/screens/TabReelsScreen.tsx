@@ -1,12 +1,12 @@
 /* =========================================================
    Reels — the tab.
 
-   Two feeds behind one pager: LATEST (everything, newest first — it
-   walks UTC day buckets backwards) and FOLLOWING (only people you
-   follow, newest first — a cursor). They page differently (see
-   useReelFeed). For You and Friends still exist in the hook for the
-   other screens that use them, but the header no longer offers them.
-   The last tab is remembered, and Latest is the default. Switching tabs empties the
+   Two feeds behind one pager: FOR YOU (the ranked engine: reactions,
+   comments, watching and sharing; when it has nothing it shows the
+   newest reels instead, so it is never empty) and FOLLOWING (only people
+   you follow, newest first — a cursor). They page differently (see
+   useReelFeed). The last tab is remembered, and For you is the default
+   (a remembered Latest reads as For you). Switching tabs empties the
    list and resets the dedupe set — showing the previous feed's
    reels under the new label for the length of a request is
    worse than a skeleton.
@@ -53,7 +53,7 @@ function ReelsTabScreen() {
   const { items, setItems, loading, refreshing, error, refresh, reload, loadMore, caughtUp, wellbeing } = feed
 
   /* A reel you just published is prepended rather than waited for. Following
-     excludes your own by construction, and Latest only learns of it on the
+     excludes your own by construction, and For you only learns of it on the
      next fetch — refetching alone would leave you staring at a feed that
      does not contain the thing you just made. Jumping to it also makes the
      publish feel finished. */
@@ -108,7 +108,7 @@ function ReelsTabScreen() {
   const body = () => {
     if (loading && !items.length) return <ReelSkeletonScreen />
     if (error && !items.length) return <ReelErrorPlate error={error} onRetry={reload} />
-    if (!items.length) return <EmptyForTab tab={tab} signedIn={signedIn} onBrowseLatest={() => setTab('latest')} />
+    if (!items.length) return <EmptyForTab tab={tab} signedIn={signedIn} onBrowseForYou={() => setTab('for-you')} />
     return (
       <ReelPager
         key={`${tab}:${pagerNonce}`}
@@ -153,8 +153,8 @@ function ReelSkeletonScreen() {
 }
 
 function EmptyForTab({
-  tab, signedIn, onBrowseLatest,
-}: { tab: FeedTab; signedIn: boolean; onBrowseLatest: () => void }) {
+  tab, signedIn, onBrowseForYou,
+}: { tab: FeedTab; signedIn: boolean; onBrowseForYou: () => void }) {
   const router = useRouter()
 
   if (tab === 'following') {
@@ -168,8 +168,8 @@ function EmptyForTab({
           body="Your Following feed is built from the accounts you follow."
           actionLabel="Sign in"
           onAction={() => router.push('/(auth)/sign-in')}
-          secondaryLabel="See Latest"
-          onSecondary={onBrowseLatest}
+          secondaryLabel="See For you"
+          onSecondary={onBrowseForYou}
         />
       )
     }
@@ -180,25 +180,21 @@ function EmptyForTab({
         body="Reels from people you follow show up here."
         actionLabel="Find people to follow"
         onAction={() => router.push('/explore')}
-        secondaryLabel="See Latest"
-        onSecondary={onBrowseLatest}
+        secondaryLabel="See For you"
+        onSecondary={onBrowseForYou}
       />
     )
   }
 
-  if (tab === 'latest') {
-    return (
-      <ReelPlate
-        icon="clock"
-        title="No reels in the last week."
-        body="The Latest feed walks back one day at a time — nothing has been posted since."
-        actionLabel="Create a reel"
-        onAction={() => router.push('/create/reel/record')}
-      />
-    )
-  }
-
-  return null
+  return (
+    <ReelPlate
+      icon="reels"
+      title="No reels yet"
+      body="Nothing has been posted yet. Be the first to share one."
+      actionLabel="Create a reel"
+      onAction={() => router.push('/create/reel/record')}
+    />
+  )
 }
 
 const styles = StyleSheet.create({

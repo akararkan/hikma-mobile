@@ -168,7 +168,7 @@ test('tileFromStory: rejects what the grid must not show', () => {
 
 test('tileFromReel / tileFromTagContent map their own shapes', () => {
   const r = tileFromReel({ reelId: 'r9', creator: { id: 'c', username: 'x' }, video: { posterUrl: '/p.jpg', durationMs: 9000, hlsUrl: '/h.m3u8' }, viewCount: 77 }, abs)
-  assert.equal(r.key, 'REEL:r9'); assert.equal(r.views, 77); assert.equal(r.previewUrl, 'https://cdn.test/h.m3u8')
+  assert.equal(r.key, 'REEL:r9'); assert.equal(r.path, '/reels/r9?src=latest'); assert.equal(r.views, 77); assert.equal(r.previewUrl, 'https://cdn.test/h.m3u8')
   assert.equal(tileFromReel({ reelId: 'r8', video: {} }, abs), null)
   const c = tileFromTagContent({ id: '5', contentType: 'REEL', thumbnailUrl: '/t.jpg', durationSec: 12, author: { handle: 'h' } }, abs)
   assert.equal(c.path, '/reels/5'); assert.equal(c.durationMs, 12000); assert.equal(c.authorHandle, 'h')

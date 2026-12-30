@@ -16,7 +16,7 @@ import { space } from '@/shared/theme/tokens'
 import { STAGE, TEXT_SHADOW } from '@/features/reels/components/skin'
 
 const RULE_WIDTH = 18
-/* Four labels (For You · Following · Friends · Latest) have to fit between the
+/* The labels (formerly four: For You · Following · Friends · Latest) have to fit between the
    40pt spacer and the 40pt camera button on a 360pt phone: 360 − 2×12 chrome
    padding − 80 = 256pt. At subhead 13.5pt the labels measure ≈ 190pt (SF Pro,
    one of them bold) to ≈ 196pt (Roboto), so 8pt side padding (64pt) overflowed

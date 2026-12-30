@@ -132,7 +132,8 @@ export function tileFromReel(r: any, abs: Abs): ExploreTile | null {
     key: `REEL:${id}`,
     id,
     contentType: 'REEL',
-    path: `/reels/${id}`,
+    /* These cards come from GET /reels/latest: opening one keeps walking the newest reels (`latest` is an open source, not a tab). */
+    path: `/reels/${id}?src=latest`,
     imageUrl: image,
     thumbhash: str(r?.video?.thumbhash || r?.thumbhash) || null,
     blurhash: str(r?.video?.blurHash || r?.blurHash) || null,

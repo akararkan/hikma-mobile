@@ -6,7 +6,7 @@
    rules from FEED_API shape everything below:
 
    THE PERSONALISED FEED (feed v2). The page comes from
-   `GET /feed/for-you` (or `/feed/following` for Latest): followed posts,
+   `GET /feed/for-you` (or `/feed/following` for the Following tab): followed posts,
    what the people you follow reacted to or discussed, interests,
    discovery and a Reels carousel, composed by the server. Each card
    carries WHY it is here (`_story`): the "Sara and 2 others you follow
@@ -30,8 +30,9 @@
 
    TWO TABS, mirroring the web's FeedPage (there is no per-account-type tab — everyone publishes everything):
 
-     For you   the ranked pipeline (server default);
-     Latest    `ranked=false` — the same endpoint, chronological;
+     For you    the ranked pipeline (reactions, comments, watching and sharing; GET /feed/for-you);
+     Following  the newest posts of the people you follow (GET /feed/following, chronological).
+     There used to be a "Latest" tab; it is Following now (owner, 2026-12-30).
 
    The web's right-hand rail (research desk, open questions,
    trending tags) has no column to live in on a phone, so those
@@ -51,6 +52,9 @@ import { feedPlate, plateColors } from '@/features/feeds/components/plate'
 import { ReelsUnit } from '@/features/feeds/components/ReelsUnit'
 import { WhySeeingThisSheet } from '@/features/feeds/components/WhySeeingThisSheet'
 import { setImpressionContext } from '@/features/feeds/components/feedImpressions'
+import {
+  DEFAULT_HOME_TAB, EMPTY_COPY, HOME_TAB_OPTIONS, drawableRows, emptyKindOf, shouldReadAnotherPage, surfaceOf, type HomeTab,
+} from '@/features/feeds/lib/homeTabs'
 import { FIRE_REACTION, isFired } from '@/features/posts/components/FireHeart'
 import { takeCreatedPost } from '@/features/feeds/components/feedInbox'
 import { notePostDeleted, usePostEdits, usePostTombstones } from '@/features/feeds/components/postTombstones'
@@ -104,9 +108,9 @@ const TRANSIENT_RETRY_MS = 2500
 /* The segmented row the header carries under the wordmark:
    2 top + 40 control (34 cell + 2×3 track padding) + 10 bottom. */
 const SEG_ROW_H = 52
+/* What a degraded, empty first page asks the retry state to say (the server answered, but with nothing to show). */
+const DEGRADED_ERROR = { status: 503, code: 'FEED_DEGRADED' }
 
-type Mode = 'ranked' | 'latest'
-type FeedTab = 'foryou' | 'latest'
 
 /* Where the discovery bands sit (0-based item index each lands AFTER).
    Research leads — it is the app's identity — then people, questions,
@@ -176,9 +180,7 @@ function HomeScreen() {
   const notificationUnread = useNotificationUnread()
 
   const listRef = React.useRef<FlashListRef<FeedRow>>(null)
-  const [tab, setTab] = React.useState<FeedTab>('foryou')
-  /* Held as its OWN state rather than derived from `tab` (the web holds these apart for the same reason). */
-  const [mode, setMode] = React.useState<Mode>('ranked')
+  const [tab, setTab] = React.useState<HomeTab>(DEFAULT_HOME_TAB)
   const [followed, setFollowed] = React.useState<Set<string>>(() => new Set())
   /* Pending requests to private accounts: these read "Requested", never "Following". */
   const [requested, setRequested] = React.useState<Set<string>>(() => new Set())
@@ -255,30 +257,42 @@ function HomeScreen() {
       /* usePaged aborts this on refresh/unmount — dropping `signal` made the
          abort a no-op on the wire and pinned skeletons behind a stalled
          request. */
-      const wire = () => (mode === 'latest' ? api.feed.following(args) : api.feed.forYou(args)) as Promise<any>
+      const wire = (at?: string | null) => {
+        const a = { ...args, cursor: at ?? args.cursor }
+        return (tab === 'following' ? api.feed.following(a) : api.feed.forYou(a)) as Promise<any>
+      }
       /* The splash may already have this exact page in flight (feedWarm,
-         kicked during the brand hold). Ranked FIRST pages only — "Latest"
+         kicked during the brand hold). For you FIRST pages only — Following
          and every later page always go to the wire, and the cache is spent
          on the one consult. */
-      const read: Promise<any> = !cursor && mode !== 'latest'
+      const read: Promise<any> = !cursor && tab === 'for-you'
         ? takeWarmHomePage().then(warm => warm ?? wire())
         : wire()
-      return read.then((res: any) => {
-        sessionRef.current = res.sessionId ?? sessionRef.current
-        setImpressionContext(mode === 'latest' ? 'FOLLOWING' : 'FOR_YOU', sessionRef.current)
-        /* Server order, untouched: a stale-looking repeat is not rotated any
-           more — a fresh session already lowers what was delivered before. */
+      return read.then(async (first: any) => {
+        /* Server order, untouched. The only rows dropped are the ones that cannot be drawn (an unreadable story, a
+           Reels carousel with no reels). A page that holds nothing else but still has a cursor is read past, a few
+           times at most, so a window of hidden or deleted candidates never reads as an empty feed. */
+        let res = first
+        let rows = drawableRows(res.items as FeedItem[])
+        for (let tries = 1; shouldReadAnotherPage({ drawable: rows.length, nextCursor: res.nextCursor, tries }); tries++) {
+          res = await wire(res.nextCursor)
+          rows = drawableRows(res.items as FeedItem[])
+        }
+        sessionRef.current = res.sessionId ?? first.sessionId ?? sessionRef.current
+        setImpressionContext(surfaceOf(tab), sessionRef.current)
         return {
-          items: (res.items as FeedItem[]).filter(Boolean),
+          items: rows,
           nextCursor: res.nextCursor,
-          extra: { degraded: !!res.degraded, allCaughtUp: !!res.allCaughtUp },
+          extra: { degraded: !!(first.degraded || res.degraded), allCaughtUp: !!res.allCaughtUp },
         }
       })
     },
-    { mode: 'cursor', pageSize: PAGE_SIZE, enabled, deps: [mode, enabled] },
+    { mode: 'cursor', pageSize: PAGE_SIZE, enabled, deps: [tab, enabled] },
   )
 
   const { items, loading, refreshing, loadingMore, done, error } = feed
+  const { reload: reloadFeed, refresh: refreshFeed } = feed
+  const emptyKind = emptyKindOf({ tab, count: items.length, loading, degraded: !!feed.extra?.degraded })
 
   /* ---------- discovery surfaces ---------- */
 
@@ -324,11 +338,15 @@ function HomeScreen() {
     if (enabled && ready) pullDiscovery()
   }, [enabled, ready, pullDiscovery])
 
-  const pickTab = React.useCallback((k: FeedTab) => {
+  /* The list is emptied with the switch: the other tab's posts must never sit under this tab's label while its first
+     page is on the way (usePaged keeps the old rows until the new ones land). */
+  const { setItems: setFeedItems } = feed
+  const pickTab = React.useCallback((k: HomeTab) => {
+    if (k === tab) return
+    setFeedItems([])
+    setNewPosts(0)
     setTab(k)
-    if (k === 'foryou') setMode('ranked')
-    else if (k === 'latest') setMode('latest')
-  }, [])
+  }, [tab, setFeedItems])
 
   /* ---------- people you may know ---------- */
 
@@ -498,6 +516,7 @@ function HomeScreen() {
     bands.sort((a, b) => slotOf(a) - slotOf(b))
 
     if (!items.length) {
+      /* Never a blank list: a quiet For you, an empty Following, or a degraded first page each say what to do. */
       out.push({ kind: 'EMPTY_NOTE', id: '__empty' }, ...bands)
       return out
     }
@@ -740,14 +759,27 @@ function HomeScreen() {
         /* On the plate like everything else — an empty state adrift on the
            clay ground reads as a row that failed to draw. */
         <View style={[feedPlate, styles.band, styles.note, plateColors(c)]}>
-          <EmptyState
-            compact
-            icon="sparkle"
-            title="Your feed is quiet"
-            message="Follow a few people and their posts land here — meanwhile, here is what the community is working on."
-            actionLabel="Find people"
-            onAction={onFindPeople}
-          />
+          {emptyKind === 'degraded' ? (
+            <ErrorState compact error={DEGRADED_ERROR} title={EMPTY_COPY.degraded.title} onRetry={() => { void reloadFeed() }} />
+          ) : emptyKind === 'following' ? (
+            <EmptyState
+              compact
+              icon="people"
+              title={`${EMPTY_COPY.following.title}.`}
+              message={EMPTY_COPY.following.message}
+              actionLabel={EMPTY_COPY.following.action}
+              onAction={onFindPeople}
+            />
+          ) : (
+            <EmptyState
+              compact
+              icon="sparkle"
+              title={EMPTY_COPY.quiet.title}
+              message={EMPTY_COPY.quiet.message}
+              actionLabel={EMPTY_COPY.quiet.action}
+              onAction={() => { void refreshFeed() }}
+            />
+          )}
         </View>
       )
     }
@@ -786,7 +818,7 @@ function HomeScreen() {
     onShare, onComment, onMenu, onPressAuthor, onPressTag,
     onPressMention, onToggleMute, refetchPost, onModerationCleared,
     onPressResearchTile, onSeeAllResearch, onPressOpenQuestion, onSeeAllQna,
-    onSeeAllTags, onFindPeople,
+    onSeeAllTags, onFindPeople, emptyKind, reloadFeed, refreshFeed,
   ])
 
   if (gate === 'deny') {
@@ -896,11 +928,8 @@ function HomeScreen() {
         below={
           <>
             <View style={styles.segRow}>
-              <SegmentedControl<FeedTab>
-                options={[
-                  { value: 'foryou', label: 'For you' },
-                  { value: 'latest', label: 'Latest' },
-                ]}
+              <SegmentedControl<HomeTab>
+                options={HOME_TAB_OPTIONS as { value: HomeTab; label: string }[]}
                 value={tab}
                 onChange={pickTab}
               />

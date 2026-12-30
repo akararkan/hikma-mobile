@@ -51,7 +51,7 @@ function ReelViewerScreen() {
   }>()
 
   const id = params.id
-  /* `for-you` / `friends` / a missing src are no longer offered anywhere — they open Latest. */
+  /* A missing, unknown or retired (`friends`) src opens For you; `latest` stays a valid open source for old links. */
   const src: ReelSourceKind = normalizeReelSource(params.src)
 
   /* The rows the tap happened in, when a surface handed them over. Read once

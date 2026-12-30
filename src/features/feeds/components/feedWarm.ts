@@ -5,9 +5,12 @@
    warm answer instead of starting the read on arrival.
 
    Contract with the home screen's fetcher:
-   · consulted ONCE, by the FIRST `!cursor` read in RANKED
-     mode only — the "Latest" toggle must never be served a
-     ranked page;
+   · consulted ONCE, by the FIRST `!cursor` read on the
+     For you tab only — the Following tab must never be served
+     a ranked page;
+   · an EMPTY warm page is never handed over: a boot
+     read that raced the session (or hit a cold server) must not
+     become the screen's answer — the screen asks again;
    · hands the response over and forgets it — usePaged owns
      the cursor, the dedupe and every later page;
    · stale (>10s) answers are dropped, because a feed that
@@ -41,7 +44,7 @@ export async function takeWarmHomePage(): Promise<any | null> {
   if (!run) return null
   inflight = null
   const res = await run
-  if (!res) return null
+  if (!res || !Array.isArray(res.items) || !res.items.length) return null
   if (!readyAt || Date.now() - readyAt > FRESH_MS) return null
   return res
 }

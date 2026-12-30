@@ -5,7 +5,8 @@
    (cursor and page). The reels domain has neither for half its
    feeds, and mixing them up is silent rather than loud:
 
-     for-you   NO pagination at all. Every call returns a
+     for-you   NO pagination at all (and, when the engine has nothing,
+               the newest reels as a cursor page: see forYouBatch). Every call returns a
                freshly ranked top-N, so pages are appended with
                a Set dedupe and the list is NEVER re-sorted on
                rankScore (that would fight the server's own
@@ -28,6 +29,7 @@ import React from 'react'
 import { api, isTransient } from '@/shared/api'
 import { configureReelEvents } from '@/features/reels/components/reelEvents'
 import type { ReelSourceKind, ViewPost } from '@/features/reels/components/types'
+import { shouldFallBackToLatest } from '@/features/reels/lib/reelTabs'
 
 /** The server's break nudge, as the Reels engine sends it with each batch. */
 export interface ReelWellbeing {
@@ -144,6 +146,8 @@ export function useReelFeed({
      session; `cursorFeed` says which kind of paging the LAST fetch used, so "done" is read correctly. */
   const legacyKinds = React.useRef(new Set<string>())
   const cursorFeed = React.useRef(false)
+  /* For you only: the engine had nothing, so this tab is paging the newest reels (see forYouBatch). */
+  const forYouFallback = React.useRef(false)
 
   React.useEffect(() => {
     alive.current = true
@@ -176,10 +180,35 @@ export function useReelFeed({
     emptyDays.current = 0
   }, [seed, startDay])
 
-  /* A first page or a refresh starts a NEW engine session; "more" continues it. */
+  /* The newest reels, as ONE cursor page (GET /reels/latest). It is both the "Latest" open source and the For you
+     tab's fallback; an older server without it (404/405) falls back to the global ranking. */
+  const latestPage = React.useCallback(async (mode: 'first' | 'more' | 'refresh'): Promise<ViewPost[]> => {
+    cursorFeed.current = false
+    if (mode !== 'more') engineCursor.current = null
+    try {
+      const res: any = await api.reels.latest({ cursor: mode === 'more' ? engineCursor.current ?? undefined : undefined, limit: DAY_PAGE })
+      engineCursor.current = res.nextCursor
+      cursorFeed.current = true
+      return res.items as ViewPost[]
+    } catch (e: any) {
+      if (e?.status !== 404 && e?.status !== 405) throw e
+      return api.reels.forYou({ pageSize: FOR_YOU_PAGE })
+    }
+  }, [])
+
+  /* A first page or a refresh starts a NEW engine session; "more" continues it. When the engine has nothing for a
+     FIRST batch (a brand-new account, a quiet engine) or fails with a server answer, the tab shows the newest reels
+     instead and pages through them: For you is never an empty screen. */
   const forYouBatch = React.useCallback(async (mode: 'first' | 'more' | 'refresh'): Promise<ViewPost[]> => {
     const fresh = mode !== 'more'
-    if (fresh) { sessionId.current = null; engineCursor.current = null }
+    if (fresh) { sessionId.current = null; engineCursor.current = null; forYouFallback.current = false }
+    if (forYouFallback.current) return latestPage(mode)
+    const fallBack = async (e?: unknown): Promise<ViewPost[]> => {
+      forYouFallback.current = true
+      caughtUpRef.current = false
+      setCaughtUp(false)
+      try { return await latestPage('first') } catch (err) { forYouFallback.current = false; throw e ?? err }
+    }
     try {
       const res: any = await api.reels.feedV2({
         batch: FOR_YOU_PAGE,
@@ -192,14 +221,17 @@ export function useReelFeed({
       caughtUpRef.current = !!res.allCaughtUp
       setCaughtUp(!!res.allCaughtUp)
       setWellbeing(res.wellbeing ?? null)
-      return res.items as ViewPost[]
+      const items = (res.items || []) as ViewPost[]
+      if (shouldFallBackToLatest({ first: fresh, count: items.length })) return fallBack()
+      return items
     } catch (e: any) {
       /* The engine is personal and answers 401 to an anonymous caller, who used
          to get the global ranking — keep giving it to them. */
       if (e?.status === 401) return api.reels.forYou({ pageSize: FOR_YOU_PAGE })
+      if (shouldFallBackToLatest({ first: fresh, count: 0, error: e })) return fallBack(e)
       throw e
     }
-  }, [])
+  }, [latestPage])
 
   const fetchBatch = React.useCallback(async (mode: 'first' | 'more' | 'refresh'): Promise<ViewPost[]> => {
     switch (kind) {
@@ -331,6 +363,7 @@ export function useReelFeed({
       if (cursorFeed.current && (kind === 'latest' || kind === 'following')) setDone(!engineCursor.current || !batch.length)
       else if (kind === 'latest') setDone(emptyDays.current >= MAX_EMPTY_DAYS)
       else if (kind === 'sound' || kind === 'watched' || kind === 'none') setDone(true)
+      else if (kind === 'for-you' && forYouFallback.current) setDone(!engineCursor.current || !batch.length)
       else if (kind === 'for-you') setDone(caughtUpRef.current || (mode === 'more' && !fresh.length))
       else {
         const last = batch[batch.length - 1]
