@@ -6,7 +6,7 @@
    Sending is never blocked by a missing or failing server: an error says so and the person can try again.
    ========================================================= */
 import React from 'react'
-import { StyleSheet, View } from 'react-native'
+import { Keyboard, StyleSheet, View } from 'react-native'
 import { api } from '@/shared/api'
 import { AppSheet } from '@/shared/ui/AppSheet'
 import { Button, Field, Text } from '@/shared/ui'
@@ -31,7 +31,13 @@ export function AppealSheet({ visible, decisionId, onClose, onSent }: AppealShee
   const [error, setError] = React.useState<string | null>(null)
 
   React.useEffect(() => {
-    if (visible) { setNote(''); setSent(false); setError(null); setBusy(false) }   // eslint-disable-line react-hooks/set-state-in-effect -- a fresh sheet each time it opens
+    if (visible) {
+      /* The composer that showed the refusal still holds the keyboard. A sheet that opens while it is up never hears a
+         "keyboard shown" event, so it sits at the bottom of the screen UNDER the keyboard and cannot be seen. Put the
+         keyboard away first; the sheet's own field brings it back (and lifts the sheet) when it is tapped. */
+      Keyboard.dismiss()
+      setNote(''); setSent(false); setError(null); setBusy(false)   // eslint-disable-line react-hooks/set-state-in-effect -- a fresh sheet each time it opens
+    }
   }, [visible, decisionId])
 
   const send = async () => {
